@@ -1,0 +1,47 @@
+HW5 Part B 第 9 條：Crisis.apply(ctx) -> bool 的單元測試結果
+環境：Godot 4.7.2.stable.official + gdUnit4 6.2.2（本機 headless，tests/unit/crisis）
+測試檔：tests/unit/crisis/crisis_apply_test.gd
+
+摘要
+  1. 正常程式：2 個測試 | 0 錯誤 | 0 失敗 | 2 通過（Exit code 0）
+  2. 手動改壞（無目標時 return false 改成 return true）：2 個測試 | 0 錯誤 | 1 失敗 | 1 通過
+  3. 還原後再跑：2 個測試都通過（組員手動重跑後回報；完整輸出未附在本檔）
+  4. 實作前（類別尚未建立）：測試檔 Parse Error，退出碼 105，符合 TDD 預期的失敗
+  5. 全部單元測試（tests/unit，station 4 個 + crisis 2 個）：6 個測試 | 0 錯誤 | 0 失敗 | 0 flaky | 0 skipped | 0 orphans（Exit code 0，Executed test suites 2/2、test cases 6/6，總時間 50ms；由組員手動執行並以截圖確認，完整輸出未附在本檔）
+
+下面第 1、2、4 段為 gdUnit4 實際輸出（已去掉終端機色碼，路徑以 <repo> 代替，省略開頭的 Godot 與 gdUnit4 說明文字）。
+
+=== 1. 正常程式（骨架實作完成後）===
+Scanning for test suites in: res://tests/unit/crisis
+Run Test Suite: res://tests/unit/crisis/crisis_apply_test.gd
+  res://tests/unit/crisis/crisis_apply_test.gd > test_equipment_failure_without_target_reports_false STARTED
+  res://tests/unit/crisis/crisis_apply_test.gd > test_equipment_failure_without_target_reports_false PASSED 4ms
+
+  res://tests/unit/crisis/crisis_apply_test.gd > test_equipment_failure_is_deterministic_for_same_seed STARTED
+  res://tests/unit/crisis/crisis_apply_test.gd > test_equipment_failure_is_deterministic_for_same_seed PASSED 3ms
+
+Statistics: 2 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans | PASSED 16ms
+
+Overall Summary: 2 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans |
+Executed test suites: (1/1)
+Executed test cases : (2/2)
+Total execution time: 16ms
+Exit code: 0
+
+=== 2. 手動改壞（equipment_failure.gd 無目標時回傳 true）===
+Run Test Suite: res://tests/unit/crisis/crisis_apply_test.gd
+  res://tests/unit/crisis/crisis_apply_test.gd > test_equipment_failure_without_target_reports_false STARTED
+  res://tests/unit/crisis/crisis_apply_test.gd > test_equipment_failure_without_target_reports_false FAILED 3ms
+  Report:
+  Expecting: 'false' but is 'true'      at 'test_equipment_failure_without_target_reports_false' in res://tests/unit/crisis/crisis_apply_test.gd:20
+
+  res://tests/unit/crisis/crisis_apply_test.gd > test_equipment_failure_is_deterministic_for_same_seed STARTED
+  res://tests/unit/crisis/crisis_apply_test.gd > test_equipment_failure_is_deterministic_for_same_seed PASSED 3ms
+
+Statistics: 2 test cases | 0 errors | 1 failures | 0 flaky | 0 skipped | 0 orphans | FAILED 17ms
+
+=== 4. 實作前（只有測試，沒有 CrisisContext / EquipmentFailure）===
+Failed to load script "res://tests/unit/crisis/crisis_apply_test.gd" with error "Parse error".
+Parse Error: Identifier "CrisisContext" not declared in the current scope.
+Parse Error: Identifier "EquipmentFailure" not declared in the current scope.
+Abnormal exit with 105
