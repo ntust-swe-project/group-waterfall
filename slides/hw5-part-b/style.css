@@ -1,0 +1,59 @@
+/* Visual style adapted from BaizeAI/talks 2025-06-11-kubecon-hk (Apache-2.0). */
+:root {
+  --slidev-code-padding: 8px 10px;
+  --slidev-code-background: #16161690 !important;
+}
+
+.dark #slide-content {
+  background-color: black !important;
+}
+
+.slidev-layout h1 {
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+.slidev-layout h1 + p,
+.slidev-layout h1 + span {
+  opacity: 0.6;
+}
+
+.slidev-vclick-target {
+  transition: opacity 500ms ease, filter 200ms ease;
+}
+
+.slidev-vclick-hidden {
+  opacity: 0;
+  pointer-events: none;
+  filter: blur(3px);
+}
+
+.fade-out-leave-active {
+  transition: opacity calc(var(--slidev-transition-duration) * 0.6) ease-out, filter 200ms ease;
+}
+
+.fade-out-enter-active {
+  transition: opacity calc(var(--slidev-transition-duration) * 0.8) ease-in, filter 200ms ease;
+  transition-delay: calc(var(--slidev-transition-duration) * 0.6);
+}
+
+.fade-out-enter-from,
+.fade-out-leave-to {
+  opacity: 0;
+  filter: blur(5px);
+}
+
+/* Tables on the dark glow background */
+.slidev-layout table {
+  font-size: 0.85rem;
+}
+
+.slidev-layout th {
+  color: rgb(255 255 255 / 0.6);
+  font-weight: 500;
+}
+
+.slidev-layout td,
+.slidev-layout th {
+  border-color: rgb(255 255 255 / 0.08);
+}
