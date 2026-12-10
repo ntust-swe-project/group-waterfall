@@ -1,0 +1,48 @@
+%% 圖的原始碼，從 docs/uml/usecase.md 拆出（HW5：diagrams as code）；設計說明見該 .md
+flowchart LR
+    P["👤 玩家"]
+
+    subgraph SYS["太空站殖民地生存遊戲（系統邊界）"]
+        direction TB
+
+        subgraph GAME["遊戲流程"]
+            direction TB
+            UC_START(["開始新遊戲"])
+            UC_RESULT(["查看勝敗結算、指標與總分"])
+            UC_RESTART(["從結算畫面開始新局"])
+        end
+
+        subgraph TASKS["工作與設施管理"]
+            direction TB
+            UC_BUILD(["指定位置並下達建造指令"])
+            UC_REPAIR(["下達維修工作指令"])
+            UC_OPERATE(["下達操作設施工作指令"])
+            UC_ASSIGN(["指定殖民者使用設施"])
+            UC_CANCEL(["取消未完成的工作"])
+        end
+
+        subgraph INFO["資訊查看與狀態提醒"]
+            direction TB
+            UC_DAY(["查看天數及太空站完整度"])
+            UC_SUPPLY(["查看物資總量、預留量與可用量"])
+            UC_COLONIST(["查看殖民者個體資訊"])
+            UC_DAMAGED(["查看受損設施清單與損壞程度"])
+            UC_WAIT(["查看一般工作等待原因"])
+            UC_ALERT(["查看殖民者及當前危機提醒"])
+        end
+    end
+
+    P --- UC_START
+    P --- UC_BUILD
+    P --- UC_REPAIR
+    P --- UC_OPERATE
+    P --- UC_ASSIGN
+    P --- UC_CANCEL
+    P --- UC_DAY
+    P --- UC_SUPPLY
+    P --- UC_COLONIST
+    P --- UC_DAMAGED
+    P --- UC_WAIT
+    P --- UC_ALERT
+    P --- UC_RESULT
+    P --- UC_RESTART
