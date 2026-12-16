@@ -11,14 +11,16 @@ func _make_colonist() -> Colonist:
 	colonist.productionSkill = 0
 	return colonist
 
+# TC-COL-08 / FR-COL-08
 func test_high_stress_penalty() -> void:
 	var colonist := _make_colonist()
 	var e := colonist.calculateEfficiency(TaskKind.BUILD)
 	assert_float(e).is_equal_approx(1.0, 0.001)
 
-	colonist.stress = 40# 邊界：壓力 40（剛好不扣）
+	colonist.stress = 40  
 	e = colonist.calculateEfficiency(TaskKind.BUILD)
 	assert_float(e).is_equal_approx(1.0, 0.001)
+	# 邊界：壓力 40（剛好不扣)
 
 	colonist.stress = 41
 	e = colonist.calculateEfficiency(TaskKind.BUILD)
@@ -34,7 +36,7 @@ func test_high_stress_penalty() -> void:
 	e = colonist.calculateEfficiency(TaskKind.BUILD)
 	assert_float(e).is_equal_approx(0.7, 0.001)
 
-
+# TC-COL-05 / FR-COL-05
 func test_low_satiety_penalty() -> void:
 	var colonist := _make_colonist()
 	var e := colonist.calculateEfficiency(TaskKind.BUILD)
@@ -53,7 +55,7 @@ func test_low_satiety_penalty() -> void:
 	assert_float(e).is_equal_approx(1.0, 0.001)
 	
 
-# 4 and 41 trigger both penalties: 100% - 20% - 30% = 50%, not 0.8 x 0.7 = 56%
+# TC-COL-09 / FR-COL-09
 func test_penalties_are_additive() -> void:
 	var colonist := _make_colonist()
 	colonist.satiety = 4
@@ -61,7 +63,7 @@ func test_penalties_are_additive() -> void:
 	var e := colonist.calculateEfficiency(TaskKind.BUILD)
 	assert_float(e).is_equal_approx(0.5, 0.001)
 	
-	
+# TC-COL-15 / FR-COL-15, FR-COL-16
 func test_skill_levels() -> void:
 	var colonist := _make_colonist()
 	var e := colonist.calculateEfficiency(TaskKind.BUILD)
@@ -94,6 +96,7 @@ func test_skill_levels() -> void:
 	e = colonist.calculateEfficiency(TaskKind.EAT)
 	assert_float(e).is_equal_approx(1.0, 0.001)
 
+# TC-COL-19 / FR-COL-20
 func test_crisis_penalty() -> void:
 	var colonist := _make_colonist()
 	var e := colonist.calculateEfficiency(TaskKind.BUILD)
@@ -110,7 +113,8 @@ func test_crisis_penalty() -> void:
 	colonist.currentCrisisImpact = 3
 	e = colonist.calculateEfficiency(TaskKind.BUILD)
 	assert_float(e).is_equal_approx(0.7, 0.001)
-	
+
+# TC-COL-20 / FR-COL-21
 func test_efficiency_formula() -> void:
 	var colonist := _make_colonist()
 	var e := colonist.calculateEfficiency(TaskKind.BUILD)
