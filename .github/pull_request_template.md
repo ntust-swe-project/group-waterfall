@@ -12,7 +12,7 @@
 ## AI 參與
 
 - [ ] 沒有使用 AI
-- [V] 有使用 AI，已記錄在 `docs/ai-log/AI_LOG.md`，紀錄編號：#
+- [V] 有使用 AI，已記錄在 `docs/ai-log/AI_LOG_A.md`／`AI_LOG_B.md`（作者自己的檔案），紀錄編號：#
 
 AI 起草、但人工拒絕或修正的內容（審查時發現的問題）：
 
