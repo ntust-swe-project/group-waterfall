@@ -56,6 +56,8 @@
 | scope | 範圍 |
 | --- | --- |
 | `station` | 太空站元件（Component 2）：`src/station/`，SDS 4.2 |
+| `colonist` | 殖民者：`src/colonist/` |
+| `control` | 間接控制：`src/control/` |
 
 ## subject
 
