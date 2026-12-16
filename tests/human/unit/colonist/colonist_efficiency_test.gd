@@ -78,6 +78,19 @@ func test_skill_levels() -> void:
 	colonist.buildSkill = 2
 	e = colonist.calculateEfficiency(TaskKind.REPAIR)
 	assert_float(e).is_equal_approx(1.0, 0.001)
+	
+	colonist.repairSkill = 2
+	e = colonist.calculateEfficiency(TaskKind.REPAIR)
+	assert_float(e).is_equal_approx(1.2, 0.001)
+	
+	colonist.repairSkill = 0
+	colonist.buildSkill = 0
+	colonist.productionSkill = 2
+	e = colonist.calculateEfficiency(TaskKind.OPERATE)
+	assert_float(e).is_equal_approx(1.2, 0.001)
+	
+	e = colonist.calculateEfficiency(TaskKind.EAT)
+	assert_float(e).is_equal_approx(1.0, 0.001)
 
 func test_crisis_penalty() -> void:
 	var colonist := _make_colonist()
