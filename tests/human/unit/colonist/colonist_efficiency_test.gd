@@ -1,13 +1,18 @@
 # TC-COL-08 / FR-COL-08: stress above 40 reduces efficiency by 30 percentage points.
 extends GdUnitTestSuite
 
-
-func test_high_stress_penalty() -> void:
-	var colonist := Colonist.new()# Arrange: 建立殖民者，把其他會影響效率的數值固定好
-	colonist.stress = 0
+func _make_colonist() -> Colonist:
+	var colonist := Colonist.new()
 	colonist.satiety = 30
+	colonist.stress = 0
 	colonist.currentCrisisImpact = 0
 	colonist.buildSkill = 0
+	colonist.repairSkill = 0
+	colonist.productionSkill = 0
+	return colonist
+
+func test_high_stress_penalty() -> void:
+	var colonist := _make_colonist()
 	var e := colonist.calculateEfficiency(TaskKind.BUILD)
 	assert_float(e).is_equal_approx(1.0, 0.001)
 
@@ -31,11 +36,7 @@ func test_high_stress_penalty() -> void:
 
 
 func test_low_satiety_penalty() -> void:
-	var colonist := Colonist.new()
-	colonist.stress = 0
-	colonist.satiety = 30
-	colonist.currentCrisisImpact = 0
-	colonist.buildSkill = 0
+	var colonist := _make_colonist()
 	var e := colonist.calculateEfficiency(TaskKind.BUILD)
 	assert_float(e).is_equal_approx(1.0, 0.001)
 	
@@ -54,11 +55,55 @@ func test_low_satiety_penalty() -> void:
 
 # 4 and 41 trigger both penalties: 100% - 20% - 30% = 50%, not 0.8 x 0.7 = 56%
 func test_penalties_are_additive() -> void:
-	var colonist := Colonist.new()
-	colonist.currentCrisisImpact = 0
-	colonist.buildSkill = 0
+	var colonist := _make_colonist()
 	colonist.satiety = 4
 	colonist.stress = 41
 	var e := colonist.calculateEfficiency(TaskKind.BUILD)
 	assert_float(e).is_equal_approx(0.5, 0.001)
 	
+	
+func test_skill_levels() -> void:
+	var colonist := _make_colonist()
+	var e := colonist.calculateEfficiency(TaskKind.BUILD)
+	assert_float(e).is_equal_approx(1.0, 0.001)
+	
+	colonist.buildSkill = 1
+	e = colonist.calculateEfficiency(TaskKind.BUILD)
+	assert_float(e).is_equal_approx(1.1, 0.001)
+	
+	colonist.buildSkill = 2
+	e = colonist.calculateEfficiency(TaskKind.BUILD)
+	assert_float(e).is_equal_approx(1.2, 0.001)
+	
+	colonist.buildSkill = 2
+	e = colonist.calculateEfficiency(TaskKind.REPAIR)
+	assert_float(e).is_equal_approx(1.0, 0.001)
+
+func test_crisis_penalty() -> void:
+	var colonist := _make_colonist()
+	var e := colonist.calculateEfficiency(TaskKind.BUILD)
+	assert_float(e).is_equal_approx(1.0, 0.001)
+	
+	colonist.currentCrisisImpact = 1
+	e = colonist.calculateEfficiency(TaskKind.BUILD)
+	assert_float(e).is_equal_approx(0.9, 0.001)
+	
+	colonist.currentCrisisImpact = 2
+	e = colonist.calculateEfficiency(TaskKind.BUILD)
+	assert_float(e).is_equal_approx(0.8, 0.001)
+
+	colonist.currentCrisisImpact = 3
+	e = colonist.calculateEfficiency(TaskKind.BUILD)
+	assert_float(e).is_equal_approx(0.7, 0.001)
+	
+func test_efficiency_formula() -> void:
+	var colonist := _make_colonist()
+	var e := colonist.calculateEfficiency(TaskKind.BUILD)
+	assert_float(e).is_equal_approx(1.0, 0.001)
+	
+	colonist.satiety = 4
+	colonist.stress = 41
+	colonist.currentCrisisImpact = 1
+	colonist.buildSkill = 2
+	e = colonist.calculateEfficiency(TaskKind.BUILD)
+	assert_float(e).is_equal_approx(0.48, 0.001)
