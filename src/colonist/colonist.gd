@@ -1,8 +1,9 @@
 class_name Colonist
 extends RefCounted
 
-## Efficiency rule values. They move to the config file later (NFR-07).
-## Efficiency is counted in percentage points, 100 = 100%.
+# Efficiency rule values. They move to the config file later (NFR-07).
+# Efficiency is counted in percentage points, 100 = 100%.
+
 ## Base efficiency before any deduction (FR-COL-16, FR-COL-21).
 const BASE_EFFICIENCY_POINTS: int = 100
 ## Satiety below this value costs efficiency (FR-COL-05).
