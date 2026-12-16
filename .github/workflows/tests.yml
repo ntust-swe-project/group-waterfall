@@ -34,8 +34,11 @@ jobs:
         with:
           godot-version: '4.7.2'
           version: 'installed'
+          # Run every suite under tests/: human-written tests live in
+          # tests/human/ and agent-written ones in tests/agent/ (the final
+          # project requires keeping the two kinds in separate files).
           paths: |
-            tests/unit
+            tests
           report-name: test-results
 
       - name: Upload Test Results
