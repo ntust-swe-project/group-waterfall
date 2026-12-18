@@ -67,3 +67,22 @@ func _skillLevelFor(taskKind: int) -> int:
 			return productionSkill
 		_:
 			return 0
+
+
+## Advances body and mind state by [param elapsedSeconds] (FR-COL-04, FR-COL-06,
+## FR-COL-07, FR-COL-11, FR-COL-12, FR-COL-19).
+## Skeleton only: not implemented yet.
+func updateVitals(_elapsedSeconds: float) -> void:
+	pass
+
+
+## Starts a crisis effect of [param level] for [param durationSeconds]
+## (FR-COL-18, IF-07). Skeleton only: not implemented yet.
+func receiveCrisis(_level: int, _durationSeconds: float) -> void:
+	pass
+
+
+## Ends the current crisis effect (FR-COL-19, FR-COL-20).
+## Skeleton only: not implemented yet.
+func endCrisisEffect() -> void:
+	pass
