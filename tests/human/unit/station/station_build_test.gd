@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 
 # TC-STN-04 / FR-STN-03, FR-STN-24
 func test_cannot_build_without_available_supply() -> void:
-	var spec := FacilitySpec.new("BayerischeMotorenWerke", FacilityCategory.MANUAL_PRODUCTION, 5, 1)
+	var spec := FacilitySpec.new("test_BayerischeMotorenWerke", FacilityCategory.MANUAL_PRODUCTION, 5, 1)
 	
 	# 步驟 1：可用 4（總量 4、沒有預留）
 	var station1 := Station.new(4)
@@ -38,7 +38,7 @@ func test_cannot_build_without_available_supply() -> void:
 
 # TC-STN-05 / FR-STN-22
 func test_build_reservation_lifecycle() -> void:
-	var spec := FacilitySpec.new("BoeingFactory", FacilityCategory.MANUAL_PRODUCTION, 4, 1)
+	var spec := FacilitySpec.new("test_Factory", FacilityCategory.MANUAL_PRODUCTION, 4, 1)
 	
 	# 步驟 1：下指令
 	var station1 := Station.new(10)
