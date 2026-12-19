@@ -14,7 +14,22 @@ var durationSeconds: float = DURATION_SECONDS
 var target: Colonist = null
 
 
-## False when no colonist in ctx.colonists is alive.
-## Skeleton only: not implemented yet.
-func apply(_ctx: CrisisContext) -> bool:
-	return false
+func _init() -> void:
+	category = CrisisCategory.HUMAN
+
+
+## False when no colonist in ctx.colonists is alive. Also false, with a
+## warning, while Colonist has no receiveCrisis() yet: it comes with B's
+## vitals branch (B2), so until then this crisis cannot take effect.
+func apply(ctx: CrisisContext) -> bool:
+	severity = level
+	var alive := ctx.colonists.filter(func(colonist: Colonist) -> bool: return colonist.isAlive)
+	var picked: Colonist = pickFrom(alive, ctx.rng)
+	if picked == null:
+		return false
+	if not picked.has_method("receiveCrisis"):
+		push_warning("Colonist.receiveCrisis() is not implemented yet (B2).")
+		return false
+	target = picked
+	target.call("receiveCrisis", level, durationSeconds)
+	return true

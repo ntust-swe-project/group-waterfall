@@ -19,3 +19,11 @@ var category: int = -1
 func apply(_ctx: CrisisContext) -> bool:
 	push_error("Crisis.apply() is abstract; override it in a subclass.")
 	return false
+
+
+## One element of [param candidates] picked with [param rng], or null when it
+## is empty. Every crisis picks its target this way, so a seed replays it (NFR-08).
+static func pickFrom(candidates: Array, rng: RandomNumberGenerator) -> Variant:
+	if candidates.is_empty():
+		return null
+	return candidates[rng.randi_range(0, candidates.size() - 1)]

@@ -13,10 +13,19 @@ var damaged_ids: Array = []
 var target: Facility = null
 
 
+func _init() -> void:
+	category = CrisisCategory.INTERNAL
+
+
 ## Damages one target picked with the context's RNG.
 ## Returns false, and changes nothing, when there is no target.
-## The station path is a skeleton: not implemented yet.
 func apply(ctx: CrisisContext) -> bool:
+	if ctx.station != null:
+		target = pickFrom(ctx.station.getOperatingFacilities(), ctx.rng)
+		if target == null:
+			return false
+		ctx.station.damageFacilities({target: severity})
+		return true
 	if ctx.targets.is_empty():
 		return false
 	var index := ctx.rng.randi_range(0, ctx.targets.size() - 1)

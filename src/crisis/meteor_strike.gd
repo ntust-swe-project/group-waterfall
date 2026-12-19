@@ -11,7 +11,26 @@ extends Crisis
 var target: Facility = null
 
 
+func _init() -> void:
+	category = CrisisCategory.EXTERNAL
+
+
 ## False, damaging nothing, when there is no built facility.
-## Skeleton only: not implemented yet.
-func apply(_ctx: CrisisContext) -> bool:
-	return false
+## The severity is the total damage: the target takes the larger half, the
+## neighbors share the rest evenly, and any remainder goes to the target.
+func apply(ctx: CrisisContext) -> bool:
+	if ctx.station == null:
+		return false
+	target = pickFrom(ctx.station.getBuiltFacilities(), ctx.rng)
+	if target == null:
+		return false
+	var neighbors := target.neighbors()
+	var damages := {}
+	var perNeighbor := 0
+	if not neighbors.is_empty():
+		perNeighbor = (severity / 2) / neighbors.size()
+	for neighbor in neighbors:
+		damages[neighbor] = perNeighbor
+	damages[target] = severity - perNeighbor * neighbors.size()
+	ctx.station.damageFacilities(damages)
+	return true

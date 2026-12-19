@@ -17,11 +17,14 @@ func _init(p_seed: int = 0) -> void:
 
 
 ## A float in [0, 1): 0 included, 1 never returned. Godot's randf() can
-## return 1.0, so do not use it directly. Skeleton only: not implemented yet.
+## return 1.0, so do not use it directly.
 func nextFloat() -> float:
-	return 0.0
+	# randi() is in [0, 2^32 - 1], so the result is at most 1 - 2^-32.
+	return rng.randi() / 4294967296.0
 
 
-## An int in [0, [param size]). Skeleton only: not implemented yet.
-func nextIndex(_size: int) -> int:
-	return 0
+## An int in [0, [param size]); 0 when [param size] is 0 or less.
+func nextIndex(size: int) -> int:
+	if size <= 0:
+		return 0
+	return rng.randi_range(0, size - 1)

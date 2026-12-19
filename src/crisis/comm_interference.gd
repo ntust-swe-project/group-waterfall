@@ -9,7 +9,17 @@ extends Crisis
 var target: Facility = null
 
 
+func _init() -> void:
+	category = CrisisCategory.EXTERNAL
+
+
 ## False, damaging nothing, when there is no communication facility.
-## Skeleton only: not implemented yet.
-func apply(_ctx: CrisisContext) -> bool:
-	return false
+## The whole severity goes to the one facility it hits.
+func apply(ctx: CrisisContext) -> bool:
+	if ctx.station == null:
+		return false
+	target = pickFrom(ctx.station.getCommFacilities(), ctx.rng)
+	if target == null:
+		return false
+	ctx.station.damageFacilities({target: severity})
+	return true
