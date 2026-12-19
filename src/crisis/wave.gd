@@ -9,6 +9,12 @@ var triggerSecond: float = 0.0
 ## At least one crisis (FR-CRI-01).
 var crises: Array[Crisis] = []
 var triggered: bool = false
+## Crises that took effect when the wave fired; fewer than crises.size() when
+## a crisis had no target or the run was lost part way through the wave.
+var appliedCount: int = 0
+## How long a colonist crisis lasts, also when one stands in for a crisis
+## with no target (FR-CRI-09, NFR-07). Set by CrisisManager.scheduleWave().
+var colonistCrisisSeconds: float = ColonistDeterioration.DURATION_SECONDS
 
 
 func _init(p_day: int = 0, p_triggerSecond: float = 0.0) -> void:
@@ -20,20 +26,27 @@ func _init(p_day: int = 0, p_triggerSecond: float = 0.0) -> void:
 ## A crisis with no target is swapped for another kind that has one, with the
 ## same severity (SDS class-station-crisis: "沒有目標時改抽其他危機").
 ## Fires only once: later calls return 0.
-func trigger(ctx: CrisisContext) -> int:
+##
+## [param shouldStop], when valid, is called after each crisis; once it returns
+## true the rest of the wave is skipped (seq-crisis: a run that is lost ends
+## at once, FR-CORE-06). Skipped crises stay in crises but never took effect;
+## appliedCount says how many did.
+func trigger(ctx: CrisisContext, shouldStop: Callable = Callable()) -> int:
 	if triggered:
 		return 0
 	triggered = true
-	var applied := 0
+	appliedCount = 0
 	for i in crises.size():
 		if crises[i].apply(ctx):
-			applied += 1
-			continue
-		var substitute := _substitute(crises[i], ctx)
-		if substitute != null:
-			crises[i] = substitute
-			applied += 1
-	return applied
+			appliedCount += 1
+		else:
+			var substitute := _substitute(crises[i], ctx)
+			if substitute != null:
+				crises[i] = substitute
+				appliedCount += 1
+		if shouldStop.is_valid() and shouldStop.call():
+			break
+	return appliedCount
 
 
 ## The first other crisis kind, in CrisisManager.allCrisisTypes() order, that
@@ -44,6 +57,7 @@ func _substitute(failed: Crisis, ctx: CrisisContext) -> Crisis:
 			continue
 		if crisis is ColonistDeterioration:
 			(crisis as ColonistDeterioration).level = clampi(failed.severity, 1, 3)
+			(crisis as ColonistDeterioration).durationSeconds = colonistCrisisSeconds
 		else:
 			crisis.severity = failed.severity
 		if crisis.apply(ctx):
