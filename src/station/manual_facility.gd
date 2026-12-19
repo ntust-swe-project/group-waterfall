@@ -6,6 +6,11 @@ extends Facility
 var operator: Colonist = null
 
 
-## Operating and nobody is operating it (IF-03). Skeleton only: not implemented yet.
+## Operating and nobody is operating it (IF-03).
 func isAssignable() -> bool:
-	return false
+	return isOperating() and operator == null
+
+
+## Produces only while someone operates it (FR-STN-06, FR-STN-09).
+func produce() -> int:
+	return super() if operator != null else 0
