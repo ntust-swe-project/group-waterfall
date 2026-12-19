@@ -35,6 +35,8 @@ commit 時用 scope `ai-log`。
 | 69 | 2026-12-18 | PR A1 太空站：骨架、agent 測試與人寫測試（施家瑋） | 依 12/18 開會的分工（人寫 TC-STN-02、04、05、10、16；agent 寫 06、07、08、09、11、12、14；01、03、13、15 延後），請 AI 起草 `src/station/` 與 `GameClock` 的骨架（方法都是空的）和 7 個 agent 測試，並寫一份給施家瑋的人寫測試說明；施家瑋第一次寫 GDScript，親手寫 5 個人寫測試，由 AI 回答寫法問題並在本機跑測試確認都是紅燈 | 接受 | | 骨架中類別圖沒有、要施家瑋決定的設計：新增 `Station.canBuild()`、`placeBuilt()`；相鄰 = 上下左右 4 格；地圖 8×8；通訊設施以名稱 `comm` 判斷；`GameClock.startNewGame()` 最小版提前到 A1；農田數值（人工成本 4、每日 1；自動化成本 8、每日 1）。施家瑋都同意。5 個人寫測試的內容都是施家瑋寫的，AI 只解釋 STS 步驟、會用到的方法和 gdUnit4 的 assert，以及檢查測試是否為紅燈；這 3 個 commit 刻意不加 AI 的 Co-Authored-By。AI 也發現本機跑 gdUnit4 要加 `--remote-debug`，否則遇到執行錯誤會停進除錯器、無限等待 | 2h |
 | 70 | 2026-12-19 | PR A1 太空站：agent 實作（施家瑋） | 請 AI 實作 `src/station/` 與 `GameClock.startNewGame()` 的空方法，讓 PR A1 的 12 個測試（人寫 5 個、agent 7 個）全部通過；再由 AI 分 3 段帶施家瑋審 diff | 接受 | | 12 個測試第一次跑就全部通過，整個 `tests/` 24 個也都通過；AI 沒有修改任何測試。審查時施家瑋確認了 AI 自己決定的地方：通訊設施成本 6（12/18 沒定）；新增公開方法 `Station.getFacilityAt()`，給 `neighbors()` 用（12/23 補進 SDS）；`neighbors()` 不算建造中的設施；人工農田有人操作就產出固定的量，沒有乘上殖民者效率；`dailyDecay()` 的增加量都依當天開始的損壞 d0 計算，和設施順序無關；開局農田 (2, 3)、通訊 (5, 4) 不相鄰。`damageFacilities()` 不檢查設施是否已建成，因為危機只挑已建成的設施，施家瑋決定維持現狀 | 0.5h |
 | 71 | 2026-12-19 | PR A1 太空站：處理張晏碩的審查（施家瑋） | 張晏碩對 PR #21 提出 6 項意見，請 AI 逐項對照 SRS、SDS、STS 與程式查證並提出建議，施家瑋決定後由 AI 處理：`SupplyReservation.is_settled()` 改名為 `isSettled()`（12/18 答應過的事）；補 3 個 agent 測試（`repair_needed` 訊號、地圖外／已被佔用的位置不能建造、取消建造後可再蓋，即 TC-STN-13、03 不需要 `TaskDispatcher` 的部分）；檢查施家瑋自己在 TC-STN-05 加的兩行 `isOperating()`；修改線上 STS（站點與危機 TC 的撰寫者與路徑、TC-STN-05 追溯加 FR-STN-02、TC-STN-15 註明延到 A3、TC-CRI-11、13 補防呆說明）；起草給張晏碩的 Discord 回覆；張晏碩同意「未維修」的解釋後，在 SDS（`class-station-crisis.md`）補上依據 | 接受 | | 第 1 項（`dailyDecay()` 的 +10 是否排除維修中的設施）AI 查證後建議不改：依據是 STS TC-STN-13 步驟 2、FR-STN-23，以及 `Station` 不依賴 `TaskDispatcher`；施家瑋採納，張晏碩也同意。TC-STN-05 新增的兩行由施家瑋親手寫，AI 只跑測試和 commit，這個 commit 不加 AI 的 Co-Authored-By。改完整個 `tests/` 27 個都通過。線上 STS 修改前在版本記錄保留「v1.0（12/19 修改前）」；同一句出現多次的欄位一次只換一處，改完匯出全文逐項核對 | 0.5h |
+| 72 | 2026-12-19 | PR A2 危機：骨架、agent 測試與待決問題（施家瑋） | 施家瑋出門前請 AI 開始寫 agent 測試，遇到問題先記下來。A1 的 agent 測試 12/18 已寫好，所以 AI 做的是 A2：起草 `src/crisis/` 的骨架（方法都是空的）、6 個 agent 測試（TC-CRI-02、05、06、07、11、13，全紅）、人寫測試的空檔案，並把需要施家瑋決定的 6 題整理成草稿 | 接受 | | 6 題施家瑋都採用 AI 的建議：人寫 TC-CRI-04、08、10、12，agent 寫 02、05、06、07、11、13，01、03、09、14 延後；新增 `CrisisRandom`（AI 實驗確認 Godot 不允許腳本覆寫 `RandomNumberGenerator` 的方法，測試要注入假亂數只能自己包一層）、`CrisisCategory` 等設計，12/23 補進 SDS；TC-CRI-11、13 加的防呆檢查保留，並在 STS 註明；TC-CRI-09 等張晏碩的 `receiveCrisis()`；TC-STN-15 延到 A3；PR A2 等 A1 合併後再開 | 0.5h |
+| 73 | 2026-12-19 | PR A2 危機：agent 實作、人寫測試與審查（施家瑋） | 請 AI 實作 `src/crisis/`，讓 6 個 agent 測試通過；再請 AI 寫人寫測試說明，施家瑋親手寫 TC-CRI-04、08、10、12，AI 逐步檢查、跑測試；最後由 AI 分 3 段帶施家瑋審 diff | 接受 | | 實作後整個 `tests/` 只剩 TC-CRI-05 紅燈，因為 `Colonist.receiveCrisis()` 還在張晏碩未合併的分支；AI 暫時換上那個分支的 `colonist.gd` 驗證會全綠（已還原）。AI 自己決定、施家瑋審查時同意的數值：基準強度第 1 天 20、線性到第 30 天 100；一波最多 3 個危機；隕石的目標拿一半損壞、鄰居平分另一半；沒有目標時照固定順序改抽；係數目標 0.7 + 0.6 × 4 項指標的平均分數。人寫測試這次是在實作之後寫的；AI 抓出施家瑋測試裡的 3 個錯（漏宣告 `ctx`、步驟 2 用錯變數、TC-CRI-12 天數偏一天），都由施家瑋自己改，commit 不加 AI 的 Co-Authored-By。審查時 AI 主動指出兩處沒有測試保護（`Wave.trigger()`／`tick()`、評分門檻），依施家瑋決定補了 2 個 agent 測試；門檻測試以手動改門檻確認會失敗。整個 `tests/` 45 個 | 1h |
 
 ## 小計
 
@@ -42,7 +44,7 @@ commit 時用 scope `ai-log`。
 
 | 項目 | 數 |
 | --- | --- |
-| 紀錄筆數 | 25 |
-| 接受 ／ 修正後接受 ／ 部分接受 ／ 拒絕 | 11 ／ 10 ／ 2 ／ 2 |
+| 紀錄筆數 | 27 |
+| 接受 ／ 修正後接受 ／ 部分接受 ／ 拒絕 | 13 ／ 10 ／ 2 ／ 2 |
 | `API` 筆數 | 0 |
 | `INV` 筆數（含 `DUP`） | 0 |
