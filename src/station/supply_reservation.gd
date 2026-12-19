@@ -21,7 +21,7 @@ func _init(p_amount: int) -> void:
 
 
 ## True once the reservation was consumed or released.
-func is_settled() -> bool:
+func isSettled() -> bool:
 	return _settled
 
 
