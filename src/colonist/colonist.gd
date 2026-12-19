@@ -168,7 +168,7 @@ func updateVitals(elapsedSeconds: float) -> void:
 ## while one is active does not stack: the higher level is kept and the
 ## timing restarts from the new crisis (class-colonist-control, PR #7).
 func receiveCrisis(level: int, durationSeconds: float) -> void:
-	if _crisisRemainingSeconds > 0.0:
+	if _crisisActive():
 		_crisisLevel = maxi(_crisisLevel, level)
 	else:
 		_crisisLevel = level
@@ -211,7 +211,7 @@ func _isResting() -> bool:
 
 
 func _crisisActive() -> bool:
-	return _crisisRemainingSeconds > 0.0
+	return _crisisLevel > 0
 
 
 ## HP recovers only while satiety is above 0 and no crisis is doing damage

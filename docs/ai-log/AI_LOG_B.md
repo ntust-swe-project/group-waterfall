@@ -26,6 +26,7 @@ commit 時用 scope `ai-log`。
 | 43 | 2026-12-16 | agent 實作 `calculateEfficiency()`（張晏碩） | 以 Claude Code 依 prompt 實作：只能改 `src/colonist/colonist.gd`、不得改測試、不得 merge。prompt 與對話紀錄見 [`2026-12-16_agent-colonist-efficiency.md`](2026-12-16_agent-colonist-efficiency.md) | 修正後接受 | | 一次通過全部 12 個測試，`git diff` 確認未修改測試、沒有針對測試輸入寫特例。用整數百分點計算避免小數誤差。2 處小問題：開頭 `##` 應為 `#`；`BASE_EFFICIENCY_POINTS` 的追溯編號應為 FR-COL-21；審查人（施家瑋，PR #18）同意修改，由張晏碩手動修正（`c2732d7`）。審查實作時發現**人寫測試的缺口**：維修、操作設施、進食的專長對應沒有測試保護，補 3 筆測試，並以手動 mutation（`OPERATE` 改用 `repairSkill`）確認新測試會失敗後還原 | 待本人填寫 |
 | 44 | 2026-12-18～2026-12-19 | 生命數值測試的撰寫指導與審查、Task 骨架（張晏碩） | 請 Claude 教學並審查；TC-COL-01～04、06、07、11、12、17、18 共 10 個測試由張晏碩手寫，依 12/18 會議把測試拆成 `colonist_state_test.gd`、`colonist_vitals_test.gd`、`colonist_crisis_test.gd`；`Task`、`TaskStatus` 骨架與 `startTask()` 空方法由 Claude 依 UML 提供 | 修正後接受 | | 測試程式為人寫，審查意見來自 AI。AI 指出的問題：TC-COL-07 情境 2～5 的斷言都寫成情境 1 的 `c.stress`，實作後反而會失敗；TC-COL-11 把「減少量」0、1、2 當成壓力值（應為 40、39、38）；TC-COL-17 的 `override_failure_message` 放在 `is_equal` 之後；`_make_colonist()` 漏設 `tolerance`；拆檔時 TC-COL-17、18 未從原檔刪除，造成重複執行（`81da8fd` 修正）；`task.gd` 建檔後未貼上內容，缺 `class_name` 導致型別找不到。TC-COL-12 情境 2、3 的 84、86 由張晏碩自行算出，用來確保「只扣血、沒有回血」 | 待本人填寫 |
 | 45 | 2026-12-19 | agent 實作生命數值、工作／休息與危機效果（張晏碩） | 以 Claude Code 依 prompt 實作 `updateVitals()`、`receiveCrisis()`、`endCrisisEffect()`、`startTask()` 與數值範圍限制：只能改 `src/colonist/`、`src/control/`，不得改測試、不得 commit。prompt、回報與審查見 [`2026-12-19_agent-colonist-vitals.md`](2026-12-19_agent-colonist-vitals.md) | 接受 | | 一次通過全部 37 個測試，只修改 `colonist.gd`（`a09ee7a`），未改測試、無特例。以逐計時點推進的方式實作，一次傳入長秒數與分段呼叫結果相同。agent 主動列出 8 項 SRS 未規定的決定（第 30 秒是否扣血、D=0 時能否回血、休息計時器是否累積、危機重疊時扣血週期是否歸零等），人工逐項審查後全部接受；其中 4 項目前沒有測試保護，預定 B4 由 agent 補測試並寫入 SDS | 待本人填寫 |
+| 46 | 2026-12-19 | 修正危機到期的 bug（張晏碩） | 施家瑋的 agent 測試 TC-CRI-09（PR A3）發現 `receiveCrisis(2, 30.0)` 後危機永遠不結束；請 Claude 在 main 重現、找原因並驗證修法。張晏碩先手寫失敗測試 `test_crisis_expires_after_duration`（並補上 12/18 文件 2-2 的 D 歸零斷言），再手動修改 `colonist.gd` 兩行 | 修正後接受 | | **確認一項 agent 錯誤，且人工審查漏掉**：#45 的 agent 回報宣稱「第 30 秒先扣血再結束」，實際上危機剛好到期時剩餘時間為 0.0，`_crisisActive()` 回傳 false，第 30 秒的扣血與 `endCrisisEffect()` 都被跳過，D 永久停在 2。審查時（含 Claude 協助審查）只採信 agent 的說明，沒有測試驗證。修法：`_crisisActive()` 改用 `_crisisLevel > 0` 判斷。AI 審查新測試時再次指出情境 2 的斷言誤寫成 `c1`（與 #44 的 `c`／`c2` 錯誤同類） | 待本人填寫 |
 
 **補登說明（2026-11-11）**：#26～#29 根據 PR #7 的實際審查與 GitHub Commit 補記；「修正後接受」僅表示 AI 輔助內容已被用於文件修正與審查流程，不表示 B 已獨立完成 Gate 2 人工簽核。實際花費時間尚未由 B 回報，因此不擅自填入工時。
 
@@ -35,7 +36,7 @@ commit 時用 scope `ai-log`。
 
 | 項目 | 數 |
 | --- | --- |
-| 紀錄筆數 | 16 |
-| 接受 ／ 修正後接受 ／ 部分接受 ／ 拒絕 | 4 ／ 12 ／ 0 ／ 0 |
+| 紀錄筆數 | 17 |
+| 接受 ／ 修正後接受 ／ 部分接受 ／ 拒絕 | 4 ／ 13 ／ 0 ／ 0 |
 | `API` 筆數 | 0 |
 | `INV` 筆數（含 `DUP`） | 0 |
