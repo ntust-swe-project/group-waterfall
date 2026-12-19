@@ -1,6 +1,57 @@
 class_name Colonist
 extends RefCounted
 
+# Vital rule values. They move to the config file later (NFR-07).
+
+## Starting HP (FR-COL-02).
+const INITIAL_HP: int = 100
+## Starting satiety (FR-COL-02).
+const INITIAL_SATIETY: int = 30
+## Starting stress (FR-COL-02).
+const INITIAL_STRESS: int = 0
+## Lowest HP (FR-COL-03).
+const MIN_HP: int = 0
+## Highest HP (FR-COL-03).
+const MAX_HP: int = 100
+## Lowest satiety (FR-COL-03).
+const MIN_SATIETY: int = 0
+## Highest satiety (FR-COL-03).
+const MAX_SATIETY: int = 30
+## Lowest stress (FR-COL-03).
+const MIN_STRESS: int = 0
+## Highest stress (FR-COL-03).
+const MAX_STRESS: int = 50
+## Seconds between satiety losses (FR-COL-04).
+const SATIETY_DECAY_INTERVAL_SECONDS: float = 20.0
+## Satiety lost every interval (FR-COL-04).
+const SATIETY_DECAY_AMOUNT: int = 1
+## Seconds between HP losses while satiety is 0 (FR-COL-06).
+const STARVATION_INTERVAL_SECONDS: float = 3.0
+## HP lost every interval while satiety is 0 (FR-COL-06).
+const STARVATION_HP_DAMAGE: int = 1
+## Accumulated work seconds per stress gain (FR-COL-07).
+const WORK_STRESS_INTERVAL_SECONDS: float = 20.0
+## Stress gained every work interval (FR-COL-07).
+const WORK_STRESS_AMOUNT: int = 1
+## Rest seconds per stress loss (FR-COL-11).
+const REST_STRESS_INTERVAL_SECONDS: float = 5.0
+## Stress lost every rest interval (FR-COL-11).
+const REST_STRESS_RELIEF: int = 1
+## Rest seconds per HP recovery (FR-COL-12).
+const REST_HP_INTERVAL_SECONDS: float = 10.0
+## HP recovered every rest interval (FR-COL-12).
+const REST_HP_RECOVERY: int = 1
+## Seconds between crisis effects (FR-COL-19).
+const CRISIS_TICK_INTERVAL_SECONDS: float = 10.0
+## HP lost per impact level D every crisis tick, i.e. 2D (FR-COL-19).
+const CRISIS_HP_DAMAGE_PER_LEVEL: int = 2
+## Stress gained per impact level D every crisis tick, i.e. D (FR-COL-19).
+const CRISIS_STRESS_PER_LEVEL: int = 1
+
+## Timers within this many seconds of their interval count as due, so that
+## float sums such as 2.9 + 0.1 still reach 3.0. Not a rule value.
+const _TIME_EPSILON: float = 0.000001
+
 # Efficiency rule values. They move to the config file later (NFR-07).
 # Efficiency is counted in percentage points, 100 = 100%.
 
@@ -22,9 +73,18 @@ const SKILL_BONUS_PER_LEVEL: float = 0.1
 const MIN_EFFICIENCY: float = 0.0
 
 var id: String = ""
-var hp: int = 100
-var satiety: int = 30
-var stress: int = 0
+## Kept in MIN_HP..MAX_HP on every assignment (FR-COL-03).
+var hp: int = INITIAL_HP:
+	set(value):
+		hp = clampi(value, MIN_HP, MAX_HP)
+## Kept in MIN_SATIETY..MAX_SATIETY on every assignment (FR-COL-03).
+var satiety: int = INITIAL_SATIETY:
+	set(value):
+		satiety = clampi(value, MIN_SATIETY, MAX_SATIETY)
+## Kept in MIN_STRESS..MAX_STRESS on every assignment (FR-COL-03).
+var stress: int = INITIAL_STRESS:
+	set(value):
+		stress = clampi(value, MIN_STRESS, MAX_STRESS)
 var buildSkill: int = 0
 var repairSkill: int = 0
 var productionSkill: int = 0
@@ -33,6 +93,18 @@ var isAlive: bool = true
 var isCollapsed: bool = false
 var currentCrisisImpact: int = 0
 var currentTask: Task = null
+
+# Seconds accumulated towards the next tick of each periodic rule.
+var _satietyDecaySeconds: float = 0.0
+var _starvationSeconds: float = 0.0
+var _workSeconds: float = 0.0
+var _restStressSeconds: float = 0.0
+var _restHpSeconds: float = 0.0
+var _crisisTickSeconds: float = 0.0
+# Crisis level L of the active crisis, 0 when there is none (FR-COL-18).
+var _crisisLevel: int = 0
+# Seconds left of the active crisis, 0 when there is none (FR-COL-19).
+var _crisisRemainingSeconds: float = 0.0
 
 ## Work efficiency for [param taskKind] as a ratio, 1.0 = 100%
 ## (FR-COL-05, FR-COL-08, FR-COL-09, FR-COL-16, FR-COL-20, FR-COL-21).
@@ -71,23 +143,147 @@ func _skillLevelFor(taskKind: int) -> int:
 
 ## Advances body and mind state by [param elapsedSeconds] (FR-COL-04, FR-COL-06,
 ## FR-COL-07, FR-COL-11, FR-COL-12, FR-COL-19).
-## Skeleton only: not implemented yet.
-func updateVitals(_elapsedSeconds: float) -> void:
-	pass
+##
+## Time is advanced from one rule tick to the next, so a long
+## [param elapsedSeconds] gives the same result as many short calls: for
+## example starvation starts counting only once satiety has reached 0, and a
+## crisis stops hurting at the moment it ends.
+func updateVitals(elapsedSeconds: float) -> void:
+	if not isAlive or elapsedSeconds <= 0.0:
+		return
+	var working := _isWorking()
+	var resting := _isResting()
+	var remaining := elapsedSeconds
+	while remaining > _TIME_EPSILON:
+		var step := minf(remaining, _secondsToNextTick(working, resting))
+		_advanceTimers(step, working, resting)
+		_applyDueTicks()
+		remaining -= step
 
 
 ## Starts a crisis effect of [param level] for [param durationSeconds]
-## (FR-COL-18, IF-07). Skeleton only: not implemented yet.
-func receiveCrisis(_level: int, _durationSeconds: float) -> void:
-	pass
+## (FR-COL-18, IF-07).
+##
+## The impact D is max(0, L - tolerance) (FR-COL-18). A crisis that arrives
+## while one is active does not stack: the higher level is kept and the
+## timing restarts from the new crisis (class-colonist-control, PR #7).
+func receiveCrisis(level: int, durationSeconds: float) -> void:
+	if _crisisRemainingSeconds > 0.0:
+		_crisisLevel = maxi(_crisisLevel, level)
+	else:
+		_crisisLevel = level
+	_crisisRemainingSeconds = maxf(0.0, durationSeconds)
+	_crisisTickSeconds = 0.0
+	currentCrisisImpact = maxi(0, _crisisLevel - tolerance)
+	if _crisisRemainingSeconds <= 0.0:
+		endCrisisEffect()
 
 
 ## Ends the current crisis effect (FR-COL-19, FR-COL-20).
-## Skeleton only: not implemented yet.
+## The crisis HP and stress ticks stop, and the efficiency penalty goes away
+## because the impact D is back to 0.
 func endCrisisEffect() -> void:
-	pass
-	
-	
-## Starts [param task] (SDS: Colonist.startTask). Skeleton for B2.
+	_crisisLevel = 0
+	_crisisRemainingSeconds = 0.0
+	_crisisTickSeconds = 0.0
+	currentCrisisImpact = 0
+
+
+## Starts [param task] (SDS: Colonist.startTask).
+## Only makes it the current task; task dispatch comes in a later PR.
 func startTask(task: Task) -> void:
-	pass
+	currentTask = task
+
+
+## True while a BUILD, REPAIR or OPERATE task is running (FR-COL-07).
+## Moving to the target or having no task does not count as work.
+func _isWorking() -> bool:
+	if currentTask == null or currentTask.status != TaskStatus.RUNNING:
+		return false
+	return currentTask.kind in [TaskKind.BUILD, TaskKind.REPAIR, TaskKind.OPERATE]
+
+
+## True while a REST task is running (FR-COL-11, FR-COL-12).
+func _isResting() -> bool:
+	if currentTask == null or currentTask.status != TaskStatus.RUNNING:
+		return false
+	return currentTask.kind == TaskKind.REST
+
+
+func _crisisActive() -> bool:
+	return _crisisRemainingSeconds > 0.0
+
+
+## HP recovers only while satiety is above 0 and no crisis is doing damage
+## (FR-COL-12).
+func _canRecoverHp() -> bool:
+	return satiety > MIN_SATIETY and not (_crisisActive() and currentCrisisImpact > 0)
+
+
+## Seconds until the next periodic rule is due, given the current state.
+func _secondsToNextTick(working: bool, resting: bool) -> float:
+	var next := SATIETY_DECAY_INTERVAL_SECONDS - _satietyDecaySeconds
+	if satiety <= MIN_SATIETY:
+		next = minf(next, STARVATION_INTERVAL_SECONDS - _starvationSeconds)
+	if working:
+		next = minf(next, WORK_STRESS_INTERVAL_SECONDS - _workSeconds)
+	if resting:
+		next = minf(next, REST_STRESS_INTERVAL_SECONDS - _restStressSeconds)
+		if _canRecoverHp():
+			next = minf(next, REST_HP_INTERVAL_SECONDS - _restHpSeconds)
+	if _crisisActive():
+		next = minf(next, CRISIS_TICK_INTERVAL_SECONDS - _crisisTickSeconds)
+		next = minf(next, _crisisRemainingSeconds)
+	return maxf(next, 0.0)
+
+
+## Adds [param seconds] to every timer whose condition holds now.
+func _advanceTimers(seconds: float, working: bool, resting: bool) -> void:
+	_satietyDecaySeconds += seconds
+	if satiety <= MIN_SATIETY:
+		_starvationSeconds += seconds
+	else:
+		_starvationSeconds = 0.0
+	if working:
+		_workSeconds += seconds
+	if resting:
+		_restStressSeconds += seconds
+		if _canRecoverHp():
+			_restHpSeconds += seconds
+	if _crisisActive():
+		_crisisTickSeconds += seconds
+		_crisisRemainingSeconds -= seconds
+
+
+## Applies every rule whose timer has reached its interval.
+func _applyDueTicks() -> void:
+	if _crisisActive() and _isDue(_crisisTickSeconds, CRISIS_TICK_INTERVAL_SECONDS):
+		_crisisTickSeconds = _consume(_crisisTickSeconds, CRISIS_TICK_INTERVAL_SECONDS)
+		hp -= CRISIS_HP_DAMAGE_PER_LEVEL * currentCrisisImpact
+		stress += CRISIS_STRESS_PER_LEVEL * currentCrisisImpact
+	if _crisisActive() and _crisisRemainingSeconds <= _TIME_EPSILON:
+		endCrisisEffect()
+	if _isDue(_satietyDecaySeconds, SATIETY_DECAY_INTERVAL_SECONDS):
+		_satietyDecaySeconds = _consume(_satietyDecaySeconds, SATIETY_DECAY_INTERVAL_SECONDS)
+		satiety -= SATIETY_DECAY_AMOUNT
+	if _isDue(_starvationSeconds, STARVATION_INTERVAL_SECONDS):
+		_starvationSeconds = _consume(_starvationSeconds, STARVATION_INTERVAL_SECONDS)
+		hp -= STARVATION_HP_DAMAGE
+	if _isDue(_workSeconds, WORK_STRESS_INTERVAL_SECONDS):
+		_workSeconds = _consume(_workSeconds, WORK_STRESS_INTERVAL_SECONDS)
+		stress += WORK_STRESS_AMOUNT
+	if _isDue(_restStressSeconds, REST_STRESS_INTERVAL_SECONDS):
+		_restStressSeconds = _consume(_restStressSeconds, REST_STRESS_INTERVAL_SECONDS)
+		stress -= REST_STRESS_RELIEF
+	if _isDue(_restHpSeconds, REST_HP_INTERVAL_SECONDS):
+		_restHpSeconds = _consume(_restHpSeconds, REST_HP_INTERVAL_SECONDS)
+		hp += REST_HP_RECOVERY
+
+
+static func _isDue(accumulated: float, interval: float) -> bool:
+	return accumulated >= interval - _TIME_EPSILON
+
+
+## Timer value left after one tick of [param interval].
+static func _consume(accumulated: float, interval: float) -> float:
+	return maxf(0.0, accumulated - interval)
