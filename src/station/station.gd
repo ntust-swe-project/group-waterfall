@@ -22,6 +22,9 @@ const CHAIN_DAMAGE := 5
 ## Integrity in percent, 0～100 (FR-STN-12). Updated by computeIntegrity().
 var integrity: float = 100.0
 
+## Rule values (NFR-07). Set by _init().
+var config: GameConfig
+
 var _stock: SupplyStock
 ## Every placed facility, built or not.
 var _facilities: Array[Facility] = []
@@ -31,7 +34,8 @@ var _buildReservations: Dictionary = {}
 
 ## Creates a station with [param initial_supply] units (FR-STN-21: 10 at the
 ## start of a run, read from the config file by the caller).
-func _init(initial_supply: int) -> void:
+func _init(initial_supply: int, p_config: GameConfig = null) -> void:
+	config = p_config if p_config != null else GameConfig.new()
 	_stock = SupplyStock.new(initial_supply)
 
 
@@ -197,7 +201,12 @@ func isCommDown() -> bool:
 ## Applies one crisis event: [param damages] maps Facility to damage amount.
 ## Recomputes integrity once, then calls onFacilityDamaged() for each facility
 ## whose damage went up (SDS class-station-crisis).
-func damageFacilities(damages: Dictionary) -> void:
+##
+## One event never takes more than config.maxDropPerEvent integrity points:
+## above that, every requested amount is scaled down in proportion, rounded
+## down (FR-STN-18, SDS 附錄 C 第 8 條). Returns the damage actually added.
+func damageFacilities(damages: Dictionary) -> int:
+	# TODO(agent, PR A3): the per-event cap and the return value.
 	var raised: Array[Facility] = []
 	for facility: Facility in damages:
 		var before := facility.damage
@@ -205,6 +214,7 @@ func damageFacilities(damages: Dictionary) -> void:
 		if facility.damage > before:
 			raised.append(facility)
 	_afterDamage(raised)
+	return 0
 
 
 ## Emits repair_needed for [param facility] (FR-STN-16).

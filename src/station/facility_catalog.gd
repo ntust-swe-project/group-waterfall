@@ -17,8 +17,9 @@ const AUTO_FARM_OUTPUT := 1
 const COMM_COST := 6
 
 
-## Every facility kind, as new FacilitySpec objects.
-static func all() -> Array[FacilitySpec]:
+## Every facility kind, as new FacilitySpec objects, with the costs and
+## outputs of [param config] (NFR-07). TODO(agent, PR A3): use config.
+static func all(config: GameConfig = null) -> Array[FacilitySpec]:
 	return [
 		FacilitySpec.new(MANUAL_FARM, FacilityCategory.MANUAL_PRODUCTION, MANUAL_FARM_COST, MANUAL_FARM_OUTPUT),
 		FacilitySpec.new(AUTO_FARM, FacilityCategory.AUTO_PRODUCTION, AUTO_FARM_COST, AUTO_FARM_OUTPUT),
@@ -27,8 +28,8 @@ static func all() -> Array[FacilitySpec]:
 
 
 ## The spec named [param specName], or null.
-static func get_spec(specName: String) -> FacilitySpec:
-	for spec in all():
+static func get_spec(specName: String, config: GameConfig = null) -> FacilitySpec:
+	for spec in all(config):
 		if spec.name == specName:
 			return spec
 	return null

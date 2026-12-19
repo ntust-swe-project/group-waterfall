@@ -45,10 +45,18 @@ var currentWave: Wave = null
 ## What the crises act on. GameClock sets them when a run starts (PR A3).
 var station: Station = null
 var colonists: Array = []
+## Rule values (NFR-07). Set by _init().
+var config: GameConfig
+## Every wave that has fired this run, in order (NFR-08: two runs with the same
+## seed give the same history).
+var history: Array[Wave] = []
+## Where writeDebugLog() writes; tests may point it elsewhere (NFR-09).
+var debugLogPath: String = "user://debug_log.csv"
 
 
-func _init(p_seed: int = 0) -> void:
+func _init(p_seed: int = 0, p_config: GameConfig = null) -> void:
 	seed = p_seed
+	config = p_config if p_config != null else GameConfig.new()
 	random = CrisisRandom.new(p_seed)
 
 
@@ -107,6 +115,27 @@ func tick(secondsInDay: float) -> void:
 	if currentWave == null or currentWave.triggered or secondsInDay < currentWave.triggerSecond:
 		return
 	currentWave.trigger(CrisisContext.new(random.rng, [], colonists, station))
+
+
+## End of [param day]: writes the debug log line of the day, then evaluates
+## the station and colonists for tomorrow's coefficient (seq-crisis).
+func onDayEnd(day: int) -> void:
+	# TODO(agent, PR A3)
+	pass
+
+
+## Appends one line for [param day] to debugLogPath: day, base intensity,
+## coefficient and the 4 development metrics (NFR-09). Never shown on screen
+## (FR-CRI-14). Starts a new file on day 1.
+func writeDebugLog(day: int) -> void:
+	# TODO(agent, PR A3)
+	pass
+
+
+## The development metrics of station and colonists right now (FR-CRI-11, IF-08).
+func currentMetrics() -> DevelopmentMetrics:
+	# TODO(agent, PR A3)
+	return DevelopmentMetrics.new()
 
 
 ## End of a day: computes the coefficient for the next day from
