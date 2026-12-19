@@ -9,6 +9,9 @@ var triggerSecond: float = 0.0
 ## At least one crisis (FR-CRI-01).
 var crises: Array[Crisis] = []
 var triggered: bool = false
+## How long a colonist crisis lasts, also when one stands in for a crisis
+## with no target (FR-CRI-09, NFR-07). Set by CrisisManager.scheduleWave().
+var colonistCrisisSeconds: float = ColonistDeterioration.DURATION_SECONDS
 
 
 func _init(p_day: int = 0, p_triggerSecond: float = 0.0) -> void:
@@ -44,6 +47,7 @@ func _substitute(failed: Crisis, ctx: CrisisContext) -> Crisis:
 			continue
 		if crisis is ColonistDeterioration:
 			(crisis as ColonistDeterioration).level = clampi(failed.severity, 1, 3)
+			(crisis as ColonistDeterioration).durationSeconds = colonistCrisisSeconds
 		else:
 			crisis.severity = failed.severity
 		if crisis.apply(ctx):

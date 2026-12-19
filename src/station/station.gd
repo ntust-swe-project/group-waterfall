@@ -9,20 +9,14 @@ extends RefCounted
 ## Emitted once for each facility whose damage went up (FR-STN-16, IF-03).
 signal repair_needed(facility: Facility)
 
-## Size of the only map (FR-STN-01). Moves to the config file later (NFR-07).
+## Size of the only map (FR-STN-01).
 const MAP_SIZE := Vector2i(8, 8)
-## Integrity lost per point of damage: max(0, 100 − 0.2 × sum) (FR-STN-13).
-const INTEGRITY_LOSS_PER_DAMAGE := 0.2
-## Daily damage of a damaged facility, chain threshold and chain damage
-## (FR-STN-17). These move to the config file later (NFR-07).
-const DAILY_DECAY := 10
-const CHAIN_THRESHOLD := 50
-const CHAIN_DAMAGE := 5
 
 ## Integrity in percent, 0～100 (FR-STN-12). Updated by computeIntegrity().
 var integrity: float = 100.0
 
-## Rule values (NFR-07). Set by _init().
+## Rule values (NFR-07): integrity loss per damage, the per-event cap and
+## chain damage. Set by _init().
 var config: GameConfig
 
 var _stock: SupplyStock
@@ -156,13 +150,14 @@ func releaseOperator(facility: Facility) -> void:
 		(facility as ManualFacility).operator = null
 
 
-## max(0, 100 - 0.2 × sum of damage of built facilities) (FR-STN-12, 13;
+## max(0, 100 - k × sum of damage of built facilities), k =
+## config.integrityLossPerDamage, 0.2 by default (FR-STN-12, 13;
 ## SDS class-station-crisis). Stores and returns it.
 func computeIntegrity() -> float:
 	var totalDamage := 0
 	for facility in getBuiltFacilities():
 		totalDamage += facility.damage
-	integrity = maxf(0.0, 100.0 - INTEGRITY_LOSS_PER_DAMAGE * totalDamage)
+	integrity = maxf(0.0, 100.0 - config.integrityLossPerDamage * totalDamage)
 	return integrity
 
 
@@ -202,19 +197,25 @@ func isCommDown() -> bool:
 ## Recomputes integrity once, then calls onFacilityDamaged() for each facility
 ## whose damage went up (SDS class-station-crisis).
 ##
-## One event never takes more than config.maxDropPerEvent integrity points:
-## above that, every requested amount is scaled down in proportion, rounded
-## down (FR-STN-18, SDS 附錄 C 第 8 條). Returns the damage actually added.
+## One event never takes more than config.maxDropPerEvent integrity points
+## (FR-STN-18, SDS 附錄 C 第 8 條): the event may add at most
+## floor(maxDropPerEvent ÷ k) damage in all, 100 by default. Above that, every
+## requested amount is scaled down in proportion and rounded down, and the
+## points lost to rounding go one each to the largest remainders, so the
+## event still adds exactly the cap. Returns the damage actually added (a
+## facility never goes above 100).
 func damageFacilities(damages: Dictionary) -> int:
-	# TODO(agent, PR A3): the per-event cap and the return value.
+	var amounts := _capEvent(damages)
+	var added := 0
 	var raised: Array[Facility] = []
-	for facility: Facility in damages:
+	for facility: Facility in amounts:
 		var before := facility.damage
-		facility.takeDamage(damages[facility])
+		facility.takeDamage(amounts[facility])
 		if facility.damage > before:
+			added += facility.damage - before
 			raised.append(facility)
 	_afterDamage(raised)
-	return 0
+	return added
 
 
 ## Emits repair_needed for [param facility] (FR-STN-16).
@@ -224,7 +225,8 @@ func onFacilityDamaged(facility: Facility) -> void:
 
 ## Day change: +10 to every damaged built facility, and +5 to each neighbor of
 ## a facility whose damage was 50 or more at the start of the day (d0), capped
-## at 100 (FR-STN-17, SDS class-station-crisis). Every amount comes from d0,
+## at 100 (FR-STN-17, SDS class-station-crisis); the three numbers come from
+## config. Not limited by the per-event cap: decay is not a crisis event. Every amount comes from d0,
 ## so the order of the facilities does not matter.
 func dailyDecay() -> void:
 	var built := getBuiltFacilities()
@@ -235,10 +237,10 @@ func dailyDecay() -> void:
 	for facility in built:
 		var d0: int = startDamage[facility]
 		if d0 > 0:
-			added[facility] = added.get(facility, 0) + DAILY_DECAY
-		if d0 >= CHAIN_THRESHOLD:
+			added[facility] = added.get(facility, 0) + config.dailyDecay
+		if d0 >= config.chainThreshold:
 			for neighbor in facility.neighbors():
-				added[neighbor] = added.get(neighbor, 0) + CHAIN_DAMAGE
+				added[neighbor] = added.get(neighbor, 0) + config.chainDamage
 	var raised: Array[Facility] = []
 	for facility: Facility in added:
 		var before := facility.damage
@@ -246,6 +248,35 @@ func dailyDecay() -> void:
 		if facility.damage > before:
 			raised.append(facility)
 	_afterDamage(raised)
+
+
+# [param damages] scaled down to the per-event cap of FR-STN-18; unchanged
+# when the requested total is within it. Negative amounts count as 0.
+func _capEvent(damages: Dictionary) -> Dictionary:
+	var requested := 0
+	for facility: Facility in damages:
+		requested += maxi(0, damages[facility])
+	var k := config.integrityLossPerDamage
+	if k <= 0.0:
+		return damages
+	var cap := floori(config.maxDropPerEvent / k + 0.000001)
+	if requested <= cap:
+		return damages
+	var scaled := {}
+	var remainders := []
+	var given := 0
+	for facility: Facility in damages:
+		var exact := float(maxi(0, damages[facility])) * cap / requested
+		scaled[facility] = floori(exact)
+		given += scaled[facility]
+		remainders.append([exact - floori(exact), remainders.size(), facility])
+	# Largest remainder first; ties keep the order of [param damages].
+	remainders.sort_custom(func(a: Array, b: Array) -> bool:
+		return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1]))
+	for i in cap - given:
+		var facility: Facility = remainders[i][2]
+		scaled[facility] += 1
+	return scaled
 
 
 # Recomputes integrity once, then reports each facility whose damage went up.

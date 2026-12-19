@@ -51,13 +51,35 @@ var colonistCrisisSeconds: float = 30.0
 
 
 ## The config in [param path]; defaults for anything missing, and all
-## defaults when the file does not exist.
+## defaults when the file does not exist or is not a JSON object.
 static func fromFile(path: String = DEFAULT_PATH) -> GameConfig:
-	# TODO(agent, PR A3)
-	return GameConfig.new()
+	if not FileAccess.file_exists(path):
+		return GameConfig.new()
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary:
+		push_warning("GameConfig: %s is not a JSON object; using the defaults." % path)
+		return GameConfig.new()
+	return fromDict(parsed)
 
 
 ## A config with the keys of [param values] set; other fields keep defaults.
+## JSON gives every number as a float, so int fields are converted. Unknown
+## keys are reported and skipped.
 static func fromDict(values: Dictionary) -> GameConfig:
-	# TODO(agent, PR A3)
-	return GameConfig.new()
+	var config := GameConfig.new()
+	var fields := {}
+	for property in config.get_property_list():
+		if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			fields[property.name] = property.type
+	for key in values:
+		if not fields.has(key):
+			push_warning("GameConfig: unknown key \"%s\" ignored." % key)
+			continue
+		var value: Variant = values[key]
+		match fields[key]:
+			TYPE_INT:
+				value = int(value)
+			TYPE_FLOAT:
+				value = float(value)
+		config.set(key, value)
+	return config
