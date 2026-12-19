@@ -65,4 +65,4 @@ func test_consume_lowers_total_and_reserved() -> void:
 	var supply := station.getSupply()
 	assert_int(supply["total"]).is_equal(START_SUPPLY - EAT_COST)
 	assert_int(supply["reserved"]).is_equal(0)
-	assert_bool(eat.is_settled()).is_true()
+	assert_bool(eat.isSettled()).is_true()
