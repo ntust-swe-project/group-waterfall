@@ -226,8 +226,8 @@ func onFacilityDamaged(facility: Facility) -> void:
 ## Day change: +10 to every damaged built facility, and +5 to each neighbor of
 ## a facility whose damage was 50 or more at the start of the day (d0), capped
 ## at 100 (FR-STN-17, SDS class-station-crisis); the three numbers come from
-## config. Not limited by the per-event cap: decay is not a crisis event. Every amount comes from d0,
-## so the order of the facilities does not matter.
+## config. Every amount comes from d0, so the order of the facilities does
+## not matter. Not limited by the per-event cap: decay is not a crisis event.
 func dailyDecay() -> void:
 	var built := getBuiltFacilities()
 	var startDamage := {}
