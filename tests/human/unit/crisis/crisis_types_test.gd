@@ -27,17 +27,22 @@ func test_equipment_failure() -> void:
 	var crisis := EquipmentFailure.new()
 	crisis.severity = 20
 	assert_bool(crisis.apply(ctx)).is_true()
+	assert_object(crisis.target).is_not_null()
+	if crisis.target == null: return
 
 	# 檢查結果
 	var damaged_facilities := 0
 	for f in list:
+		if f != crisis.target:
+			if f == facility4:
+				assert_int(f.damage).is_equal(100)
+			else:
+				assert_int(f.damage).is_equal(0)
 		if f.isOperating() and f.damage > 0:
 			damaged_facilities += 1
-		if f.damage == 100:
-			assert_object(f).is_same(facility4)
-			crisis.target = f
 	assert_int(damaged_facilities).is_equal(1)
-	assert_object(crisis.target).is_same(facility4)
+	assert_object(crisis.target).is_not_same(facility4)
+	assert_int(crisis.target.damage).is_equal(20)
 
 	# 步驟 2：沒有運作中的設施
 	var station2 := Station.new(10)
