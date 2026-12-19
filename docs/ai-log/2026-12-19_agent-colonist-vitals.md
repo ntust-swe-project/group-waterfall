@@ -122,3 +122,4 @@ $env:GODOT_BIN = "C:\Users\onnom\OneDrive\文件\Software Engineering\Godot_v4.7
 
 - 後續：決定 1～4 是 SRS 未規定、由 agent 決定的規則，預定在 B4 請 agent 補測試 `tests/agent/unit/colonist/colonist_vitals_edge_test.gd` 鎖住，並寫入 SDS。
 - PR #23 審查（施家瑋）以手動 mutation 發現：拿掉 `_advanceTimers()` 的 `_crisisRemainingSeconds -= seconds`（危機永遠不結束）後 37 個測試仍全過，因為 TC-COL-18 是手動呼叫 `endCrisisEffect()`。FR-CRI-09、IF-07 規定 30 秒後影響結束，屬於**人寫測試的缺口**。和決定 1 一起在 B4 補測試：`receiveCrisis(2, 30.0)` 後 `updateVitals(40.0)`，預期 HP 88、壓力 6、`currentCrisisImpact` 0。
+- **事後發現的 bug（2026-12-19 晚）**：決定 1 的「第 30 秒先扣血再結束」實際上沒有發生。危機剛好到期時 `_crisisRemainingSeconds` 為 0.0，`_crisisActive()` 回傳 false，第 30 秒的扣血與 `endCrisisEffect()` 都被跳過，D 永久停在 2。由施家瑋的 agent 測試 TC-CRI-09 發現，張晏碩先補失敗測試再手動修正（分支 `fix/colonist-crisis-expiry`，見 AI_LOG_B #46）。教訓：agent 回報中「沒有測試覆蓋的決定」不能只看說明就接受。
