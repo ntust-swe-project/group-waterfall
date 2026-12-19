@@ -121,3 +121,4 @@ $env:GODOT_BIN = "C:\Users\onnom\OneDrive\文件\Software Engineering\Godot_v4.7
 | 8 | receiveCrisis 不檢查 level 範圍 | 接受；呼叫端 ColonistDeterioration 保證 1～3 |
 
 - 後續：決定 1～4 是 SRS 未規定、由 agent 決定的規則，預定在 B4 請 agent 補測試 `tests/agent/unit/colonist/colonist_vitals_edge_test.gd` 鎖住，並寫入 SDS。
+- PR #23 審查（施家瑋）以手動 mutation 發現：拿掉 `_advanceTimers()` 的 `_crisisRemainingSeconds -= seconds`（危機永遠不結束）後 37 個測試仍全過，因為 TC-COL-18 是手動呼叫 `endCrisisEffect()`。FR-CRI-09、IF-07 規定 30 秒後影響結束，屬於**人寫測試的缺口**。和決定 1 一起在 B4 補測試：`receiveCrisis(2, 30.0)` 後 `updateVitals(40.0)`，預期 HP 88、壓力 6、`currentCrisisImpact` 0。

@@ -54,7 +54,7 @@ func test_starvation_damage() -> void:
 	
 
 #TC-COL-07 / FR-COL-07
-func test_work_stress()->void:
+func test_work_increases_stress()->void:
 	# 情境 1：建造中，每 20 秒壓力 +1
 	var c := _make_colonist()
 	_start_running_task(c, TaskKind.BUILD)
