@@ -50,7 +50,9 @@ func test_build_reservation_lifecycle() -> void:
 	assert_int(supply1["available"]).is_equal(6)
 
 	# 步驟 2：完成
+	assert_bool(facility1.isOperating()).is_false()
 	station1.completeBuild(facility1)
+	assert_bool(facility1.isOperating()).is_true()
 	var supply2 := station1.getSupply()
 	assert_int(supply2["total"]).is_equal(6)
 	assert_int(supply2["reserved"]).is_equal(0)
