@@ -51,6 +51,7 @@ func startNewGame(seed: int = 0, p_config: GameConfig = null) -> void:
 	crisisManager = CrisisManager.new(seed, config)
 	crisisManager.station = station
 	crisisManager.colonists = colonists
+	crisisManager.stopCheck = checkFailure
 	crisisManager.onNewDay(day)
 
 
@@ -59,8 +60,9 @@ func startNewGame(seed: int = 0, p_config: GameConfig = null) -> void:
 ##
 ## A long [param delta] is cut at every day end, so each day gets its own
 ## crisis tick, daily decay and day-end evaluation. The run stops in the same
-## call as soon as a failure condition holds (FR-CORE-06); the rest of
-## [param delta] is dropped. Colonist vitals are not moved on here: the main
+## call as soon as a failure condition holds (FR-CORE-06), also part way
+## through a wave: the crisis manager checks after each crisis event
+## (seq-crisis). The rest of [param delta] is dropped. Colonist vitals are not moved on here: the main
 ## loop of B4／B6 calls Colonist.updateVitals() (decided 2026-12-19).
 func tick(delta: float) -> void:
 	var remaining := delta
@@ -75,8 +77,9 @@ func tick(delta: float) -> void:
 			commDownSeconds = 0.0
 		secondsInDay = config.dayLengthSeconds if dayEnds else secondsInDay + step
 		remaining -= step
+		# A crisis event may already have ended the run (stopCheck).
 		crisisManager.tick(secondsInDay)
-		if checkFailure():
+		if state != GameState.PLAYING or checkFailure():
 			return
 		if dayEnds:
 			_endDay()

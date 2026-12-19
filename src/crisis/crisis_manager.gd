@@ -44,6 +44,9 @@ var config: GameConfig
 ## Every wave that has fired this run, in order (NFR-08: two runs with the same
 ## seed give the same history).
 var history: Array[Wave] = []
+## Asked after each crisis of a wave; true stops the rest of the wave.
+## GameClock sets it to its checkFailure() (seq-crisis, FR-CORE-06).
+var stopCheck: Callable = Callable()
 ## Where writeDebugLog() writes; tests may point it elsewhere (NFR-09).
 var debugLogPath: String = "user://debug_log.csv"
 
@@ -116,11 +119,11 @@ func onNewDay(day: int) -> void:
 
 
 ## Fires the wave once [param secondsInDay] reaches its triggerSecond, and
-## adds it to history.
+## adds it to history. stopCheck may cut the wave short.
 func tick(secondsInDay: float) -> void:
 	if currentWave == null or currentWave.triggered or secondsInDay < currentWave.triggerSecond:
 		return
-	currentWave.trigger(CrisisContext.new(random.rng, [], colonists, station))
+	currentWave.trigger(CrisisContext.new(random.rng, [], colonists, station), stopCheck)
 	history.append(currentWave)
 
 
