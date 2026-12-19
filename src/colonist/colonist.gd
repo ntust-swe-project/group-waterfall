@@ -32,7 +32,7 @@ var tolerance: int = 0
 var isAlive: bool = true
 var isCollapsed: bool = false
 var currentCrisisImpact: int = 0
-
+var currentTask: Task = null
 
 ## Work efficiency for [param taskKind] as a ratio, 1.0 = 100%
 ## (FR-COL-05, FR-COL-08, FR-COL-09, FR-COL-16, FR-COL-20, FR-COL-21).
@@ -85,4 +85,9 @@ func receiveCrisis(_level: int, _durationSeconds: float) -> void:
 ## Ends the current crisis effect (FR-COL-19, FR-COL-20).
 ## Skeleton only: not implemented yet.
 func endCrisisEffect() -> void:
+	pass
+	
+	
+## Starts [param task] (SDS: Colonist.startTask). Skeleton for B2.
+func startTask(task: Task) -> void:
 	pass
