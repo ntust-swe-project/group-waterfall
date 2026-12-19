@@ -4,7 +4,7 @@
 
 - 工時算實際花的時間，包含 review 與修正。
 - 「其中 AI 相關」是指和 AI 互動、以及審查或修正 AI 產出的時間。
-- 有用 AI 的那幾筆，請同時記在 `docs/ai-log/AI_LOG.md`。
+- 有用 AI 的那幾筆，請同時記在自己的 AI 紀錄（`docs/ai-log/AI_LOG_A.md`／`AI_LOG_B.md`），引用時寫 `AI_LOG_A #N`／`AI_LOG_B #N`。
 
 ## 紀錄
 
