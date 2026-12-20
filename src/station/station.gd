@@ -54,10 +54,17 @@ func getSupply() -> Dictionary:
 	return {"total": _stock.total, "reserved": _stock.reserved, "available": _stock.available()}
 
 
-## Adds one day of production from every built facility to the supply and
-## returns the amount (FR-STN-09). Not implemented yet.
+## Adds one day of production to the supply and returns the amount
+## (FR-STN-09, SDS 附錄 A 第 5 條). Each built facility gives produce(): 0 for a
+## manual farm with no operator, a stopped facility or a function facility
+## (FR-STN-06, 15). Unbuilt facilities give nothing. GameClock calls this at
+## each day end, before dailyDecay().
 func collectProduction() -> int:
-	return 0
+	var amount := 0
+	for facility in getBuiltFacilities():
+		amount += facility.produce()
+	_stock.add(amount)
+	return amount
 
 
 ## True when available supply covers [param spec]'s build cost (FR-STN-03,

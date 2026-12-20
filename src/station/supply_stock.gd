@@ -47,6 +47,13 @@ func consume(reservation: SupplyReservation) -> bool:
 	return true
 
 
+## Adds [param amount] units of new supply: F grows, R stays (FR-STN-09).
+## Does nothing when [param amount] <= 0.
+func add(amount: int) -> void:
+	if amount > 0:
+		_total += amount
+
+
 ## Gives a reservation back: only R drops. Returns false, and changes nothing,
 ## when [param reservation] is null or already settled.
 func release(reservation: SupplyReservation) -> bool:
