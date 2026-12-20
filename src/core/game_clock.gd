@@ -124,7 +124,7 @@ func endGame(p_state: int, reason: int = -1) -> void:
 
 ## Colonists still alive; a collapsed colonist counts as alive (FR-CORE-10, IF-08).
 func aliveCount() -> int:
-	return colonists.filter(func(c: Colonist) -> bool: return c.isAlive).size()
+	return ColonistRoster.aliveCount(colonists)
 
 
 # Day end (seq-crisis): the day's production, daily decay, a failure check, the
