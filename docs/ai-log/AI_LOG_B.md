@@ -27,6 +27,8 @@ commit 時用 scope `ai-log`。
 | 44 | 2026-12-18～2026-12-19 | 生命數值測試的撰寫指導與審查、Task 骨架（張晏碩） | 請 Claude 教學並審查；TC-COL-01～04、06、07、11、12、17、18 共 10 個測試由張晏碩手寫，依 12/18 會議把測試拆成 `colonist_state_test.gd`、`colonist_vitals_test.gd`、`colonist_crisis_test.gd`；`Task`、`TaskStatus` 骨架與 `startTask()` 空方法由 Claude 依 UML 提供 | 修正後接受 | | 測試程式為人寫，審查意見來自 AI。AI 指出的問題：TC-COL-07 情境 2～5 的斷言都寫成情境 1 的 `c.stress`，實作後反而會失敗；TC-COL-11 把「減少量」0、1、2 當成壓力值（應為 40、39、38）；TC-COL-17 的 `override_failure_message` 放在 `is_equal` 之後；`_make_colonist()` 漏設 `tolerance`；拆檔時 TC-COL-17、18 未從原檔刪除，造成重複執行（`81da8fd` 修正）；`task.gd` 建檔後未貼上內容，缺 `class_name` 導致型別找不到。TC-COL-12 情境 2、3 的 84、86 由張晏碩自行算出，用來確保「只扣血、沒有回血」 | 待本人填寫 |
 | 45 | 2026-12-19 | agent 實作生命數值、工作／休息與危機效果（張晏碩） | 以 Claude Code 依 prompt 實作 `updateVitals()`、`receiveCrisis()`、`endCrisisEffect()`、`startTask()` 與數值範圍限制：只能改 `src/colonist/`、`src/control/`，不得改測試、不得 commit。prompt、回報與審查見 [`2026-12-19_agent-colonist-vitals.md`](2026-12-19_agent-colonist-vitals.md) | 接受 | | 一次通過全部 37 個測試，只修改 `colonist.gd`（`a09ee7a`），未改測試、無特例。以逐計時點推進的方式實作，一次傳入長秒數與分段呼叫結果相同。agent 主動列出 8 項 SRS 未規定的決定（第 30 秒是否扣血、D=0 時能否回血、休息計時器是否累積、危機重疊時扣血週期是否歸零等），人工逐項審查後全部接受；其中 4 項目前沒有測試保護，預定 B4 由 agent 補測試並寫入 SDS | 待本人填寫 |
 | 46 | 2026-12-19 | 修正危機到期的 bug（張晏碩） | 施家瑋的 agent 測試 TC-CRI-09（PR A3）發現 `receiveCrisis(2, 30.0)` 後危機永遠不結束；請 Claude 在 main 重現、找原因並驗證修法。張晏碩先手寫失敗測試 `test_crisis_expires_after_duration`（並補上 12/18 文件 2-2 的 D 歸零斷言），再手動修改 `colonist.gd` 兩行 | 修正後接受 | | **確認一項 agent 錯誤，且人工審查漏掉**：#45 的 agent 回報宣稱「第 30 秒先扣血再結束」，實際上危機剛好到期時剩餘時間為 0.0，`_crisisActive()` 回傳 false，第 30 秒的扣血與 `endCrisisEffect()` 都被跳過，D 永久停在 2。審查時（含 Claude 協助審查）只採信 agent 的說明，沒有測試驗證。修法：`_crisisActive()` 改用 `_crisisLevel > 0` 判斷。AI 審查新測試時再次指出情境 2 的斷言誤寫成 `c1`（與 #44 的 `c`／`c2` 錯誤同類） | 待本人填寫 |
+| 47 | 2026-12-20 | agent 起草崩潰、休息完成、死亡的測試（張晏碩） | 以 Claude Code（session 1）依 STS 起草 TC-COL-21、22、23 的 Colonist 部分測試 `tests/agent/unit/colonist/colonist_collapse_test.gd`，只能加 `canAcceptNormalWork()` 骨架、不得寫實作。prompt 與回報見 [`2026-12-20_agent-colonist-collapse.md`](2026-12-20_agent-colonist-collapse.md) | 修正後接受 | | 期望值符合 STS。agent 主動把 TC-COL-23 的前提改成「壓力 10、BUILD 進行中」，因為照 STS 原前提死後數值本來就不會變，檢查必定通過（之後同步 STS）。審查發現：agent 把 `colonist.gd` 整份換行轉成 CRLF（已改回 LF）；死亡只測了分兩次呼叫，補上一次 `updateVitals(63.0)` 的情境（`c2`），實作前因壓力 13 而失敗。agent 也發現 gdUnit 命令列預設遇到第一個失敗就跳過同檔其他測試，需加 `-c` | 待本人填寫 |
+| 48 | 2026-12-20 | agent 實作崩潰、休息完成、死亡與開局殖民者（張晏碩） | 以全新的 Claude Code session 依 prompt 實作，讓 TC-COL-16、21、22、23 通過：只能改 `src/colonist/`、不得改測試、不得 commit（第一次執行時電腦當機，半成品以 `git restore` 捨棄後重做） | 接受 | | 只改 `colonist.gd`、`colonist_factory.gd`（`77a78e7`），測試未改。Claude 在最新 main 上獨立重跑 78 個測試全過，並以手動 mutation 確認 63 秒死亡情境有效。agent 列出 6 項自行決定，全部接受；其中「休息完成需壓力真的下降」是為了不破壞 TC-COL-12，要寫入 SDS。**拿掉「飢餓致死後立即 return」沒有任何測試失敗**，和已取消 REST 的處理一樣沒有測試保護，排入 B4 補測試 | 待本人填寫 |
 
 **補登說明（2026-11-11）**：#26～#29 根據 PR #7 的實際審查與 GitHub Commit 補記；「修正後接受」僅表示 AI 輔助內容已被用於文件修正與審查流程，不表示 B 已獨立完成 Gate 2 人工簽核。實際花費時間尚未由 B 回報，因此不擅自填入工時。
 
@@ -36,7 +38,7 @@ commit 時用 scope `ai-log`。
 
 | 項目 | 數 |
 | --- | --- |
-| 紀錄筆數 | 17 |
-| 接受 ／ 修正後接受 ／ 部分接受 ／ 拒絕 | 4 ／ 13 ／ 0 ／ 0 |
+| 紀錄筆數 | 19 |
+| 接受 ／ 修正後接受 ／ 部分接受 ／ 拒絕 | 5 ／ 14 ／ 0 ／ 0 |
 | `API` 筆數 | 0 |
 | `INV` 筆數（含 `DUP`） | 0 |

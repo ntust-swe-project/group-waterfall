@@ -52,3 +52,35 @@ func test_value_clamps() -> void:
 	assert_int(c.stress).is_equal(0)
 	c.stress += 60
 	assert_int(c.stress).is_equal(50)
+
+
+#TC-COL-16 / FR-COL-17
+func test_starting_colonists()->void:
+	var colonists := ColonistFactory.createStartingColonists()
+	assert_int(colonists.size()).is_equal(3)
+
+	# 每一列是 [建造, 維修, 生產, 耐受性]，順序 A、B、C
+	var expected := [
+		[2, 1, 0, 0],
+		[0, 2, 1, 1],
+		[1, 0, 2, 2],
+	]
+	if colonists.size() != 3:
+		return
+	for i in expected.size():
+		var c: Colonist = colonists[i]
+		assert_int(c.buildSkill)\
+		.override_failure_message("colonist %d buildSkill" % i)\
+		.is_equal(expected[i][0])
+		
+		assert_int(c.repairSkill)\
+		.override_failure_message("colonist %d repairSkill " % i)\
+		.is_equal(expected[i][1])
+		
+		assert_int(c.productionSkill)\
+		.override_failure_message("colonist %d productionSkill " % i)\
+		.is_equal(expected[i][2])
+		
+		assert_int(c.tolerance)\
+		.override_failure_message("colonist %d tolerance " % i)\
+		.is_equal(expected[i][3])
