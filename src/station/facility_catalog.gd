@@ -1,5 +1,5 @@
 ## The facility kinds the game offers (FR-STN-08).
-## The values move to the config file in PR A3 (NFR-07).
+## Costs and outputs come from GameConfig (NFR-07).
 class_name FacilityCatalog
 extends RefCounted
 
@@ -7,28 +7,32 @@ const MANUAL_FARM := "manual_farm"
 const AUTO_FARM := "auto_farm"
 const COMM := "comm"
 
-## Build cost and daily output. Farms pay back within 10 days (FR-STN-10) and
-## the automated farm costs more than the manual one (FR-STN-11): decided
-## 2026-12-18 for PR A1. The communication cost is not decided yet.
-const MANUAL_FARM_COST := 4
-const MANUAL_FARM_OUTPUT := 1
-const AUTO_FARM_COST := 8
-const AUTO_FARM_OUTPUT := 1
-const COMM_COST := 6
+## Build costs come from the config file; a production facility's daily
+## output is ceil(build cost ÷ payback days), so it pays back its cost within
+## config.paybackDays days (FR-STN-10, NFR-07). The automated farm costs more
+## than the manual one (FR-STN-11). Decided 2026-12-18 for PR A1; moved to the
+## config file in PR A3.
 
 
-## Every facility kind, as new FacilitySpec objects.
-static func all() -> Array[FacilitySpec]:
+## Every facility kind, as new FacilitySpec objects, with the costs and
+## outputs of [param config] (NFR-07). Defaults when [param config] is null.
+static func all(config: GameConfig = null) -> Array[FacilitySpec]:
+	var c := config if config != null else GameConfig.new()
 	return [
-		FacilitySpec.new(MANUAL_FARM, FacilityCategory.MANUAL_PRODUCTION, MANUAL_FARM_COST, MANUAL_FARM_OUTPUT),
-		FacilitySpec.new(AUTO_FARM, FacilityCategory.AUTO_PRODUCTION, AUTO_FARM_COST, AUTO_FARM_OUTPUT),
-		FacilitySpec.new(COMM, FacilityCategory.FUNCTION, COMM_COST, 0),
+		FacilitySpec.new(MANUAL_FARM, FacilityCategory.MANUAL_PRODUCTION, c.manualFarmCost, _dailyOutput(c.manualFarmCost, c)),
+		FacilitySpec.new(AUTO_FARM, FacilityCategory.AUTO_PRODUCTION, c.autoFarmCost, _dailyOutput(c.autoFarmCost, c)),
+		FacilitySpec.new(COMM, FacilityCategory.FUNCTION, c.commCost, 0),
 	]
 
 
 ## The spec named [param specName], or null.
-static func get_spec(specName: String) -> FacilitySpec:
-	for spec in all():
+static func get_spec(specName: String, config: GameConfig = null) -> FacilitySpec:
+	for spec in all(config):
 		if spec.name == specName:
 			return spec
 	return null
+
+
+# Smallest daily output that earns back [param cost] within config.paybackDays.
+static func _dailyOutput(cost: int, config: GameConfig) -> int:
+	return ceili(float(cost) / maxi(1, config.paybackDays))
