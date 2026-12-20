@@ -72,19 +72,42 @@ const SKILL_BONUS_PER_LEVEL: float = 0.1
 ## Efficiency never goes below this ratio (FR-COL-21).
 const MIN_EFFICIENCY: float = 0.0
 
+# Collapse, rest and death rule values. They move to the config file later
+# (NFR-07).
+
+## Stress at or above this value starts a mental collapse (FR-COL-22).
+const COLLAPSE_STRESS_THRESHOLD: int = 50
+## Stress below this value ends a mental collapse (FR-COL-23).
+const COLLAPSE_RECOVERY_STRESS_THRESHOLD: int = 30
+## A running REST task is completed once stress is at or below this value
+## (FR-COL-25).
+const REST_COMPLETE_STRESS_THRESHOLD: int = 20
+## The colonist dies when HP reaches this value (FR-COL-24).
+const DEATH_HP: int = 0
+
 var id: String = ""
-## Kept in MIN_HP..MAX_HP on every assignment (FR-COL-03).
+## Kept in MIN_HP..MAX_HP on every assignment (FR-COL-03). Reaching DEATH_HP
+## kills the colonist at once, and death is final (FR-COL-24).
 var hp: int = INITIAL_HP:
 	set(value):
 		hp = clampi(value, MIN_HP, MAX_HP)
+		if hp <= DEATH_HP:
+			isAlive = false
 ## Kept in MIN_SATIETY..MAX_SATIETY on every assignment (FR-COL-03).
 var satiety: int = INITIAL_SATIETY:
 	set(value):
 		satiety = clampi(value, MIN_SATIETY, MAX_SATIETY)
 ## Kept in MIN_STRESS..MAX_STRESS on every assignment (FR-COL-03).
+## Collapse starts and ends at the moment stress crosses its thresholds
+## (FR-COL-22, FR-COL-23), and a running REST task is completed when stress
+## drops low enough (FR-COL-25).
 var stress: int = INITIAL_STRESS:
 	set(value):
+		var previous := stress
 		stress = clampi(value, MIN_STRESS, MAX_STRESS)
+		_updateCollapse()
+		if stress < previous:
+			_completeRestIfDone()
 var buildSkill: int = 0
 var repairSkill: int = 0
 var productionSkill: int = 0
@@ -148,13 +171,17 @@ func _skillLevelFor(taskKind: int) -> int:
 ## [param elapsedSeconds] gives the same result as many short calls: for
 ## example starvation starts counting only once satiety has reached 0, and a
 ## crisis stops hurting at the moment it ends.
+##
+## Working and resting are checked again at every tick, so rest stops at the
+## moment its REST task is completed (FR-COL-25). A dead colonist changes no
+## more values, also for the rest of the call in which it dies (FR-COL-24).
 func updateVitals(elapsedSeconds: float) -> void:
 	if not isAlive or elapsedSeconds <= 0.0:
 		return
-	var working := _isWorking()
-	var resting := _isResting()
 	var remaining := elapsedSeconds
-	while remaining > _TIME_EPSILON:
+	while remaining > _TIME_EPSILON and isAlive:
+		var working := _isWorking()
+		var resting := _isResting()
 		var step := minf(remaining, _secondsToNextTick(working, resting))
 		_advanceTimers(step, working, resting)
 		_applyDueTicks()
@@ -191,9 +218,14 @@ func endCrisisEffect() -> void:
 
 ## True when the colonist may be given normal work (SDS:
 ## Colonist.canAcceptNormalWork, FR-COL-22～25).
-## Skeleton only: the rule comes with the collapse and death PR.
+##
+## False when the colonist is dead (FR-COL-24), collapsed (FR-COL-22), or
+## still has an unfinished REST task, which keeps normal work back even after
+## the collapse has ended (FR-COL-23, FR-COL-25).
 func canAcceptNormalWork() -> bool:
-	return true
+	if not isAlive or isCollapsed:
+		return false
+	return not _hasUnfinishedRest()
 
 
 ## Starts [param task] (SDS: Colonist.startTask).
@@ -215,6 +247,35 @@ func _isResting() -> bool:
 	if currentTask == null or currentTask.status != TaskStatus.RUNNING:
 		return false
 	return currentTask.kind == TaskKind.REST
+
+
+## True while the current task is a REST task that has not ended yet
+## (FR-COL-23, FR-COL-25). A canceled REST task counts as ended.
+func _hasUnfinishedRest() -> bool:
+	if currentTask == null or currentTask.kind != TaskKind.REST:
+		return false
+	return currentTask.status not in [TaskStatus.COMPLETED, TaskStatus.CANCELED]
+
+
+## Starts a collapse when stress reaches COLLAPSE_STRESS_THRESHOLD
+## (FR-COL-22) and ends it when stress falls below
+## COLLAPSE_RECOVERY_STRESS_THRESHOLD (FR-COL-23). In between, the collapse
+## state is kept as it is.
+func _updateCollapse() -> void:
+	if stress >= COLLAPSE_STRESS_THRESHOLD:
+		isCollapsed = true
+	elif stress < COLLAPSE_RECOVERY_STRESS_THRESHOLD:
+		isCollapsed = false
+
+
+## Completes the running REST task once stress has dropped to
+## REST_COMPLETE_STRESS_THRESHOLD or below (FR-COL-25). The stress setter
+## calls it only when stress went down, so a rest that is already at the
+## floor of 0 is not ended by the clamp. Pausing and resuming normal work
+## around the rest belongs to TaskDispatcher.
+func _completeRestIfDone() -> void:
+	if isAlive and _isResting() and stress <= REST_COMPLETE_STRESS_THRESHOLD:
+		currentTask.status = TaskStatus.COMPLETED
 
 
 func _crisisActive() -> bool:
@@ -263,10 +324,14 @@ func _advanceTimers(seconds: float, working: bool, resting: bool) -> void:
 
 
 ## Applies every rule whose timer has reached its interval.
+## Stops right after a rule kills the colonist, so no later rule of the same
+## moment changes a value (FR-COL-24).
 func _applyDueTicks() -> void:
 	if _crisisActive() and _isDue(_crisisTickSeconds, CRISIS_TICK_INTERVAL_SECONDS):
 		_crisisTickSeconds = _consume(_crisisTickSeconds, CRISIS_TICK_INTERVAL_SECONDS)
 		hp -= CRISIS_HP_DAMAGE_PER_LEVEL * currentCrisisImpact
+		if not isAlive:
+			return
 		stress += CRISIS_STRESS_PER_LEVEL * currentCrisisImpact
 	if _crisisActive() and _crisisRemainingSeconds <= _TIME_EPSILON:
 		endCrisisEffect()
@@ -276,6 +341,8 @@ func _applyDueTicks() -> void:
 	if _isDue(_starvationSeconds, STARVATION_INTERVAL_SECONDS):
 		_starvationSeconds = _consume(_starvationSeconds, STARVATION_INTERVAL_SECONDS)
 		hp -= STARVATION_HP_DAMAGE
+		if not isAlive:
+			return
 	if _isDue(_workSeconds, WORK_STRESS_INTERVAL_SECONDS):
 		_workSeconds = _consume(_workSeconds, WORK_STRESS_INTERVAL_SECONDS)
 		stress += WORK_STRESS_AMOUNT
