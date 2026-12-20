@@ -234,6 +234,16 @@ func startTask(task: Task) -> void:
 	currentTask = task
 
 
+## Pauses the current task and lets go of it, so the colonist has no current
+## task afterwards (SDS: Colonist.pauseCurrentTask, FR-CTL-05, FR-CTL-07).
+## Task.pause() keeps the progress; a task that has already ended is only
+## let go of.
+func pauseCurrentTask() -> void:
+	if currentTask != null:
+		currentTask.pause()
+	currentTask = null
+
+
 ## True while a BUILD, REPAIR or OPERATE task is running (FR-COL-07).
 ## Moving to the target or having no task does not count as work.
 func _isWorking() -> bool:
