@@ -275,7 +275,7 @@ func _updateCollapse() -> void:
 ## around the rest belongs to TaskDispatcher.
 func _completeRestIfDone() -> void:
 	if isAlive and _isResting() and stress <= REST_COMPLETE_STRESS_THRESHOLD:
-		currentTask.status = TaskStatus.COMPLETED
+		currentTask.complete()
 
 
 func _crisisActive() -> bool:
