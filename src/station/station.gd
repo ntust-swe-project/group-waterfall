@@ -54,6 +54,12 @@ func getSupply() -> Dictionary:
 	return {"total": _stock.total, "reserved": _stock.reserved, "available": _stock.available()}
 
 
+## Adds one day of production from every built facility to the supply and
+## returns the amount (FR-STN-09). Not implemented yet.
+func collectProduction() -> int:
+	return 0
+
+
 ## True when available supply covers [param spec]'s build cost (FR-STN-03,
 ## FR-STN-24). Used by the UI to enable the build button (TC-UI-05).
 ##
