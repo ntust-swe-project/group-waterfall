@@ -159,7 +159,7 @@ func writeDebugLog(day: int) -> void:
 ## IF-08): total supply, integrity, built automated facilities and living
 ## colonists (a collapsed colonist is alive). Defaults without a station.
 func currentMetrics() -> DevelopmentMetrics:
-	var alive := colonists.filter(func(c: Colonist) -> bool: return c.isAlive).size()
+	var alive := ColonistRoster.aliveCount(colonists)
 	if station == null:
 		return DevelopmentMetrics.new(0, 100.0, 0, alive)
 	return DevelopmentMetrics.new(station.getSupply()["total"], station.computeIntegrity(), station.getAutoCount(), alive)
