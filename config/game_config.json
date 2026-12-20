@@ -1,0 +1,28 @@
+{
+	"dayLengthSeconds": 60.0,
+	"lastDay": 30,
+	"failIntegrity": 25.0,
+	"commDownLimitSeconds": 120.0,
+	"scoreDayWeight": 10,
+	"scoreBuiltWeight": 2,
+	"scoreAutoWeight": 5,
+	"scoreColonistWeight": 10,
+
+	"startSupply": 10,
+	"paybackDays": 10,
+	"manualFarmCost": 4,
+	"autoFarmCost": 8,
+	"commCost": 6,
+	"integrityLossPerDamage": 0.2,
+	"maxDropPerEvent": 20.0,
+	"dailyDecay": 10,
+	"chainThreshold": 50,
+	"chainDamage": 5,
+
+	"intensityRatio": 5.0,
+	"day1BaseIntensity": 20.0,
+	"minCoefficient": 0.7,
+	"maxCoefficient": 1.3,
+	"maxDailyChange": 0.1,
+	"colonistCrisisSeconds": 30.0
+}
