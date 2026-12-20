@@ -189,6 +189,13 @@ func endCrisisEffect() -> void:
 	currentCrisisImpact = 0
 
 
+## True when the colonist may be given normal work (SDS:
+## Colonist.canAcceptNormalWork, FR-COL-22～25).
+## Skeleton only: the rule comes with the collapse and death PR.
+func canAcceptNormalWork() -> bool:
+	return true
+
+
 ## Starts [param task] (SDS: Colonist.startTask).
 ## Only makes it the current task; task dispatch comes in a later PR.
 func startTask(task: Task) -> void:
