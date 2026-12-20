@@ -127,9 +127,12 @@ func aliveCount() -> int:
 	return colonists.filter(func(c: Colonist) -> bool: return c.isAlive).size()
 
 
-# Day end (seq-crisis): daily decay, a failure check, the crisis manager's day
-# end, then a win after the last day or the next day.
+# Day end (seq-crisis): the day's production, daily decay, a failure check, the
+# crisis manager's day end, then a win after the last day or the next day.
 func _endDay() -> void:
+	# The day's output first: a facility that was operating today produces
+	# even if tonight's decay stops it (FR-STN-09, FR-STN-15).
+	station.collectProduction()
 	station.dailyDecay()
 	if checkFailure():
 		return
