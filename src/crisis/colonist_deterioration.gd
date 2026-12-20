@@ -23,7 +23,7 @@ func _init() -> void:
 ## vitals branch (B2), so until then this crisis cannot take effect.
 func apply(ctx: CrisisContext) -> bool:
 	severity = level
-	var alive := ctx.colonists.filter(func(colonist: Colonist) -> bool: return colonist.isAlive)
+	var alive := ColonistRoster.alive(ctx.colonists)
 	var picked: Colonist = pickFrom(alive, ctx.rng)
 	if picked == null:
 		return false
