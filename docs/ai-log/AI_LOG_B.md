@@ -32,6 +32,8 @@ commit 時用 scope `ai-log`。
 | 49 | 2026-12-20 | 自我照顧任務測試的撰寫指導與審查、Task／TaskDispatcher 骨架（張晏碩） | 請 Claude 依 UML 提供 `Task` 完整欄位與 `TaskDispatcher` 骨架（另加 UML 沒有的建構參數、`getTasks()`、`tick()`），並教學、審查張晏碩手寫的 TC-COL-13、26 | 修正後接受 | | 測試程式為人寫，審查意見來自 AI。AI 指出：TC-COL-13 情境 2 的 `_count` 誤用情境 1 的 `dispatcher`（與 #44、#46 同類錯誤，第三次），改用每個情境一個輔助函式的結構，讓變數名稱不可能拿錯；TC-COL-26 漏了呼叫 `checkSelfCare()`，只改壓力就數任務，重複檢查也只是重複斷言。「可用食物 0 → 補充」改用預留／釋放來做，同時涵蓋施家瑋 12/18 文件 1-3 的「預留釋放後重新評估」（待同步 STS） | 待本人填寫 |
 | 50 | 2026-12-20 | agent 起草分派測試（張晏碩） | 以 Claude Code（session 1）依 STS 起草 TC-CTL-02、03、08、10 的測試 `tests/agent/unit/control/task_dispatcher_test.gd`，不得改 `src/`。prompt 與回報見 [`2026-12-20_agent-task-dispatcher.md`](2026-12-20_agent-task-dispatcher.md) | 接受 | | 期望值符合 STS，8 個假設全部接受。agent 主動在取消的情境加對照組（另一項照常被分派），避免「dispatch 什麼都不做」也能通過；TC-CTL-10 把建造專長設 0 讓效率剛好 0.8。TC-COL-14（需中斷與進食）移到 B5、TC-CTL-07（系統層級）移到 B6 | 待本人填寫 |
 | 51 | 2026-12-20 | agent 實作自我照顧任務建立與基本分派（張晏碩） | 以全新的 Claude Code session 實作 `Task`、`TaskDispatcher`，讓 TC-COL-13、26 與 TC-CTL-02、03、08、10 通過；只能改 `src/control/` 與 `colonist.gd` 一行 | 接受 | | 88 個測試全過，測試未改。Claude 獨立重跑並做 6 個手動 mutation：4 個被抓到；「拿掉指令延遲」和「死亡的殖民者也建立自我照顧任務」沒有測試失敗，分別由 B4b 的 TC-CTL-04 與 TC-COL-23 分派部分補上。agent 自行標出 8 項沒有測試覆蓋的決定；需後續處理：主迴圈在 `tick()` 後呼叫 `dispatch()`（FR-CTL-04）、依專長配對規則 SRS 未定 | 待本人填寫 |
+| 52 | 2026-12-20 | agent 起草指令延遲、中斷、指定殖民者、等待、死亡分派的測試（張晏碩） | 以 Claude Code（session 1）依 STS 在 `task_dispatcher_test.gd` 新增 TC-CTL-04、05、06、09、11 與 TC-COL-23 分派部分的測試，不得改 `src/` 與既有測試。prompt 與回報見 [`2026-12-20_agent-task-dispatcher-2.md`](2026-12-20_agent-task-dispatcher-2.md) | 接受 | | 期望值符合 STS。prompt 要求說明「現在就會通過的測試」，agent 列出 3 處並說明原因；其中 `test_instruction_delay` 補上 B4a 審查發現的延遲缺口。TC-CTL-09 把另一名殖民者排在前面，讓「先輪到就給誰」的錯誤實作會失敗。TC-CTL-01 移到 B6，TC-CTL-05 情境四、五移到 B5 | 待本人填寫 |
+| 53 | 2026-12-20 | agent 實作指令延遲以外的分派規則（張晏碩） | 以全新的 Claude Code session 實作中斷與保留進度、指定殖民者、等待原因、死亡處理，並新增 `Colonist.pauseCurrentTask()` | 接受 | | 94 個測試全過，測試未改。Claude 獨立重跑並做 7 個手動 mutation：5 個被抓到；「同優先度也中斷」讓測試卡在無限迴圈直到逾時；「取消時不清除 currentTask」沒有測試失敗。agent 標出 11 項沒有測試覆蓋的決定，審查時發現其中一項是**遊戲規則漏洞**：取消、完成或死亡時不解除農田的操作者，手動農田會一直產出（FR-STN-06），排入 B5／B6 修正。WAITING 只在輪到時才標記，是因為 B4a 的 agent 測試用了不存在的目標 `"F3"`，屬於測試與需求的落差 | 待本人填寫 |
 
 **補登說明（2026-11-11）**：#26～#29 根據 PR #7 的實際審查與 GitHub Commit 補記；「修正後接受」僅表示 AI 輔助內容已被用於文件修正與審查流程，不表示 B 已獨立完成 Gate 2 人工簽核。實際花費時間尚未由 B 回報，因此不擅自填入工時。
 
@@ -41,7 +43,7 @@ commit 時用 scope `ai-log`。
 
 | 項目 | 數 |
 | --- | --- |
-| 紀錄筆數 | 22 |
-| 接受 ／ 修正後接受 ／ 部分接受 ／ 拒絕 | 7 ／ 15 ／ 0 ／ 0 |
+| 紀錄筆數 | 24 |
+| 接受 ／ 修正後接受 ／ 部分接受 ／ 拒絕 | 9 ／ 15 ／ 0 ／ 0 |
 | `API` 筆數 | 0 |
 | `INV` 筆數（含 `DUP`） | 0 |
