@@ -1,5 +1,6 @@
 ## One piece of work for a colonist (SDS class-colonist-control).
-## Skeleton fields and methods from the UML; behaviour comes with B4.
+## pause(), resume() and markWaiting() stay empty until interrupting work
+## (FR-CTL-05～07) and waiting reasons (FR-CTL-12) are added.
 class_name Task
 extends RefCounted
 
@@ -26,9 +27,10 @@ func _init(p_kind: int = TaskKind.BUILD) -> void:
 	kind = p_kind
 
 
-## True for EAT and REST (SDS 設計說明 1). Skeleton.
+## True for EAT and REST, worked out from [member kind] so a task can never
+## be marked as self-care against its kind (SDS 設計說明 1, FR-COL-14).
 func isSelfCare() -> bool:
-	return false
+	return kind == TaskKind.EAT or kind == TaskKind.REST
 
 
 func pause() -> void:
@@ -43,9 +45,11 @@ func markWaiting(reason: String) -> void:
 	pass
 
 
+## Marks the task as finished.
 func complete() -> void:
-	pass
+	status = TaskStatus.COMPLETED
 
 
+## Marks the task as canceled, so it is never handed out again (FR-CTL-09).
 func cancel() -> void:
-	pass
+	status = TaskStatus.CANCELED
