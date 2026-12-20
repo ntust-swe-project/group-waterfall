@@ -1,6 +1,4 @@
 ## One piece of work for a colonist (SDS class-colonist-control).
-## pause(), resume() and markWaiting() stay empty until interrupting work
-## (FR-CTL-05～07) and waiting reasons (FR-CTL-12) are added.
 class_name Task
 extends RefCounted
 
@@ -33,16 +31,29 @@ func isSelfCare() -> bool:
 	return kind == TaskKind.EAT or kind == TaskKind.REST
 
 
+## Stops a RUNNING or MOVING task so it can be handed out again later
+## (FR-CTL-05, FR-CTL-07). [member progress] is kept as it is. Tasks in any
+## other status are left as they are.
 func pause() -> void:
-	pass
+	if status == TaskStatus.RUNNING or status == TaskStatus.MOVING:
+		status = TaskStatus.PAUSED
 
 
+## Goes on with a PAUSED task from its saved [member progress]
+## (FR-CTL-07, FR-CTL-13). Tasks in any other status are left as they are.
 func resume() -> void:
-	pass
+	if status == TaskStatus.PAUSED:
+		status = TaskStatus.RUNNING
 
 
+## Marks the task as waiting because it cannot be done now, and keeps
+## [param reason] for the player (FR-CTL-12, UI-10). Completed or canceled
+## tasks are left as they are.
 func markWaiting(reason: String) -> void:
-	pass
+	if status == TaskStatus.COMPLETED or status == TaskStatus.CANCELED:
+		return
+	status = TaskStatus.WAITING
+	waitingReason = reason
 
 
 ## Marks the task as finished.

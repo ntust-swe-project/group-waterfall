@@ -281,3 +281,354 @@ func test_dispatch_eligibility() -> void:
 	# 效率改變時能取得最新值：飽食度 4 → 建造效率 0.8
 	seen.satiety = 4
 	assert_float(seen.calculateEfficiency(TaskKind.BUILD)).is_equal_approx(0.8, 0.0001)
+
+
+# ---------------------------------------------------------------------------
+# TC-CTL-04, 05, 06, 09, 11 and TC-COL-23 (dispatch part).
+# FR-CTL-04～07, FR-CTL-10, FR-CTL-12, FR-CTL-13, FR-COL-24.
+#
+# Agreed design used here, on top of the one at the top of this file:
+# - targetId of a facility task is its position as "x,y"; the dispatcher
+#   finds it with station.getFacilityAt().
+# - tick() never dispatches; every scenario calls dispatch() after tick().
+# - An interrupted task becomes PAUSED and keeps its progress, then queues
+#   with the QUEUED tasks by priority and creationOrder. Normal work only
+#   interrupts normal work of strictly lower priority; a colonist's own REST
+#   interrupts any normal work.
+# - submitPlayerTask() with a colonistId returns null when the colonist is
+#   unknown or dead, or the facility is missing or not isOperating(). On
+#   success it calls station.assignOperator() and the task only goes to that
+#   colonist.
+# - An OPERATE task whose facility is not operating is marked WAITING with a
+#   waitingReason by dispatch() and is not handed out; once the facility
+#   works again the next dispatch() treats it as queued.
+# - When the colonist running a task dies, the next dispatch() puts the task
+#   back to QUEUED with no assignedColonistId and the same progress.
+# ---------------------------------------------------------------------------
+
+
+## "x,y" target id of [param position] (agreed design: targetId).
+func _target_of(position: Vector2i) -> String:
+	return "%d,%d" % [position.x, position.y]
+
+
+## Places a built manual farm at [param position]; with [param broken] it is
+## damaged to 100% so it is not operating (FR-STN-15).
+func _place_farm(station: Station, position: Vector2i, broken: bool = false) -> Facility:
+	var spec := FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM)
+	var farm := station.placeBuilt(spec, position)
+	if broken:
+		station.damageFacilities({farm: 100})
+	return farm
+
+
+## Number of EAT and REST tasks the dispatcher holds.
+func _self_care_count(dispatcher: TaskDispatcher) -> int:
+	var count := 0
+	for task in dispatcher.getTasks():
+		if task.kind == TaskKind.EAT or task.kind == TaskKind.REST:
+			count += 1
+	return count
+
+
+# TC-CTL-04 / FR-CTL-04
+# 指令送出後未滿 1 秒不分派；滿 1 秒後（tick 0.9 + 0.1）才分派。
+func test_instruction_delay() -> void:
+	var station := Station.new(10)
+	var c := _make_colonist("A")
+	var dispatcher := TaskDispatcher.new(station, [c])
+
+	var task := dispatcher.submitPlayerTask(TaskKind.BUILD, "F1")
+	if not _all_present([task]):
+		return
+
+	dispatcher.tick(0.9)
+	dispatcher.dispatch()
+	assert_int(task.status).is_equal(TaskStatus.PENDING_DELAY)
+	assert_str(task.assignedColonistId).is_equal("")
+	assert_object(c.currentTask).is_null()
+
+	dispatcher.tick(0.1)
+	dispatcher.dispatch()
+	_assert_running(c, task)
+
+
+# TC-CTL-05 / FR-CTL-05、FR-CTL-06
+func test_interrupt_rules() -> void:
+	_higher_priority_interrupts()
+	_same_priority_does_not_interrupt()
+	_self_care_rest_interrupts_priority_5()
+
+
+# 情境一：執行優先度 2 時，優先度 5 生效 → 改做 5；原工作 PAUSED
+func _higher_priority_interrupts() -> void:
+	var station := Station.new(10)
+	var c := _make_colonist("A")
+	var dispatcher := TaskDispatcher.new(station, [c])
+
+	var low := dispatcher.submitPlayerTask(TaskKind.BUILD, "F1", 2)
+	if not _all_present([low]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(c, low)
+
+	var high := dispatcher.submitPlayerTask(TaskKind.BUILD, "F2", 5)
+	if not _all_present([high]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(c, high)
+	assert_int(low.status).is_equal(TaskStatus.PAUSED)
+
+
+# 情境二：執行優先度 5 時，另一項優先度 5 生效 → 繼續原工作；新工作排隊
+func _same_priority_does_not_interrupt() -> void:
+	var station := Station.new(10)
+	var c := _make_colonist("A")
+	var dispatcher := TaskDispatcher.new(station, [c])
+
+	var first := dispatcher.submitPlayerTask(TaskKind.BUILD, "F1", 5)
+	if not _all_present([first]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(c, first)
+
+	var second := dispatcher.submitPlayerTask(TaskKind.BUILD, "F2", 5)
+	if not _all_present([second]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(c, first)
+	assert_int(second.status).is_equal(TaskStatus.QUEUED)
+	assert_str(second.assignedColonistId).is_equal("")
+
+
+# 情境三：執行優先度 5 時壓力達 38 → 自動休息中斷工作；原工作 PAUSED
+func _self_care_rest_interrupts_priority_5() -> void:
+	var station := Station.new(10)
+	var c := _make_colonist("A")
+	var dispatcher := TaskDispatcher.new(station, [c])
+
+	var work := dispatcher.submitPlayerTask(TaskKind.BUILD, "F1", 5)
+	if not _all_present([work]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(c, work)
+
+	c.stress = 38
+	dispatcher.checkSelfCare("A")
+	var rest := _find_task(dispatcher, TaskKind.REST, "A")
+	if not _all_present([rest]):
+		return
+	dispatcher.dispatch()
+	_assert_running(c, rest)
+	assert_int(work.status).is_equal(TaskStatus.PAUSED)
+
+
+# TC-CTL-06 / FR-CTL-07、FR-CTL-13
+# 休息中斷一般工作時保留 60% 進度；休息完成後原工作再分派，進度仍是 60%。
+func test_progress_is_kept() -> void:
+	var station := Station.new(10)
+	var c := _make_colonist("A")
+	var dispatcher := TaskDispatcher.new(station, [c])
+
+	var work := dispatcher.submitPlayerTask(TaskKind.BUILD, "F1", 3)
+	if not _all_present([work]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(c, work)
+	work.progress = 0.6
+
+	c.stress = 38
+	dispatcher.checkSelfCare("A")
+	var rest := _find_task(dispatcher, TaskKind.REST, "A")
+	if not _all_present([rest]):
+		return
+	dispatcher.dispatch()
+	_assert_running(c, rest)
+	assert_int(work.status).is_equal(TaskStatus.PAUSED)
+	assert_float(work.progress).is_equal_approx(0.6, 0.0001)
+
+	rest.complete()
+	c.stress = 20
+	dispatcher.dispatch()
+	_assert_running(c, work)
+	assert_float(work.progress).is_equal_approx(0.6, 0.0001)
+
+
+# TC-CTL-09 / FR-CTL-10
+func test_assign_specific_colonist() -> void:
+	_assign_living_colonist_to_usable_farm()
+	_assign_dead_colonist_is_rejected()
+	_assign_to_broken_farm_is_rejected()
+	_assigned_task_goes_to_that_colonist()
+
+
+# 情境一：指定存活的甲操作可用農田 → 回傳 Task；農田的 operator 是甲
+func _assign_living_colonist_to_usable_farm() -> void:
+	var station := Station.new(10)
+	var farm := _place_farm(station, Vector2i(0, 0))
+	var a := _make_colonist("A")
+	var dispatcher := TaskDispatcher.new(station, [a])
+	assert_bool((farm as ManualFacility).isAssignable()).is_true()
+
+	var task := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target_of(Vector2i(0, 0)), 3, "A")
+	assert_object(task).is_not_null()
+	assert_object((farm as ManualFacility).operator).is_same(a)
+
+
+# 情境二：指定已死亡的乙 → null；不建立工作，也不記錄使用關係
+func _assign_dead_colonist_is_rejected() -> void:
+	var station := Station.new(10)
+	var farm := _place_farm(station, Vector2i(0, 0))
+	var a := _make_colonist("A")
+	var b := _make_colonist("B")
+	b.hp = 0
+	var dispatcher := TaskDispatcher.new(station, [a, b])
+	assert_bool(b.isAlive).is_false()
+
+	var task := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target_of(Vector2i(0, 0)), 3, "B")
+	assert_object(task).is_null()
+	assert_int(dispatcher.getTasks().size()).is_equal(0)
+	assert_object((farm as ManualFacility).operator).is_null()
+
+
+# 情境三：指定甲操作損壞 100% 的農田 → null；不建立工作，也不記錄使用關係
+func _assign_to_broken_farm_is_rejected() -> void:
+	var station := Station.new(10)
+	_place_farm(station, Vector2i(0, 0))
+	var broken := _place_farm(station, Vector2i(2, 0), true)
+	var a := _make_colonist("A")
+	var dispatcher := TaskDispatcher.new(station, [a])
+	assert_int(broken.damage).is_equal(100)
+	assert_bool(broken.isOperating()).is_false()
+
+	var task := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target_of(Vector2i(2, 0)), 3, "A")
+	assert_object(task).is_null()
+	assert_int(dispatcher.getTasks().size()).is_equal(0)
+	assert_object((broken as ManualFacility).operator).is_null()
+
+
+# 情境四：指定給甲的工作，甲和另一名閒置的丙都可工作 → 由甲執行。
+# 丙排在甲前面，所以「誰先輪到就給誰」的分派會把工作給丙。
+func _assigned_task_goes_to_that_colonist() -> void:
+	var station := Station.new(10)
+	_place_farm(station, Vector2i(0, 0))
+	var other := _make_colonist("C")
+	var a := _make_colonist("A")
+	var dispatcher := TaskDispatcher.new(station, [other, a])
+
+	var task := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target_of(Vector2i(0, 0)), 3, "A")
+	if not _all_present([task]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(a, task)
+	assert_object(other.currentTask).is_null()
+
+
+# TC-CTL-11 / FR-CTL-12
+# 目標設施無法運作的工作甲標記 WAITING 並有原因，不阻塞工作乙；
+# 設施修好後下一次 dispatch() 分派甲。
+func test_waiting_does_not_block() -> void:
+	var station := Station.new(10)
+	_place_farm(station, Vector2i(0, 0))
+	var broken := _place_farm(station, Vector2i(2, 0), true)
+	var a := _make_colonist("A")
+	var b := _make_colonist("B")
+	var dispatcher := TaskDispatcher.new(station, [a, b])
+	assert_bool(broken.isOperating()).is_false()
+
+	# 甲先建立、優先度相同
+	var blocked := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target_of(Vector2i(2, 0)), 3)
+	var runnable := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target_of(Vector2i(0, 0)), 3)
+	if not _all_present([blocked, runnable]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+
+	assert_int(blocked.status).is_equal(TaskStatus.WAITING)
+	assert_str(blocked.waitingReason).is_not_empty()
+	assert_str(blocked.assignedColonistId).is_equal("")
+	assert_int(runnable.status).is_equal(TaskStatus.RUNNING)
+	assert_str(runnable.assignedColonistId).is_not_empty()
+
+	station.completeRepair(broken)
+	assert_bool(broken.isOperating()).is_true()
+	dispatcher.dispatch()
+	assert_int(blocked.status).is_equal(TaskStatus.RUNNING)
+	assert_str(blocked.assignedColonistId).is_not_empty()
+	assert_str(blocked.assignedColonistId).is_not_equal(runnable.assignedColonistId)
+
+
+# TC-COL-23 / FR-COL-24（分派部分）
+func test_dead_colonist_is_not_dispatched() -> void:
+	_dead_colonist_gets_no_task()
+	_running_task_of_dead_colonist_is_requeued()
+
+
+# 情境一：HP 1、飽食度 0 的殖民者餓死後，不分派工作，也不建立進食、休息任務
+func _dead_colonist_gets_no_task() -> void:
+	var station := Station.new(10)
+	var c := _make_colonist("A")
+	c.hp = 1
+	c.satiety = 0
+	var dispatcher := TaskDispatcher.new(station, [c])
+
+	var task := dispatcher.submitPlayerTask(TaskKind.BUILD, "F1")
+	if not _all_present([task]):
+		return
+	dispatcher.tick(1.0)
+
+	c.updateVitals(3.0)
+	assert_int(c.hp).is_equal(0)
+	assert_bool(c.isAlive).is_false()
+
+	dispatcher.dispatch()
+	assert_int(task.status).is_equal(TaskStatus.QUEUED)
+	assert_str(task.assignedColonistId).is_equal("")
+	assert_object(c.currentTask).is_null()
+
+	# 存活時，飽食度 0（物資 10）與壓力 38 會分別建立進食、休息任務
+	c.stress = 38
+	dispatcher.checkSelfCare("A")
+	assert_int(_self_care_count(dispatcher)).is_equal(0)
+
+
+# 情境二：執行中的殖民者死亡 → dispatch() 後工作退回 QUEUED、保留進度，
+# 之後分派給另一名存活的殖民者。
+# 乙一開始心理崩潰（不能接一般工作），所以退回的那次 dispatch() 不會馬上
+# 交給乙，退回排隊的狀態可以單獨檢查。
+func _running_task_of_dead_colonist_is_requeued() -> void:
+	var station := Station.new(10)
+	var a := _make_colonist("A")
+	var b := _make_colonist("B")
+	b.stress = 50
+	var dispatcher := TaskDispatcher.new(station, [a, b])
+	assert_bool(b.isCollapsed).is_true()
+
+	var task := dispatcher.submitPlayerTask(TaskKind.BUILD, "F1", 3)
+	if not _all_present([task]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(a, task)
+	task.progress = 0.4
+
+	a.hp = 0
+	assert_bool(a.isAlive).is_false()
+	dispatcher.dispatch()
+	assert_int(task.status).is_equal(TaskStatus.QUEUED)
+	assert_str(task.assignedColonistId).is_equal("")
+	assert_float(task.progress).is_equal_approx(0.4, 0.0001)
+
+	# 乙壓力降到 20：崩潰解除（< 30），可以接一般工作
+	b.stress = 20
+	assert_bool(b.isCollapsed).is_false()
+	dispatcher.dispatch()
+	_assert_running(b, task)
+	assert_float(task.progress).is_equal_approx(0.4, 0.0001)
