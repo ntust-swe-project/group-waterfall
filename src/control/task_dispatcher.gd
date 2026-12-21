@@ -27,6 +27,9 @@ const EAT_MIN_AVAILABLE_FOOD: int = 1
 const REST_STRESS_THRESHOLD: int = 38
 ## Kinds of work the player may order (FR-CTL-09).
 const PLAYER_TASK_KINDS: Array[int] = [TaskKind.BUILD, TaskKind.REPAIR, TaskKind.OPERATE]
+## How a food reservation is settled (FR-COL-27): CONSUME when eating
+## finishes, RELEASE when it is canceled or the colonist dies.
+enum ReservationOutcome { CONSUME, RELEASE }
 ## Waiting reason when no facility is at the target position (FR-CTL-12,
 ## UI-10).
 const WAITING_REASON_NO_FACILITY: String = "目標設施不存在"
@@ -204,8 +207,8 @@ func cancelTask(taskId: String) -> void:
 		holder.pauseCurrentTask()
 
 
-func settleReservation(taskId: String, outcome: int) -> void:
-	pass
+func settleReservation(taskId: String, outcome: int) -> bool:
+	return false
 
 
 ## Creates a task with the next creationOrder and a unique id, and keeps it.
