@@ -1,9 +1,12 @@
 ## Creates, orders and hands out tasks (SDS class-colonist-control).
 ##
 ## Not done yet, so these stay empty: activateAfterDelay() (the delay is
-## handled inside tick()), resumeTask() (dispatch() resumes PAUSED tasks
-## itself, FR-CTL-13), and food reservations (settleReservation(),
-## FR-COL-10, FR-COL-26).
+## handled inside tick()) and resumeTask() (dispatch() resumes PAUSED tasks
+## itself, FR-CTL-13).
+##
+## Food for eating is reserved here through the station (IF-03, FR-COL-26):
+## the dispatcher keeps the SupplyReservation of every EAT task until it is
+## consumed or released with settleReservation() (FR-COL-27).
 class_name TaskDispatcher
 extends RefCounted
 
@@ -23,6 +26,14 @@ const EAT_SATIETY_THRESHOLD: int = 8
 ## Available food (total minus reserved) needed to create an EAT task
 ## (FR-COL-13).
 const EAT_MIN_AVAILABLE_FOOD: int = 1
+## Units of food an EAT task reserves before eating starts (FR-COL-10,
+## FR-COL-26).
+const EAT_RESERVED_FOOD: int = 1
+## Seconds of eating before the food is used up (FR-COL-10).
+const EAT_DURATION_SECONDS: float = 8.0
+## Satiety gained when eating is finished; the Colonist setter keeps it at
+## most MAX_SATIETY (FR-COL-10, FR-COL-03).
+const EAT_SATIETY_GAIN: int = 12
 ## Stress at or above this value asks for a REST task (FR-COL-28).
 const REST_STRESS_THRESHOLD: int = 38
 ## Kinds of work the player may order (FR-CTL-09).
@@ -49,6 +60,9 @@ const _DISPATCHABLE_STATUSES: Array[int] = [
 ]
 ## Statuses of a task a colonist is doing now. Not a rule value.
 const _ACTIVE_STATUSES: Array[int] = [TaskStatus.RUNNING, TaskStatus.MOVING]
+## Statuses of an EAT or REST task that waits for its colonist: QUEUED, or
+## PAUSED if someone interrupted it. Not a rule value.
+const _SELF_CARE_WAITING_STATUSES: Array[int] = [TaskStatus.QUEUED, TaskStatus.PAUSED]
 
 ## Seconds before a player command takes effect (FR-CTL-04).
 var instructionDelaySeconds: float = DEFAULT_INSTRUCTION_DELAY_SECONDS
@@ -64,6 +78,9 @@ var _delayElapsed: Dictionary = {}
 # Task id -> colonist the player asked for; such a task only goes to that
 # colonist (FR-CTL-10).
 var _requestedColonistIds: Dictionary = {}
+# Task id -> SupplyReservation an EAT task holds and has not settled yet
+# (FR-COL-26, FR-COL-27).
+var _foodReservations: Dictionary = {}
 
 
 func _init(p_station: Station = null, p_colonists: Array = []) -> void:
@@ -79,10 +96,15 @@ func getTasks() -> Array[Task]:
 
 ## Moves delays on by [param delta] seconds (not in the UML; added for B4,
 ## see SDS). A player task becomes QUEUED once it has waited
-## [member instructionDelaySeconds] (FR-CTL-04). It does not call dispatch().
+## [member instructionDelaySeconds] (FR-CTL-04). A RUNNING EAT task eats for
+## [param delta] seconds and is finished after EAT_DURATION_SECONDS
+## (FR-COL-10, FR-COL-27). It does not call dispatch() or updateVitals().
 func tick(delta: float) -> void:
 	var step := maxf(delta, 0.0)
 	for task in _tasks:
+		if task.kind == TaskKind.EAT and task.status == TaskStatus.RUNNING:
+			_advanceEating(task, step)
+			continue
 		if task.status != TaskStatus.PENDING_DELAY:
 			continue
 		var waited: float = _delayElapsed.get(task.id, 0.0) + step
@@ -146,29 +168,33 @@ func checkSelfCare(colonistId: String) -> void:
 ## Hands out tasks (FR-CTL-03, FR-CTL-05, FR-CTL-06, FR-CTL-11～13,
 ## FR-COL-14, FR-COL-24). It does not move time on; call it after tick().
 ##
-## 1. Work of colonists who died goes back to the queue with its progress
-##    (FR-COL-24).
-## 2. Every living colonist with no task in progress gets one: its own REST
-##    task first, also when collapsed (FR-COL-14, FR-COL-22); otherwise, if
-##    it canAcceptNormalWork(), the first normal task in dispatch order.
-## 3. Then running normal work is interrupted: by the colonist's own REST
-##    task (FR-COL-14, FR-CTL-05), or by a normal task of strictly higher
-##    priority (FR-CTL-05, FR-CTL-06). Idle colonists are served first, so
-##    nobody is interrupted while an idle colonist could take the task.
+## 1. Work of colonists who died goes back to the queue with its progress;
+##    their EAT and REST tasks are canceled and the food an EAT task
+##    reserved is released (FR-COL-24, FR-COL-27).
+## 2. Every living colonist with no task in progress gets one: its own EAT
+##    or REST task first, the earlier one first, also when collapsed
+##    (FR-COL-14, FR-COL-22, FR-CTL-06); otherwise, if it
+##    canAcceptNormalWork(), the first normal task in dispatch order.
+## 3. Then running normal work is interrupted: by the colonist's own EAT or
+##    REST task (FR-COL-14, FR-CTL-05), or by a normal task of strictly
+##    higher priority (FR-CTL-05, FR-CTL-06). Idle colonists are served
+##    first, so nobody is interrupted while an idle colonist could take the
+##    task. EAT and REST tasks never interrupt each other (FR-CTL-06).
+##
+## An EAT task starts only after the station reserved EAT_RESERVED_FOOD for
+## it (FR-COL-10, FR-COL-26). When that fails the EAT task is CANCELED, not
+## WAITING, and interrupts nothing (FR-COL-14, FR-CTL-05, FR-CTL-12).
 ##
 ## Dispatch order is QUEUED, PAUSED and WAITING tasks together, higher
 ## priority first, then the earlier task (FR-CTL-03, FR-CTL-13). A PAUSED
 ## task resumes from its progress (FR-CTL-07). An OPERATE task whose target
 ## facility is missing or not operating is marked WAITING when its turn
 ## comes and is skipped, so it blocks nothing (FR-CTL-12).
-##
-## EAT tasks stay QUEUED for now, because eating needs a food reservation
-## first (FR-COL-10, FR-COL-26).
 func dispatch() -> void:
 	_releaseTasksOfDeadColonists()
 	_assignIdleColonists()
-	# Each interruption either uses up a REST task or raises the priority the
-	# interrupted colonist works on, so this ends.
+	# Each interruption either uses up an EAT or REST task or raises the
+	# priority the interrupted colonist works on, so this ends.
 	while _interruptForBetterWork():
 		_assignIdleColonists()
 
@@ -193,13 +219,15 @@ func resumeTask(taskId: String) -> void:
 
 ## Cancels the task [param taskId] so it is never handed out again
 ## (FR-CTL-09). A colonist doing it lets go of it and has no current task
-## from then on. Unknown, completed or already canceled tasks are left as
-## they are.
+## from then on. Food an EAT task reserved is released, so satiety does not
+## change (FR-COL-27). Unknown, completed or already canceled tasks are left
+## as they are.
 func cancelTask(taskId: String) -> void:
 	var task := _findTask(taskId)
 	if task == null or _hasEnded(task):
 		return
 	task.cancel()
+	settleReservation(task.id, ReservationOutcome.RELEASE)
 	_delayElapsed.erase(task.id)
 	_requestedColonistIds.erase(task.id)
 	var holder := _holderOf(task)
@@ -207,8 +235,26 @@ func cancelTask(taskId: String) -> void:
 		holder.pauseCurrentTask()
 
 
+## Settles the food reservation of the EAT task [param taskId] once
+## (FR-COL-27, IF-03). [param outcome] CONSUME spends it (F and R drop by
+## one), RELEASE gives it back (only R drops). Afterwards the task's
+## reservedSupply is 0. Returns false, and leaves F and R as they are, when
+## the task holds no reservation (it was never reserved or is already
+## settled) or [param outcome] is neither. Satiety and the task status are
+## not changed here.
 func settleReservation(taskId: String, outcome: int) -> bool:
-	return false
+	var reservation: SupplyReservation = _foodReservations.get(taskId)
+	if reservation == null or station == null:
+		return false
+	if outcome != ReservationOutcome.CONSUME and outcome != ReservationOutcome.RELEASE:
+		return false
+	_foodReservations.erase(taskId)
+	var task := _findTask(taskId)
+	if task != null:
+		task.reservedSupply = 0
+	if outcome == ReservationOutcome.CONSUME:
+		return station.consumeSupply(reservation)
+	return station.releaseSupply(reservation)
 
 
 ## Creates a task with the next creationOrder and a unique id, and keeps it.
@@ -244,7 +290,8 @@ func _assign(task: Task, colonist: Colonist) -> void:
 ## doing goes back to QUEUED with no assignedColonistId and the same
 ## progress; a player's choice of that colonist is dropped, so anyone may
 ## take it. Unfinished EAT and REST tasks of dead colonists are canceled,
-## because the dead do not eat or rest.
+## because the dead do not eat or rest, and the food an EAT task reserved is
+## released without raising satiety (FR-COL-27).
 func _releaseTasksOfDeadColonists() -> void:
 	for colonist: Colonist in colonists:
 		if colonist == null or colonist.isAlive:
@@ -259,6 +306,7 @@ func _releaseTasksOfDeadColonists() -> void:
 			if (selfCare.isSelfCare() and selfCare.assignedColonistId == colonist.id
 					and not _hasEnded(selfCare)):
 				selfCare.cancel()
+				settleReservation(selfCare.id, ReservationOutcome.RELEASE)
 		if colonist.currentTask != null and _hasEnded(colonist.currentTask):
 			colonist.pauseCurrentTask()
 
@@ -269,7 +317,7 @@ func _assignIdleColonists() -> void:
 	for colonist: Colonist in colonists:
 		if colonist == null or not colonist.isAlive or _hasTaskInProgress(colonist):
 			continue
-		var task := _nextOwnTask(colonist.id, TaskKind.REST)
+		var task := _takeSelfCareTask(colonist)
 		if task == null and colonist.canAcceptNormalWork():
 			task = _nextNormalTaskFor(colonist, MIN_PRIORITY - 1)
 		if task != null:
@@ -277,19 +325,21 @@ func _assignIdleColonists() -> void:
 
 
 ## Step 3 of dispatch(). Every colonist doing normal work that has its own
-## QUEUED REST task is interrupted for it (FR-COL-14, FR-CTL-05). Otherwise
-## the first normal task in dispatch order that some colonist may take
-## interrupts the colonist doing the lowest priority work below it
-## (FR-CTL-05, FR-CTL-06). Returns true when anything was interrupted.
+## EAT or REST task ready to start is interrupted for it, also from
+## priority 5 work (FR-COL-14, FR-CTL-05). Otherwise the first normal task
+## in dispatch order that some colonist may take interrupts the colonist
+## doing the lowest priority work below it (FR-CTL-05, FR-CTL-06). A
+## colonist who is eating or resting is never interrupted (FR-CTL-06).
+## Returns true when anything was interrupted.
 func _interruptForBetterWork() -> bool:
 	var interrupted := false
 	for colonist: Colonist in colonists:
 		if not _isDoingNormalWork(colonist):
 			continue
-		var rest := _nextOwnTask(colonist.id, TaskKind.REST)
-		if rest != null:
+		var selfCare := _takeSelfCareTask(colonist)
+		if selfCare != null:
 			interruptAndSaveProgress(colonist.currentTask.id)
-			_assign(rest, colonist)
+			_assign(selfCare, colonist)
 			interrupted = true
 	if interrupted:
 		return true
@@ -332,13 +382,65 @@ func _isDoingNormalWork(colonist: Colonist) -> bool:
 	return not task.isSelfCare() and task.status in _ACTIVE_STATUSES
 
 
-## Earliest QUEUED task of [param kind] that belongs to [param colonistId].
-func _nextOwnTask(colonistId: String, kind: int) -> Task:
+## The EAT or REST task [param colonist] should do next, ready to start, or
+## null (FR-COL-14, FR-CTL-03, FR-CTL-06). The earliest waiting one wins,
+## EAT and REST alike. An EAT task needs its food reserved first
+## (FR-COL-10, FR-COL-26); when that fails it is CANCELED, not WAITING, and
+## the next one is tried (FR-COL-14, FR-CTL-12).
+func _takeSelfCareTask(colonist: Colonist) -> Task:
+	var task := _nextOwnSelfCareTask(colonist.id)
+	while task != null and not _hasFoodFor(task):
+		task.cancel()
+		task = _nextOwnSelfCareTask(colonist.id)
+	return task
+
+
+## Earliest QUEUED or PAUSED EAT or REST task that belongs to
+## [param colonistId]. [member _tasks] is in creation order.
+func _nextOwnSelfCareTask(colonistId: String) -> Task:
 	for task in _tasks:
-		if (task.kind == kind and task.status == TaskStatus.QUEUED
+		if (task.isSelfCare() and task.status in _SELF_CARE_WAITING_STATUSES
 				and task.assignedColonistId == colonistId):
 			return task
 	return null
+
+
+## True when [param task] may start as far as food goes: it is not EAT, it
+## already holds its reservation (a PAUSED EAT task), or the station has
+## just reserved EAT_RESERVED_FOOD for it (FR-COL-10, FR-COL-26).
+func _hasFoodFor(task: Task) -> bool:
+	if task.kind != TaskKind.EAT or _foodReservations.has(task.id):
+		return true
+	if station == null:
+		return false
+	var reservation := station.reserveSupply(EAT_RESERVED_FOOD)
+	if reservation == null:
+		return false
+	_foodReservations[task.id] = reservation
+	task.reservedSupply = reservation.amount
+	return true
+
+
+## Moves the RUNNING EAT task [param task] on by [param seconds]
+## (FR-COL-10). Once it has run EAT_DURATION_SECONDS its reservation is
+## consumed (F - 1, R - 1), the colonist gains EAT_SATIETY_GAIN satiety and
+## the task is COMPLETED (FR-COL-27). Before that satiety does not change.
+## A dead eater does not eat on; the next dispatch() releases the food
+## (FR-COL-24). Eating with no reservation left gives no satiety: the task
+## is CANCELED instead (FR-COL-10).
+func _advanceEating(task: Task, seconds: float) -> void:
+	var eater := _findColonist(task.assignedColonistId)
+	if eater == null or not eater.isAlive:
+		return
+	task.progress = minf(1.0, task.progress + seconds / EAT_DURATION_SECONDS)
+	if task.progress * EAT_DURATION_SECONDS < EAT_DURATION_SECONDS - _TIME_EPSILON:
+		return
+	task.progress = 1.0
+	if settleReservation(task.id, ReservationOutcome.CONSUME):
+		eater.satiety += EAT_SATIETY_GAIN
+		task.complete()
+	else:
+		task.cancel()
 
 
 ## First normal task in dispatch order with priority above
