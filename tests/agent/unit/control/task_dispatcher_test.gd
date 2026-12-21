@@ -358,6 +358,8 @@ func test_interrupt_rules() -> void:
 	_higher_priority_interrupts()
 	_same_priority_does_not_interrupt()
 	_self_care_rest_interrupts_priority_5()
+	_rest_does_not_interrupt_eating()
+	_eat_without_food_does_not_interrupt()
 
 
 # 情境一：執行優先度 2 時，優先度 5 生效 → 改做 5；原工作 PAUSED
@@ -426,6 +428,82 @@ func _self_care_rest_interrupts_priority_5() -> void:
 	dispatcher.dispatch()
 	_assert_running(c, rest)
 	assert_int(work.status).is_equal(TaskStatus.PAUSED)
+
+
+# ---------------------------------------------------------------------------
+# TC-CTL-05 情境四、五 and TC-CTL-11 缺食情境 (FR-CTL-05, FR-CTL-06,
+# FR-CTL-12, FR-COL-14). Written before eating and food reservations are
+# implemented, so they fail on the current TaskDispatcher.
+#
+# Agreed design used here, on top of the ones above:
+# - dispatch() starts eating by calling station.reserveSupply(1): on success
+#   the EAT task is RUNNING with task.reservedSupply = 1, on failure it
+#   becomes CANCELED (not WAITING).
+# - tick(delta) settles a RUNNING EAT task after 8 s: F - 1, R - 1,
+#   satiety + 12 (max 30), task COMPLETED.
+# - Eating is not interrupted by REST or collapse (FR-CTL-06).
+# ---------------------------------------------------------------------------
+
+
+# 情境四：正在進食時壓力達 38 → 繼續進食，REST 不中斷進食（仍 QUEUED）；
+# 進食完成後 dispatch() → 改做 REST。
+func _rest_does_not_interrupt_eating() -> void:
+	var station := Station.new(10)
+	var c := _make_colonist("A")
+	c.satiety = 8
+	var dispatcher := TaskDispatcher.new(station, [c])
+
+	dispatcher.checkSelfCare("A")
+	var eat := _find_task(dispatcher, TaskKind.EAT, "A")
+	if not _all_present([eat]):
+		return
+	dispatcher.dispatch()
+	_assert_running(c, eat)
+
+	c.stress = 38
+	dispatcher.checkSelfCare("A")
+	var rest := _find_task(dispatcher, TaskKind.REST, "A")
+	if not _all_present([rest]):
+		return
+	dispatcher.dispatch()
+	_assert_running(c, eat)
+	assert_int(rest.status).is_equal(TaskStatus.QUEUED)
+
+	dispatcher.tick(8.0)
+	assert_int(eat.status).is_equal(TaskStatus.COMPLETED)
+	dispatcher.dispatch()
+	_assert_running(c, rest)
+
+
+# 情境五：正在執行優先度 5；他有一項 EAT，但可用物資已變成 0（被別人的
+# 預留占用）→ dispatch() 後繼續原工作，沒有開始進食；該 EAT 被取消。
+func _eat_without_food_does_not_interrupt() -> void:
+	var station := Station.new(1)
+	var c := _make_colonist("A")
+	var dispatcher := TaskDispatcher.new(station, [c])
+
+	var work := dispatcher.submitPlayerTask(TaskKind.BUILD, "F1", 5)
+	if not _all_present([work]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(c, work)
+
+	# 可用量還是 1 時建立 EAT，之後唯一的一份被別人預留
+	c.satiety = 8
+	dispatcher.checkSelfCare("A")
+	var eat := _find_task(dispatcher, TaskKind.EAT, "A")
+	if not _all_present([eat]):
+		return
+	var other := station.reserveSupply(1)
+	assert_object(other).is_not_null()
+
+	dispatcher.dispatch()
+	_assert_running(c, work)
+	assert_int(eat.status).is_equal(TaskStatus.CANCELED)
+	assert_int(eat.reservedSupply).is_equal(0)
+	assert_int(station.getSupply()["total"]).is_equal(1)
+	assert_int(station.getSupply()["reserved"]).is_equal(1)
 
 
 # TC-CTL-06 / FR-CTL-07、FR-CTL-13
@@ -532,9 +610,14 @@ func _assigned_task_goes_to_that_colonist() -> void:
 
 
 # TC-CTL-11 / FR-CTL-12
+func test_waiting_does_not_block() -> void:
+	_waiting_task_does_not_block()
+	_eat_without_food_is_canceled_not_waiting()
+
+
 # 目標設施無法運作的工作甲標記 WAITING 並有原因，不阻塞工作乙；
 # 設施修好後下一次 dispatch() 分派甲。
-func test_waiting_does_not_block() -> void:
+func _waiting_task_does_not_block() -> void:
 	var station := Station.new(10)
 	_place_farm(station, Vector2i(0, 0))
 	var broken := _place_farm(station, Vector2i(2, 0), true)
@@ -563,6 +646,33 @@ func test_waiting_does_not_block() -> void:
 	assert_int(blocked.status).is_equal(TaskStatus.RUNNING)
 	assert_str(blocked.assignedColonistId).is_not_empty()
 	assert_str(blocked.assignedColonistId).is_not_equal(runnable.assignedColonistId)
+
+
+# 缺食情境：F = 1、R = 1（另一人預留中），有一項未預留的 EAT；
+# dispatch() → 該 EAT 為 CANCELED，不是 WAITING，waitingReason 為空。
+# EAT 在可用量還是 1 時建立，之後唯一的一份被另一人預留。
+func _eat_without_food_is_canceled_not_waiting() -> void:
+	var station := Station.new(1)
+	var c := _make_colonist("A")
+	c.satiety = 8
+	var dispatcher := TaskDispatcher.new(station, [c])
+
+	dispatcher.checkSelfCare("A")
+	var eat := _find_task(dispatcher, TaskKind.EAT, "A")
+	if not _all_present([eat]):
+		return
+	var other := station.reserveSupply(1)
+	assert_object(other).is_not_null()
+	assert_int(station.getSupply()["total"]).is_equal(1)
+	assert_int(station.getSupply()["reserved"]).is_equal(1)
+
+	dispatcher.dispatch()
+	assert_int(eat.status).is_equal(TaskStatus.CANCELED)
+	assert_int(eat.status).is_not_equal(TaskStatus.WAITING)
+	assert_str(eat.waitingReason).is_equal("")
+	assert_int(eat.reservedSupply).is_equal(0)
+	assert_int(station.getSupply()["total"]).is_equal(1)
+	assert_int(station.getSupply()["reserved"]).is_equal(1)
 
 
 # TC-COL-23 / FR-COL-24（分派部分）
