@@ -1,0 +1,101 @@
+{
+  "tests": "res://tests/agent",
+  "total": {
+    "lines": 133,
+    "hit": 116,
+    "coverage": 87.2
+  },
+  "files": [
+    {
+      "file": "src/colonist/colonist.gd",
+      "lines": 122,
+      "hit": 114,
+      "coverage": 93.4,
+      "missed": [
+        {
+          "line": 143,
+          "code": "deductionPoints += HIGH_STRESS_PENALTY_POINTS"
+        },
+        {
+          "line": 160,
+          "code": "return repairSkill"
+        },
+        {
+          "line": 162,
+          "code": "return productionSkill"
+        },
+        {
+          "line": 164,
+          "code": "return 0"
+        },
+        {
+          "line": 206,
+          "code": "endCrisisEffect()"
+        },
+        {
+          "line": 344,
+          "code": "return"
+        },
+        {
+          "line": 357,
+          "code": "_workSeconds = _consume(_workSeconds, WORK_STRESS_INTERVAL_SECONDS)"
+        },
+        {
+          "line": 358,
+          "code": "stress += WORK_STRESS_AMOUNT"
+        }
+      ]
+    },
+    {
+      "file": "src/colonist/colonist_factory.gd",
+      "lines": 9,
+      "hit": 0,
+      "coverage": 0.0,
+      "missed": [
+        {
+          "line": 45,
+          "code": "var colonists: Array[Colonist] = ["
+        },
+        {
+          "line": 53,
+          "code": "return colonists"
+        },
+        {
+          "line": 58,
+          "code": "var colonist := Colonist.new()"
+        },
+        {
+          "line": 59,
+          "code": "colonist.id = colonistId"
+        },
+        {
+          "line": 60,
+          "code": "colonist.buildSkill = build"
+        },
+        {
+          "line": 61,
+          "code": "colonist.repairSkill = repair"
+        },
+        {
+          "line": 62,
+          "code": "colonist.productionSkill = production"
+        },
+        {
+          "line": 63,
+          "code": "colonist.tolerance = colonistTolerance"
+        },
+        {
+          "line": 64,
+          "code": "return colonist"
+        }
+      ]
+    },
+    {
+      "file": "src/colonist/colonist_roster.gd",
+      "lines": 2,
+      "hit": 2,
+      "coverage": 100.0,
+      "missed": []
+    }
+  ]
+}

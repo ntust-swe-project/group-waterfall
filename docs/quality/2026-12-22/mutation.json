@@ -1,0 +1,2454 @@
+{
+  "target": "res://src/colonist/colonist.gd",
+  "tests": "res://tests",
+  "mutants_total": 186,
+  "all": {
+    "counts": {
+      "killed": 140,
+      "timeout": 13,
+      "survived": 33,
+      "invalid": 0
+    },
+    "score": 82.3
+  },
+  "groups": {
+    "res://tests/human": {
+      "counts": {
+        "killed": 122,
+        "timeout": 13,
+        "survived": 51,
+        "invalid": 0
+      },
+      "score": 72.6
+    },
+    "res://tests/agent": {
+      "counts": {
+        "killed": 76,
+        "timeout": 8,
+        "survived": 102,
+        "invalid": 0
+      },
+      "score": 45.2
+    }
+  },
+  "mutants": [
+    {
+      "id": 1,
+      "line": 7,
+      "operator": "number 100 -> 101",
+      "original": "const INITIAL_HP: int = 100",
+      "mutant": "const INITIAL_HP: int = 101",
+      "status": "killed",
+      "seconds": 9.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 2,
+      "line": 9,
+      "operator": "number 30 -> 31",
+      "original": "const INITIAL_SATIETY: int = 30",
+      "mutant": "const INITIAL_SATIETY: int = 31",
+      "status": "killed",
+      "seconds": 9.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 3,
+      "line": 11,
+      "operator": "number 0 -> 1",
+      "original": "const INITIAL_STRESS: int = 0",
+      "mutant": "const INITIAL_STRESS: int = 1",
+      "status": "killed",
+      "seconds": 9.4,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 4,
+      "line": 13,
+      "operator": "number 0 -> 1",
+      "original": "const MIN_HP: int = 0",
+      "mutant": "const MIN_HP: int = 1",
+      "status": "killed",
+      "seconds": 9.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 5,
+      "line": 15,
+      "operator": "number 100 -> 101",
+      "original": "const MAX_HP: int = 100",
+      "mutant": "const MAX_HP: int = 101",
+      "status": "killed",
+      "seconds": 10.4,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 6,
+      "line": 17,
+      "operator": "number 0 -> 1",
+      "original": "const MIN_SATIETY: int = 0",
+      "mutant": "const MIN_SATIETY: int = 1",
+      "status": "killed",
+      "seconds": 10.4,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 7,
+      "line": 19,
+      "operator": "number 30 -> 31",
+      "original": "const MAX_SATIETY: int = 30",
+      "mutant": "const MAX_SATIETY: int = 31",
+      "status": "killed",
+      "seconds": 10.5,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 8,
+      "line": 21,
+      "operator": "number 0 -> 1",
+      "original": "const MIN_STRESS: int = 0",
+      "mutant": "const MIN_STRESS: int = 1",
+      "status": "killed",
+      "seconds": 10.4,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 9,
+      "line": 23,
+      "operator": "number 50 -> 51",
+      "original": "const MAX_STRESS: int = 50",
+      "mutant": "const MAX_STRESS: int = 51",
+      "status": "killed",
+      "seconds": 8.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 10,
+      "line": 25,
+      "operator": "number 20.0 -> 22.0",
+      "original": "const SATIETY_DECAY_INTERVAL_SECONDS: float = 20.0",
+      "mutant": "const SATIETY_DECAY_INTERVAL_SECONDS: float = 22.0",
+      "status": "killed",
+      "seconds": 6.1,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 11,
+      "line": 27,
+      "operator": "number 1 -> 2",
+      "original": "const SATIETY_DECAY_AMOUNT: int = 1",
+      "mutant": "const SATIETY_DECAY_AMOUNT: int = 2",
+      "status": "killed",
+      "seconds": 8.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 12,
+      "line": 29,
+      "operator": "number 3.0 -> 3.3",
+      "original": "const STARVATION_INTERVAL_SECONDS: float = 3.0",
+      "mutant": "const STARVATION_INTERVAL_SECONDS: float = 3.3",
+      "status": "killed",
+      "seconds": 8.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 13,
+      "line": 31,
+      "operator": "number 1 -> 2",
+      "original": "const STARVATION_HP_DAMAGE: int = 1",
+      "mutant": "const STARVATION_HP_DAMAGE: int = 2",
+      "status": "killed",
+      "seconds": 8.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 14,
+      "line": 33,
+      "operator": "number 20.0 -> 22.0",
+      "original": "const WORK_STRESS_INTERVAL_SECONDS: float = 20.0",
+      "mutant": "const WORK_STRESS_INTERVAL_SECONDS: float = 22.0",
+      "status": "killed",
+      "seconds": 6.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 15,
+      "line": 35,
+      "operator": "number 1 -> 2",
+      "original": "const WORK_STRESS_AMOUNT: int = 1",
+      "mutant": "const WORK_STRESS_AMOUNT: int = 2",
+      "status": "killed",
+      "seconds": 8.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 16,
+      "line": 37,
+      "operator": "number 5.0 -> 5.5",
+      "original": "const REST_STRESS_INTERVAL_SECONDS: float = 5.0",
+      "mutant": "const REST_STRESS_INTERVAL_SECONDS: float = 5.5",
+      "status": "killed",
+      "seconds": 8.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 17,
+      "line": 39,
+      "operator": "number 1 -> 2",
+      "original": "const REST_STRESS_RELIEF: int = 1",
+      "mutant": "const REST_STRESS_RELIEF: int = 2",
+      "status": "killed",
+      "seconds": 9.5,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 18,
+      "line": 41,
+      "operator": "number 10.0 -> 11.0",
+      "original": "const REST_HP_INTERVAL_SECONDS: float = 10.0",
+      "mutant": "const REST_HP_INTERVAL_SECONDS: float = 11.0",
+      "status": "killed",
+      "seconds": 6.8,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 19,
+      "line": 43,
+      "operator": "number 1 -> 2",
+      "original": "const REST_HP_RECOVERY: int = 1",
+      "mutant": "const REST_HP_RECOVERY: int = 2",
+      "status": "killed",
+      "seconds": 9.5,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 20,
+      "line": 45,
+      "operator": "number 10.0 -> 11.0",
+      "original": "const CRISIS_TICK_INTERVAL_SECONDS: float = 10.0",
+      "mutant": "const CRISIS_TICK_INTERVAL_SECONDS: float = 11.0",
+      "status": "killed",
+      "seconds": 6.4,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 21,
+      "line": 47,
+      "operator": "number 2 -> 3",
+      "original": "const CRISIS_HP_DAMAGE_PER_LEVEL: int = 2",
+      "mutant": "const CRISIS_HP_DAMAGE_PER_LEVEL: int = 3",
+      "status": "killed",
+      "seconds": 7.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 22,
+      "line": 49,
+      "operator": "number 1 -> 2",
+      "original": "const CRISIS_STRESS_PER_LEVEL: int = 1",
+      "mutant": "const CRISIS_STRESS_PER_LEVEL: int = 2",
+      "status": "killed",
+      "seconds": 7.5,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 23,
+      "line": 53,
+      "operator": "number 0.000001 -> 1.1e-06",
+      "original": "const _TIME_EPSILON: float = 0.000001",
+      "mutant": "const _TIME_EPSILON: float = 1.1e-06",
+      "status": "survived",
+      "seconds": 7.5,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 24,
+      "line": 59,
+      "operator": "number 100 -> 101",
+      "original": "const BASE_EFFICIENCY_POINTS: int = 100",
+      "mutant": "const BASE_EFFICIENCY_POINTS: int = 101",
+      "status": "killed",
+      "seconds": 7.6,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 25,
+      "line": 61,
+      "operator": "number 5 -> 6",
+      "original": "const LOW_SATIETY_THRESHOLD: int = 5",
+      "mutant": "const LOW_SATIETY_THRESHOLD: int = 6",
+      "status": "killed",
+      "seconds": 9.0,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 26,
+      "line": 63,
+      "operator": "number 20 -> 21",
+      "original": "const LOW_SATIETY_PENALTY_POINTS: int = 20",
+      "mutant": "const LOW_SATIETY_PENALTY_POINTS: int = 21",
+      "status": "killed",
+      "seconds": 8.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 27,
+      "line": 65,
+      "operator": "number 40 -> 41",
+      "original": "const HIGH_STRESS_THRESHOLD: int = 40",
+      "mutant": "const HIGH_STRESS_THRESHOLD: int = 41",
+      "status": "killed",
+      "seconds": 8.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 28,
+      "line": 67,
+      "operator": "number 30 -> 31",
+      "original": "const HIGH_STRESS_PENALTY_POINTS: int = 30",
+      "mutant": "const HIGH_STRESS_PENALTY_POINTS: int = 31",
+      "status": "killed",
+      "seconds": 8.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 29,
+      "line": 69,
+      "operator": "number 10 -> 11",
+      "original": "const CRISIS_PENALTY_POINTS_PER_LEVEL: int = 10",
+      "mutant": "const CRISIS_PENALTY_POINTS_PER_LEVEL: int = 11",
+      "status": "killed",
+      "seconds": 7.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 30,
+      "line": 71,
+      "operator": "number 0.1 -> 0.11",
+      "original": "const SKILL_BONUS_PER_LEVEL: float = 0.1",
+      "mutant": "const SKILL_BONUS_PER_LEVEL: float = 0.11",
+      "status": "killed",
+      "seconds": 8.0,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 31,
+      "line": 73,
+      "operator": "number 0.0 -> 0.1",
+      "original": "const MIN_EFFICIENCY: float = 0.0",
+      "mutant": "const MIN_EFFICIENCY: float = 0.1",
+      "status": "survived",
+      "seconds": 7.9,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 32,
+      "line": 79,
+      "operator": "number 50 -> 51",
+      "original": "const COLLAPSE_STRESS_THRESHOLD: int = 50",
+      "mutant": "const COLLAPSE_STRESS_THRESHOLD: int = 51",
+      "status": "killed",
+      "seconds": 8.0,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 33,
+      "line": 81,
+      "operator": "number 30 -> 31",
+      "original": "const COLLAPSE_RECOVERY_STRESS_THRESHOLD: int = 30",
+      "mutant": "const COLLAPSE_RECOVERY_STRESS_THRESHOLD: int = 31",
+      "status": "killed",
+      "seconds": 11.2,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 34,
+      "line": 84,
+      "operator": "number 20 -> 21",
+      "original": "const REST_COMPLETE_STRESS_THRESHOLD: int = 20",
+      "mutant": "const REST_COMPLETE_STRESS_THRESHOLD: int = 21",
+      "status": "killed",
+      "seconds": 11.0,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 35,
+      "line": 86,
+      "operator": "number 0 -> 1",
+      "original": "const DEATH_HP: int = 0",
+      "mutant": "const DEATH_HP: int = 1",
+      "status": "killed",
+      "seconds": 11.1,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 36,
+      "line": 94,
+      "operator": "cmp <= -> <",
+      "original": "if hp <= DEATH_HP:",
+      "mutant": "if hp < DEATH_HP:",
+      "status": "killed",
+      "seconds": 11.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 37,
+      "line": 95,
+      "operator": "const false -> true",
+      "original": "isAlive = false",
+      "mutant": "isAlive = true",
+      "status": "killed",
+      "seconds": 12.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 38,
+      "line": 109,
+      "operator": "cmp <  -> <=",
+      "original": "if stress < previous:",
+      "mutant": "if stress <= previous:",
+      "status": "killed",
+      "seconds": 11.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 39,
+      "line": 139,
+      "operator": "number 0 -> 1",
+      "original": "var deductionPoints: int = 0",
+      "mutant": "var deductionPoints: int = 1",
+      "status": "killed",
+      "seconds": 12.5,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 40,
+      "line": 140,
+      "operator": "cmp <  -> <=",
+      "original": "if satiety < LOW_SATIETY_THRESHOLD:",
+      "mutant": "if satiety <= LOW_SATIETY_THRESHOLD:",
+      "status": "killed",
+      "seconds": 12.2,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 41,
+      "line": 141,
+      "operator": "assign += -> -=",
+      "original": "deductionPoints += LOW_SATIETY_PENALTY_POINTS",
+      "mutant": "deductionPoints -= LOW_SATIETY_PENALTY_POINTS",
+      "status": "killed",
+      "seconds": 9.6,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 42,
+      "line": 141,
+      "operator": "delete statement",
+      "original": "deductionPoints += LOW_SATIETY_PENALTY_POINTS",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 9.5,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 43,
+      "line": 142,
+      "operator": "cmp >  -> >=",
+      "original": "if stress > HIGH_STRESS_THRESHOLD:",
+      "mutant": "if stress >= HIGH_STRESS_THRESHOLD:",
+      "status": "killed",
+      "seconds": 9.4,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 44,
+      "line": 143,
+      "operator": "assign += -> -=",
+      "original": "deductionPoints += HIGH_STRESS_PENALTY_POINTS",
+      "mutant": "deductionPoints -= HIGH_STRESS_PENALTY_POINTS",
+      "status": "killed",
+      "seconds": 9.5,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 45,
+      "line": 143,
+      "operator": "delete statement",
+      "original": "deductionPoints += HIGH_STRESS_PENALTY_POINTS",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 10.2,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 46,
+      "line": 144,
+      "operator": "arith * -> /",
+      "original": "deductionPoints += currentCrisisImpact * CRISIS_PENALTY_POINTS_PER_LEVEL",
+      "mutant": "deductionPoints += currentCrisisImpact / CRISIS_PENALTY_POINTS_PER_LEVEL",
+      "status": "killed",
+      "seconds": 10.5,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 47,
+      "line": 144,
+      "operator": "assign += -> -=",
+      "original": "deductionPoints += currentCrisisImpact * CRISIS_PENALTY_POINTS_PER_LEVEL",
+      "mutant": "deductionPoints -= currentCrisisImpact * CRISIS_PENALTY_POINTS_PER_LEVEL",
+      "status": "killed",
+      "seconds": 10.4,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 48,
+      "line": 144,
+      "operator": "delete statement",
+      "original": "deductionPoints += currentCrisisImpact * CRISIS_PENALTY_POINTS_PER_LEVEL",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 10.5,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 49,
+      "line": 146,
+      "operator": "arith - -> +",
+      "original": "var basePoints: int = BASE_EFFICIENCY_POINTS - deductionPoints",
+      "mutant": "var basePoints: int = BASE_EFFICIENCY_POINTS + deductionPoints",
+      "status": "killed",
+      "seconds": 9.1,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 50,
+      "line": 147,
+      "operator": "arith + -> -",
+      "original": "var skillCoefficient: float = 1.0 + SKILL_BONUS_PER_LEVEL * _skillLevelFor(taskKind)",
+      "mutant": "var skillCoefficient: float = 1.0 - SKILL_BONUS_PER_LEVEL * _skillLevelFor(taskKind)",
+      "status": "killed",
+      "seconds": 9.0,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 51,
+      "line": 147,
+      "operator": "arith * -> /",
+      "original": "var skillCoefficient: float = 1.0 + SKILL_BONUS_PER_LEVEL * _skillLevelFor(taskKind)",
+      "mutant": "var skillCoefficient: float = 1.0 + SKILL_BONUS_PER_LEVEL / _skillLevelFor(taskKind)",
+      "status": "killed",
+      "seconds": 9.0,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 52,
+      "line": 147,
+      "operator": "number 1.0 -> 1.1",
+      "original": "var skillCoefficient: float = 1.0 + SKILL_BONUS_PER_LEVEL * _skillLevelFor(taskKind)",
+      "mutant": "var skillCoefficient: float = 1.1 + SKILL_BONUS_PER_LEVEL * _skillLevelFor(taskKind)",
+      "status": "killed",
+      "seconds": 8.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 53,
+      "line": 148,
+      "operator": "arith * -> /",
+      "original": "var efficiency: float = basePoints / 100.0 * skillCoefficient",
+      "mutant": "var efficiency: float = basePoints / 100.0 / skillCoefficient",
+      "status": "killed",
+      "seconds": 8.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 54,
+      "line": 148,
+      "operator": "arith / -> *",
+      "original": "var efficiency: float = basePoints / 100.0 * skillCoefficient",
+      "mutant": "var efficiency: float = basePoints * 100.0 * skillCoefficient",
+      "status": "killed",
+      "seconds": 8.8,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 55,
+      "line": 148,
+      "operator": "number 100.0 -> 110.0",
+      "original": "var efficiency: float = basePoints / 100.0 * skillCoefficient",
+      "mutant": "var efficiency: float = basePoints / 110.0 * skillCoefficient",
+      "status": "killed",
+      "seconds": 6.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 56,
+      "line": 149,
+      "operator": "call maxf -> minf",
+      "original": "return maxf(MIN_EFFICIENCY, efficiency)",
+      "mutant": "return minf(MIN_EFFICIENCY, efficiency)",
+      "status": "killed",
+      "seconds": 8.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 57,
+      "line": 164,
+      "operator": "number 0 -> 1",
+      "original": "return 0",
+      "mutant": "return 1",
+      "status": "killed",
+      "seconds": 8.0,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 58,
+      "line": 179,
+      "operator": "cmp <= -> <",
+      "original": "if not isAlive or elapsedSeconds <= 0.0:",
+      "mutant": "if not isAlive or elapsedSeconds < 0.0:",
+      "status": "survived",
+      "seconds": 8.1,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 59,
+      "line": 179,
+      "operator": "bool or -> and",
+      "original": "if not isAlive or elapsedSeconds <= 0.0:",
+      "mutant": "if not isAlive and elapsedSeconds <= 0.0:",
+      "status": "survived",
+      "seconds": 8.1,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 60,
+      "line": 179,
+      "operator": "number 0.0 -> 0.1",
+      "original": "if not isAlive or elapsedSeconds <= 0.0:",
+      "mutant": "if not isAlive or elapsedSeconds <= 0.1:",
+      "status": "killed",
+      "seconds": 8.1,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 61,
+      "line": 182,
+      "operator": "cmp >  -> >=",
+      "original": "while remaining > _TIME_EPSILON and isAlive:",
+      "mutant": "while remaining >= _TIME_EPSILON and isAlive:",
+      "status": "survived",
+      "seconds": 8.1,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 62,
+      "line": 182,
+      "operator": "bool and -> or",
+      "original": "while remaining > _TIME_EPSILON and isAlive:",
+      "mutant": "while remaining > _TIME_EPSILON or isAlive:",
+      "status": "timeout",
+      "seconds": 45.0,
+      "groups": {
+        "res://tests/human": "timeout",
+        "res://tests/agent": "timeout"
+      }
+    },
+    {
+      "id": 63,
+      "line": 186,
+      "operator": "delete statement",
+      "original": "_advanceTimers(step, working, resting)",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 8.2,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 64,
+      "line": 187,
+      "operator": "delete statement",
+      "original": "_applyDueTicks()",
+      "mutant": "pass",
+      "status": "timeout",
+      "seconds": 45.0,
+      "groups": {
+        "res://tests/human": "timeout",
+        "res://tests/agent": "timeout"
+      }
+    },
+    {
+      "id": 65,
+      "line": 188,
+      "operator": "assign -= -> +=",
+      "original": "remaining -= step",
+      "mutant": "remaining += step",
+      "status": "killed",
+      "seconds": 8.2,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 66,
+      "line": 188,
+      "operator": "delete statement",
+      "original": "remaining -= step",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 11.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 67,
+      "line": 199,
+      "operator": "delete statement",
+      "original": "_crisisLevel = maxi(_crisisLevel, level)",
+      "mutant": "pass",
+      "status": "survived",
+      "seconds": 8.2,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 68,
+      "line": 201,
+      "operator": "delete statement",
+      "original": "_crisisLevel = level",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 11.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 69,
+      "line": 202,
+      "operator": "call maxf -> minf",
+      "original": "_crisisRemainingSeconds = maxf(0.0, durationSeconds)",
+      "mutant": "_crisisRemainingSeconds = minf(0.0, durationSeconds)",
+      "status": "killed",
+      "seconds": 9.8,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 70,
+      "line": 202,
+      "operator": "number 0.0 -> 0.1",
+      "original": "_crisisRemainingSeconds = maxf(0.0, durationSeconds)",
+      "mutant": "_crisisRemainingSeconds = maxf(0.1, durationSeconds)",
+      "status": "survived",
+      "seconds": 9.7,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 71,
+      "line": 202,
+      "operator": "delete statement",
+      "original": "_crisisRemainingSeconds = maxf(0.0, durationSeconds)",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 9.8,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 72,
+      "line": 203,
+      "operator": "number 0.0 -> 0.1",
+      "original": "_crisisTickSeconds = 0.0",
+      "mutant": "_crisisTickSeconds = 0.1",
+      "status": "killed",
+      "seconds": 9.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 73,
+      "line": 203,
+      "operator": "delete statement",
+      "original": "_crisisTickSeconds = 0.0",
+      "mutant": "pass",
+      "status": "survived",
+      "seconds": 9.8,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 74,
+      "line": 204,
+      "operator": "arith - -> +",
+      "original": "currentCrisisImpact = maxi(0, _crisisLevel - tolerance)",
+      "mutant": "currentCrisisImpact = maxi(0, _crisisLevel + tolerance)",
+      "status": "killed",
+      "seconds": 10.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 75,
+      "line": 204,
+      "operator": "number 0 -> 1",
+      "original": "currentCrisisImpact = maxi(0, _crisisLevel - tolerance)",
+      "mutant": "currentCrisisImpact = maxi(1, _crisisLevel - tolerance)",
+      "status": "killed",
+      "seconds": 9.8,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 76,
+      "line": 204,
+      "operator": "delete statement",
+      "original": "currentCrisisImpact = maxi(0, _crisisLevel - tolerance)",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 10.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 77,
+      "line": 205,
+      "operator": "cmp <= -> <",
+      "original": "if _crisisRemainingSeconds <= 0.0:",
+      "mutant": "if _crisisRemainingSeconds < 0.0:",
+      "status": "survived",
+      "seconds": 11.6,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 78,
+      "line": 205,
+      "operator": "number 0.0 -> 0.1",
+      "original": "if _crisisRemainingSeconds <= 0.0:",
+      "mutant": "if _crisisRemainingSeconds <= 0.1:",
+      "status": "survived",
+      "seconds": 10.0,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 79,
+      "line": 206,
+      "operator": "delete statement",
+      "original": "endCrisisEffect()",
+      "mutant": "pass",
+      "status": "survived",
+      "seconds": 11.7,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 80,
+      "line": 213,
+      "operator": "number 0 -> 1",
+      "original": "_crisisLevel = 0",
+      "mutant": "_crisisLevel = 1",
+      "status": "timeout",
+      "seconds": 45.0,
+      "groups": {
+        "res://tests/human": "timeout",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 81,
+      "line": 213,
+      "operator": "delete statement",
+      "original": "_crisisLevel = 0",
+      "mutant": "pass",
+      "status": "timeout",
+      "seconds": 45.0,
+      "groups": {
+        "res://tests/human": "timeout",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 82,
+      "line": 214,
+      "operator": "number 0.0 -> 0.1",
+      "original": "_crisisRemainingSeconds = 0.0",
+      "mutant": "_crisisRemainingSeconds = 0.1",
+      "status": "survived",
+      "seconds": 8.2,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 83,
+      "line": 214,
+      "operator": "delete statement",
+      "original": "_crisisRemainingSeconds = 0.0",
+      "mutant": "pass",
+      "status": "survived",
+      "seconds": 9.3,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 84,
+      "line": 215,
+      "operator": "number 0.0 -> 0.1",
+      "original": "_crisisTickSeconds = 0.0",
+      "mutant": "_crisisTickSeconds = 0.1",
+      "status": "survived",
+      "seconds": 9.3,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 85,
+      "line": 215,
+      "operator": "delete statement",
+      "original": "_crisisTickSeconds = 0.0",
+      "mutant": "pass",
+      "status": "survived",
+      "seconds": 9.5,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 86,
+      "line": 216,
+      "operator": "number 0 -> 1",
+      "original": "currentCrisisImpact = 0",
+      "mutant": "currentCrisisImpact = 1",
+      "status": "killed",
+      "seconds": 8.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 87,
+      "line": 216,
+      "operator": "delete statement",
+      "original": "currentCrisisImpact = 0",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 9.8,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 88,
+      "line": 226,
+      "operator": "bool or -> and",
+      "original": "if not isAlive or isCollapsed:",
+      "mutant": "if not isAlive and isCollapsed:",
+      "status": "killed",
+      "seconds": 7.8,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 89,
+      "line": 227,
+      "operator": "const false -> true",
+      "original": "return false",
+      "mutant": "return true",
+      "status": "killed",
+      "seconds": 11.0,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 90,
+      "line": 234,
+      "operator": "delete statement",
+      "original": "currentTask = task",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 7.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 91,
+      "line": 242,
+      "operator": "cmp != -> ==",
+      "original": "if currentTask != null:",
+      "mutant": "if currentTask == null:",
+      "status": "killed",
+      "seconds": 9.3,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 92,
+      "line": 243,
+      "operator": "delete statement",
+      "original": "currentTask.pause()",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 7.7,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 93,
+      "line": 244,
+      "operator": "delete statement",
+      "original": "currentTask = null",
+      "mutant": "pass",
+      "status": "survived",
+      "seconds": 9.9,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 94,
+      "line": 250,
+      "operator": "cmp == -> !=",
+      "original": "if currentTask == null or currentTask.status != TaskStatus.RUNNING:",
+      "mutant": "if currentTask != null or currentTask.status != TaskStatus.RUNNING:",
+      "status": "killed",
+      "seconds": 7.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 95,
+      "line": 250,
+      "operator": "cmp != -> ==",
+      "original": "if currentTask == null or currentTask.status != TaskStatus.RUNNING:",
+      "mutant": "if currentTask == null or currentTask.status == TaskStatus.RUNNING:",
+      "status": "killed",
+      "seconds": 8.8,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 96,
+      "line": 250,
+      "operator": "bool or -> and",
+      "original": "if currentTask == null or currentTask.status != TaskStatus.RUNNING:",
+      "mutant": "if currentTask == null and currentTask.status != TaskStatus.RUNNING:",
+      "status": "killed",
+      "seconds": 7.6,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 97,
+      "line": 251,
+      "operator": "const false -> true",
+      "original": "return false",
+      "mutant": "return true",
+      "status": "killed",
+      "seconds": 8.1,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 98,
+      "line": 257,
+      "operator": "cmp == -> !=",
+      "original": "if currentTask == null or currentTask.status != TaskStatus.RUNNING:",
+      "mutant": "if currentTask != null or currentTask.status != TaskStatus.RUNNING:",
+      "status": "killed",
+      "seconds": 8.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 99,
+      "line": 257,
+      "operator": "cmp != -> ==",
+      "original": "if currentTask == null or currentTask.status != TaskStatus.RUNNING:",
+      "mutant": "if currentTask == null or currentTask.status == TaskStatus.RUNNING:",
+      "status": "killed",
+      "seconds": 9.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 100,
+      "line": 257,
+      "operator": "bool or -> and",
+      "original": "if currentTask == null or currentTask.status != TaskStatus.RUNNING:",
+      "mutant": "if currentTask == null and currentTask.status != TaskStatus.RUNNING:",
+      "status": "killed",
+      "seconds": 7.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 101,
+      "line": 258,
+      "operator": "const false -> true",
+      "original": "return false",
+      "mutant": "return true",
+      "status": "killed",
+      "seconds": 8.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 102,
+      "line": 259,
+      "operator": "cmp == -> !=",
+      "original": "return currentTask.kind == TaskKind.REST",
+      "mutant": "return currentTask.kind != TaskKind.REST",
+      "status": "killed",
+      "seconds": 8.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 103,
+      "line": 265,
+      "operator": "cmp == -> !=",
+      "original": "if currentTask == null or currentTask.kind != TaskKind.REST:",
+      "mutant": "if currentTask != null or currentTask.kind != TaskKind.REST:",
+      "status": "killed",
+      "seconds": 9.5,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 104,
+      "line": 265,
+      "operator": "cmp != -> ==",
+      "original": "if currentTask == null or currentTask.kind != TaskKind.REST:",
+      "mutant": "if currentTask == null or currentTask.kind == TaskKind.REST:",
+      "status": "killed",
+      "seconds": 8.6,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 105,
+      "line": 265,
+      "operator": "bool or -> and",
+      "original": "if currentTask == null or currentTask.kind != TaskKind.REST:",
+      "mutant": "if currentTask == null and currentTask.kind != TaskKind.REST:",
+      "status": "killed",
+      "seconds": 7.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 106,
+      "line": 266,
+      "operator": "const false -> true",
+      "original": "return false",
+      "mutant": "return true",
+      "status": "killed",
+      "seconds": 8.0,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 107,
+      "line": 275,
+      "operator": "cmp >= -> >",
+      "original": "if stress >= COLLAPSE_STRESS_THRESHOLD:",
+      "mutant": "if stress > COLLAPSE_STRESS_THRESHOLD:",
+      "status": "killed",
+      "seconds": 9.4,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 108,
+      "line": 276,
+      "operator": "const true -> false",
+      "original": "isCollapsed = true",
+      "mutant": "isCollapsed = false",
+      "status": "killed",
+      "seconds": 7.8,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 109,
+      "line": 276,
+      "operator": "delete statement",
+      "original": "isCollapsed = true",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 7.8,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 110,
+      "line": 277,
+      "operator": "cmp <  -> <=",
+      "original": "elif stress < COLLAPSE_RECOVERY_STRESS_THRESHOLD:",
+      "mutant": "elif stress <= COLLAPSE_RECOVERY_STRESS_THRESHOLD:",
+      "status": "killed",
+      "seconds": 7.4,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 111,
+      "line": 278,
+      "operator": "const false -> true",
+      "original": "isCollapsed = false",
+      "mutant": "isCollapsed = true",
+      "status": "killed",
+      "seconds": 10.8,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 112,
+      "line": 278,
+      "operator": "delete statement",
+      "original": "isCollapsed = false",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 7.2,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 113,
+      "line": 287,
+      "operator": "cmp <= -> <",
+      "original": "if isAlive and _isResting() and stress <= REST_COMPLETE_STRESS_THRESHOLD:",
+      "mutant": "if isAlive and _isResting() and stress < REST_COMPLETE_STRESS_THRESHOLD:",
+      "status": "killed",
+      "seconds": 8.1,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 114,
+      "line": 287,
+      "operator": "bool and -> or",
+      "original": "if isAlive and _isResting() and stress <= REST_COMPLETE_STRESS_THRESHOLD:",
+      "mutant": "if isAlive or _isResting() and stress <= REST_COMPLETE_STRESS_THRESHOLD:",
+      "status": "killed",
+      "seconds": 7.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 115,
+      "line": 287,
+      "operator": "bool and -> or",
+      "original": "if isAlive and _isResting() and stress <= REST_COMPLETE_STRESS_THRESHOLD:",
+      "mutant": "if isAlive and _isResting() or stress <= REST_COMPLETE_STRESS_THRESHOLD:",
+      "status": "killed",
+      "seconds": 9.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 116,
+      "line": 288,
+      "operator": "delete statement",
+      "original": "currentTask.complete()",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 7.7,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 117,
+      "line": 292,
+      "operator": "cmp >  -> >=",
+      "original": "return _crisisLevel > 0",
+      "mutant": "return _crisisLevel >= 0",
+      "status": "timeout",
+      "seconds": 45.0,
+      "groups": {
+        "res://tests/human": "timeout",
+        "res://tests/agent": "timeout"
+      }
+    },
+    {
+      "id": 118,
+      "line": 292,
+      "operator": "number 0 -> 1",
+      "original": "return _crisisLevel > 0",
+      "mutant": "return _crisisLevel > 1",
+      "status": "killed",
+      "seconds": 7.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 119,
+      "line": 298,
+      "operator": "cmp >  -> >=",
+      "original": "return satiety > MIN_SATIETY and not (_crisisActive() and currentCrisisImpact > 0)",
+      "mutant": "return satiety >= MIN_SATIETY and not (_crisisActive() and currentCrisisImpact > 0)",
+      "status": "killed",
+      "seconds": 11.2,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 120,
+      "line": 298,
+      "operator": "cmp >  -> >=",
+      "original": "return satiety > MIN_SATIETY and not (_crisisActive() and currentCrisisImpact > 0)",
+      "mutant": "return satiety > MIN_SATIETY and not (_crisisActive() and currentCrisisImpact >= 0)",
+      "status": "survived",
+      "seconds": 7.7,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 121,
+      "line": 298,
+      "operator": "bool and -> or",
+      "original": "return satiety > MIN_SATIETY and not (_crisisActive() and currentCrisisImpact > 0)",
+      "mutant": "return satiety > MIN_SATIETY or not (_crisisActive() and currentCrisisImpact > 0)",
+      "status": "killed",
+      "seconds": 7.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 122,
+      "line": 298,
+      "operator": "bool and -> or",
+      "original": "return satiety > MIN_SATIETY and not (_crisisActive() and currentCrisisImpact > 0)",
+      "mutant": "return satiety > MIN_SATIETY and not (_crisisActive() or currentCrisisImpact > 0)",
+      "status": "survived",
+      "seconds": 8.5,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 123,
+      "line": 298,
+      "operator": "number 0 -> 1",
+      "original": "return satiety > MIN_SATIETY and not (_crisisActive() and currentCrisisImpact > 0)",
+      "mutant": "return satiety > MIN_SATIETY and not (_crisisActive() and currentCrisisImpact > 1)",
+      "status": "killed",
+      "seconds": 10.4,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 124,
+      "line": 303,
+      "operator": "arith - -> +",
+      "original": "var next := SATIETY_DECAY_INTERVAL_SECONDS - _satietyDecaySeconds",
+      "mutant": "var next := SATIETY_DECAY_INTERVAL_SECONDS + _satietyDecaySeconds",
+      "status": "survived",
+      "seconds": 7.5,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 125,
+      "line": 304,
+      "operator": "cmp <= -> <",
+      "original": "if satiety <= MIN_SATIETY:",
+      "mutant": "if satiety < MIN_SATIETY:",
+      "status": "killed",
+      "seconds": 7.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 126,
+      "line": 305,
+      "operator": "arith - -> +",
+      "original": "next = minf(next, STARVATION_INTERVAL_SECONDS - _starvationSeconds)",
+      "mutant": "next = minf(next, STARVATION_INTERVAL_SECONDS + _starvationSeconds)",
+      "status": "killed",
+      "seconds": 8.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 127,
+      "line": 305,
+      "operator": "delete statement",
+      "original": "next = minf(next, STARVATION_INTERVAL_SECONDS - _starvationSeconds)",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 10.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 128,
+      "line": 307,
+      "operator": "arith - -> +",
+      "original": "next = minf(next, WORK_STRESS_INTERVAL_SECONDS - _workSeconds)",
+      "mutant": "next = minf(next, WORK_STRESS_INTERVAL_SECONDS + _workSeconds)",
+      "status": "survived",
+      "seconds": 7.3,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 129,
+      "line": 307,
+      "operator": "delete statement",
+      "original": "next = minf(next, WORK_STRESS_INTERVAL_SECONDS - _workSeconds)",
+      "mutant": "pass",
+      "status": "survived",
+      "seconds": 8.2,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 130,
+      "line": 309,
+      "operator": "arith - -> +",
+      "original": "next = minf(next, REST_STRESS_INTERVAL_SECONDS - _restStressSeconds)",
+      "mutant": "next = minf(next, REST_STRESS_INTERVAL_SECONDS + _restStressSeconds)",
+      "status": "survived",
+      "seconds": 8.4,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 131,
+      "line": 309,
+      "operator": "delete statement",
+      "original": "next = minf(next, REST_STRESS_INTERVAL_SECONDS - _restStressSeconds)",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 10.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 132,
+      "line": 311,
+      "operator": "arith - -> +",
+      "original": "next = minf(next, REST_HP_INTERVAL_SECONDS - _restHpSeconds)",
+      "mutant": "next = minf(next, REST_HP_INTERVAL_SECONDS + _restHpSeconds)",
+      "status": "survived",
+      "seconds": 7.7,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 133,
+      "line": 311,
+      "operator": "delete statement",
+      "original": "next = minf(next, REST_HP_INTERVAL_SECONDS - _restHpSeconds)",
+      "mutant": "pass",
+      "status": "survived",
+      "seconds": 9.9,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 134,
+      "line": 313,
+      "operator": "arith - -> +",
+      "original": "next = minf(next, CRISIS_TICK_INTERVAL_SECONDS - _crisisTickSeconds)",
+      "mutant": "next = minf(next, CRISIS_TICK_INTERVAL_SECONDS + _crisisTickSeconds)",
+      "status": "survived",
+      "seconds": 7.3,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 135,
+      "line": 313,
+      "operator": "delete statement",
+      "original": "next = minf(next, CRISIS_TICK_INTERVAL_SECONDS - _crisisTickSeconds)",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 8.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 136,
+      "line": 314,
+      "operator": "delete statement",
+      "original": "next = minf(next, _crisisRemainingSeconds)",
+      "mutant": "pass",
+      "status": "survived",
+      "seconds": 8.2,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 137,
+      "line": 315,
+      "operator": "call maxf -> minf",
+      "original": "return maxf(next, 0.0)",
+      "mutant": "return minf(next, 0.0)",
+      "status": "timeout",
+      "seconds": 45.0,
+      "groups": {
+        "res://tests/human": "timeout",
+        "res://tests/agent": "timeout"
+      }
+    },
+    {
+      "id": 138,
+      "line": 315,
+      "operator": "number 0.0 -> 0.1",
+      "original": "return maxf(next, 0.0)",
+      "mutant": "return maxf(next, 0.1)",
+      "status": "survived",
+      "seconds": 7.6,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 139,
+      "line": 320,
+      "operator": "assign += -> -=",
+      "original": "_satietyDecaySeconds += seconds",
+      "mutant": "_satietyDecaySeconds -= seconds",
+      "status": "killed",
+      "seconds": 8.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 140,
+      "line": 320,
+      "operator": "delete statement",
+      "original": "_satietyDecaySeconds += seconds",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 8.6,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 141,
+      "line": 321,
+      "operator": "cmp <= -> <",
+      "original": "if satiety <= MIN_SATIETY:",
+      "mutant": "if satiety < MIN_SATIETY:",
+      "status": "killed",
+      "seconds": 6.8,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 142,
+      "line": 322,
+      "operator": "assign += -> -=",
+      "original": "_starvationSeconds += seconds",
+      "mutant": "_starvationSeconds -= seconds",
+      "status": "killed",
+      "seconds": 7.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 143,
+      "line": 322,
+      "operator": "delete statement",
+      "original": "_starvationSeconds += seconds",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 7.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 144,
+      "line": 324,
+      "operator": "number 0.0 -> 0.1",
+      "original": "_starvationSeconds = 0.0",
+      "mutant": "_starvationSeconds = 0.1",
+      "status": "survived",
+      "seconds": 9.8,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 145,
+      "line": 324,
+      "operator": "delete statement",
+      "original": "_starvationSeconds = 0.0",
+      "mutant": "pass",
+      "status": "survived",
+      "seconds": 6.5,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 146,
+      "line": 326,
+      "operator": "assign += -> -=",
+      "original": "_workSeconds += seconds",
+      "mutant": "_workSeconds -= seconds",
+      "status": "killed",
+      "seconds": 8.4,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 147,
+      "line": 326,
+      "operator": "delete statement",
+      "original": "_workSeconds += seconds",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 7.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 148,
+      "line": 328,
+      "operator": "assign += -> -=",
+      "original": "_restStressSeconds += seconds",
+      "mutant": "_restStressSeconds -= seconds",
+      "status": "killed",
+      "seconds": 7.9,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 149,
+      "line": 328,
+      "operator": "delete statement",
+      "original": "_restStressSeconds += seconds",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 6.6,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 150,
+      "line": 330,
+      "operator": "assign += -> -=",
+      "original": "_restHpSeconds += seconds",
+      "mutant": "_restHpSeconds -= seconds",
+      "status": "killed",
+      "seconds": 7.6,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 151,
+      "line": 330,
+      "operator": "delete statement",
+      "original": "_restHpSeconds += seconds",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 8.0,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 152,
+      "line": 332,
+      "operator": "assign += -> -=",
+      "original": "_crisisTickSeconds += seconds",
+      "mutant": "_crisisTickSeconds -= seconds",
+      "status": "killed",
+      "seconds": 7.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 153,
+      "line": 332,
+      "operator": "delete statement",
+      "original": "_crisisTickSeconds += seconds",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 6.6,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 154,
+      "line": 333,
+      "operator": "assign -= -> +=",
+      "original": "_crisisRemainingSeconds -= seconds",
+      "mutant": "_crisisRemainingSeconds += seconds",
+      "status": "killed",
+      "seconds": 7.3,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 155,
+      "line": 333,
+      "operator": "delete statement",
+      "original": "_crisisRemainingSeconds -= seconds",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 8.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 156,
+      "line": 340,
+      "operator": "bool and -> or",
+      "original": "if _crisisActive() and _isDue(_crisisTickSeconds, CRISIS_TICK_INTERVAL_SECONDS):",
+      "mutant": "if _crisisActive() or _isDue(_crisisTickSeconds, CRISIS_TICK_INTERVAL_SECONDS):",
+      "status": "killed",
+      "seconds": 7.0,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 157,
+      "line": 341,
+      "operator": "delete statement",
+      "original": "_crisisTickSeconds = _consume(_crisisTickSeconds, CRISIS_TICK_INTERVAL_SECONDS)",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 7.5,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 158,
+      "line": 342,
+      "operator": "arith * -> /",
+      "original": "hp -= CRISIS_HP_DAMAGE_PER_LEVEL * currentCrisisImpact",
+      "mutant": "hp -= CRISIS_HP_DAMAGE_PER_LEVEL / currentCrisisImpact",
+      "status": "killed",
+      "seconds": 7.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 159,
+      "line": 342,
+      "operator": "assign -= -> +=",
+      "original": "hp -= CRISIS_HP_DAMAGE_PER_LEVEL * currentCrisisImpact",
+      "mutant": "hp += CRISIS_HP_DAMAGE_PER_LEVEL * currentCrisisImpact",
+      "status": "killed",
+      "seconds": 8.0,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 160,
+      "line": 342,
+      "operator": "delete statement",
+      "original": "hp -= CRISIS_HP_DAMAGE_PER_LEVEL * currentCrisisImpact",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 7.0,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 161,
+      "line": 345,
+      "operator": "arith * -> /",
+      "original": "stress += CRISIS_STRESS_PER_LEVEL * currentCrisisImpact",
+      "mutant": "stress += CRISIS_STRESS_PER_LEVEL / currentCrisisImpact",
+      "status": "killed",
+      "seconds": 6.6,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 162,
+      "line": 345,
+      "operator": "assign += -> -=",
+      "original": "stress += CRISIS_STRESS_PER_LEVEL * currentCrisisImpact",
+      "mutant": "stress -= CRISIS_STRESS_PER_LEVEL * currentCrisisImpact",
+      "status": "killed",
+      "seconds": 7.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 163,
+      "line": 345,
+      "operator": "delete statement",
+      "original": "stress += CRISIS_STRESS_PER_LEVEL * currentCrisisImpact",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 7.6,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 164,
+      "line": 346,
+      "operator": "cmp <= -> <",
+      "original": "if _crisisActive() and _crisisRemainingSeconds <= _TIME_EPSILON:",
+      "mutant": "if _crisisActive() and _crisisRemainingSeconds < _TIME_EPSILON:",
+      "status": "survived",
+      "seconds": 6.8,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 165,
+      "line": 346,
+      "operator": "bool and -> or",
+      "original": "if _crisisActive() and _crisisRemainingSeconds <= _TIME_EPSILON:",
+      "mutant": "if _crisisActive() or _crisisRemainingSeconds <= _TIME_EPSILON:",
+      "status": "killed",
+      "seconds": 7.4,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 166,
+      "line": 347,
+      "operator": "delete statement",
+      "original": "endCrisisEffect()",
+      "mutant": "pass",
+      "status": "timeout",
+      "seconds": 45.0,
+      "groups": {
+        "res://tests/human": "timeout",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 167,
+      "line": 349,
+      "operator": "delete statement",
+      "original": "_satietyDecaySeconds = _consume(_satietyDecaySeconds, SATIETY_DECAY_INTERVAL_SECONDS)",
+      "mutant": "pass",
+      "status": "timeout",
+      "seconds": 46.0,
+      "groups": {
+        "res://tests/human": "timeout",
+        "res://tests/agent": "timeout"
+      }
+    },
+    {
+      "id": 168,
+      "line": 350,
+      "operator": "assign -= -> +=",
+      "original": "satiety -= SATIETY_DECAY_AMOUNT",
+      "mutant": "satiety += SATIETY_DECAY_AMOUNT",
+      "status": "killed",
+      "seconds": 7.7,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 169,
+      "line": 350,
+      "operator": "delete statement",
+      "original": "satiety -= SATIETY_DECAY_AMOUNT",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 6.6,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 170,
+      "line": 352,
+      "operator": "delete statement",
+      "original": "_starvationSeconds = _consume(_starvationSeconds, STARVATION_INTERVAL_SECONDS)",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 7.2,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 171,
+      "line": 353,
+      "operator": "assign -= -> +=",
+      "original": "hp -= STARVATION_HP_DAMAGE",
+      "mutant": "hp += STARVATION_HP_DAMAGE",
+      "status": "killed",
+      "seconds": 10.0,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 172,
+      "line": 353,
+      "operator": "delete statement",
+      "original": "hp -= STARVATION_HP_DAMAGE",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 7.1,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 173,
+      "line": 357,
+      "operator": "delete statement",
+      "original": "_workSeconds = _consume(_workSeconds, WORK_STRESS_INTERVAL_SECONDS)",
+      "mutant": "pass",
+      "status": "timeout",
+      "seconds": 45.0,
+      "groups": {
+        "res://tests/human": "timeout",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 174,
+      "line": 358,
+      "operator": "assign += -> -=",
+      "original": "stress += WORK_STRESS_AMOUNT",
+      "mutant": "stress -= WORK_STRESS_AMOUNT",
+      "status": "killed",
+      "seconds": 7.0,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 175,
+      "line": 358,
+      "operator": "delete statement",
+      "original": "stress += WORK_STRESS_AMOUNT",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 8.1,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 176,
+      "line": 360,
+      "operator": "delete statement",
+      "original": "_restStressSeconds = _consume(_restStressSeconds, REST_STRESS_INTERVAL_SECONDS)",
+      "mutant": "pass",
+      "status": "timeout",
+      "seconds": 45.0,
+      "groups": {
+        "res://tests/human": "timeout",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 177,
+      "line": 361,
+      "operator": "assign -= -> +=",
+      "original": "stress -= REST_STRESS_RELIEF",
+      "mutant": "stress += REST_STRESS_RELIEF",
+      "status": "killed",
+      "seconds": 6.8,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 178,
+      "line": 361,
+      "operator": "delete statement",
+      "original": "stress -= REST_STRESS_RELIEF",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 7.5,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "killed"
+      }
+    },
+    {
+      "id": 179,
+      "line": 363,
+      "operator": "delete statement",
+      "original": "_restHpSeconds = _consume(_restHpSeconds, REST_HP_INTERVAL_SECONDS)",
+      "mutant": "pass",
+      "status": "timeout",
+      "seconds": 46.0,
+      "groups": {
+        "res://tests/human": "timeout",
+        "res://tests/agent": "timeout"
+      }
+    },
+    {
+      "id": 180,
+      "line": 364,
+      "operator": "assign += -> -=",
+      "original": "hp += REST_HP_RECOVERY",
+      "mutant": "hp -= REST_HP_RECOVERY",
+      "status": "killed",
+      "seconds": 6.6,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 181,
+      "line": 364,
+      "operator": "delete statement",
+      "original": "hp += REST_HP_RECOVERY",
+      "mutant": "pass",
+      "status": "killed",
+      "seconds": 6.8,
+      "groups": {
+        "res://tests/human": "killed",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 182,
+      "line": 368,
+      "operator": "cmp >= -> >",
+      "original": "return accumulated >= interval - _TIME_EPSILON",
+      "mutant": "return accumulated > interval - _TIME_EPSILON",
+      "status": "survived",
+      "seconds": 7.1,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 183,
+      "line": 368,
+      "operator": "arith - -> +",
+      "original": "return accumulated >= interval - _TIME_EPSILON",
+      "mutant": "return accumulated >= interval + _TIME_EPSILON",
+      "status": "timeout",
+      "seconds": 46.0,
+      "groups": {
+        "res://tests/human": "timeout",
+        "res://tests/agent": "timeout"
+      }
+    },
+    {
+      "id": 184,
+      "line": 373,
+      "operator": "arith - -> +",
+      "original": "return maxf(0.0, accumulated - interval)",
+      "mutant": "return maxf(0.0, accumulated + interval)",
+      "status": "timeout",
+      "seconds": 45.0,
+      "groups": {
+        "res://tests/human": "timeout",
+        "res://tests/agent": "timeout"
+      }
+    },
+    {
+      "id": 185,
+      "line": 373,
+      "operator": "call maxf -> minf",
+      "original": "return maxf(0.0, accumulated - interval)",
+      "mutant": "return minf(0.0, accumulated - interval)",
+      "status": "survived",
+      "seconds": 7.1,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    },
+    {
+      "id": 186,
+      "line": 373,
+      "operator": "number 0.0 -> 0.1",
+      "original": "return maxf(0.0, accumulated - interval)",
+      "mutant": "return maxf(0.1, accumulated - interval)",
+      "status": "survived",
+      "seconds": 6.6,
+      "groups": {
+        "res://tests/human": "survived",
+        "res://tests/agent": "survived"
+      }
+    }
+  ]
+}
