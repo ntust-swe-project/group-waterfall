@@ -5,7 +5,7 @@
 - 分支：feat/main-loop（PR B6，接在 B5b 與施家瑋 PR #34 的 TC-IF-02 測試之上）
 - 測試：session 1（agent 起草，兩輪審查後追加）
 - 實作：session 2（全新 session，兩輪）
-- PR：待開啟
+- PR：#36
 
 ## 範圍
 
