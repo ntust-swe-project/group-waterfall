@@ -105,3 +105,156 @@ func test_if03_build_reserves_cost() -> void:
 	assert_object(site).is_not_null()
 	assert_int(station.getSupply()["reserved"]).is_equal(before + 4)
 	assert_int(station.getSupply()["total"]).is_equal(10)
+
+
+# FR-STN-23：同一座設施連續受損兩次 → 只有 1 項未完成的 REPAIR
+# 分派器收到 repair_needed 就建立：直接 QUEUED（沒有指令延遲）、優先度 3。
+func test_repair_task_not_duplicated() -> void:
+	var station := _station_with_three_facilities(_colonist("A"))
+	var dispatcher := TaskDispatcher.new(station, [_colonist("B")])
+	var auto := station.getFacilityAt(AUTO_POS)
+
+	station.damageFacilities({auto: 10})
+	station.damageFacilities({auto: 10})
+	assert_int(auto.damage).is_equal(20)
+
+	var unfinished := dispatcher.getTasks().filter(
+		func(t: Task) -> bool:
+			return (t.kind == TaskKind.REPAIR
+					and t.status not in [TaskStatus.COMPLETED, TaskStatus.CANCELED]))
+	assert_int(unfinished.size()).is_equal(1)
+	if unfinished.size() == 1:
+		assert_str(unfinished[0].targetId).is_equal(_target(AUTO_POS))
+		assert_int(unfinished[0].status).is_equal(TaskStatus.QUEUED)
+		assert_int(unfinished[0].priority).is_equal(3)
+
+
+# IF-03、FR-STN-05：沒有指定殖民者的 OPERATE，目標是沒人操作的人工農田
+# → 交給閒置的殖民者，並記錄他是農田的 operator
+func test_operate_records_operator() -> void:
+	var station := Station.new(10)
+	var farm := station.placeBuilt(
+		FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM), FARM_POS) as ManualFacility
+	var idle := _colonist("B")
+	var dispatcher := TaskDispatcher.new(station, [idle])
+	assert_bool(farm.isAssignable()).is_true()
+
+	var task := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target(FARM_POS))
+	assert_object(task).is_not_null()
+	if task == null:
+		return
+	dispatcher.tick(dispatcher.instructionDelaySeconds)
+	dispatcher.dispatch()
+
+	assert_int(task.status).is_equal(TaskStatus.RUNNING)
+	assert_str(task.assignedColonistId).is_equal("B")
+	assert_object(idle.currentTask).is_same(task)
+	assert_object(farm.operator).is_same(idle)
+
+
+# FR-STN-16、FR-STN-23：基本工作量 10 秒，效率 1.0 → 9.9 秒未完成，10 秒完成；
+# 完成後損壞歸零，不消耗物資
+func test_repair_completes() -> void:
+	var station := _station_with_three_facilities(_colonist("A"))
+	var worker := _colonist("B")
+	var dispatcher := TaskDispatcher.new(station, [worker])
+	var auto := station.getFacilityAt(AUTO_POS)
+	var supplyBefore: int = station.getSupply()["total"]
+	assert_float(worker.calculateEfficiency(TaskKind.REPAIR)).is_equal_approx(1.0, 0.0001)
+
+	station.damageFacilities({auto: 10})
+	dispatcher.dispatch()
+	var repair := worker.currentTask
+	assert_object(repair).is_not_null()
+	if repair == null:
+		return
+	assert_int(repair.kind).is_equal(TaskKind.REPAIR)
+	assert_int(repair.status).is_equal(TaskStatus.RUNNING)
+
+	dispatcher.tick(9.9)
+	assert_int(repair.status).is_equal(TaskStatus.RUNNING)
+	assert_float(repair.progress).is_equal_approx(0.99, 0.0001)
+	assert_int(auto.damage).is_equal(10)
+
+	dispatcher.tick(0.1)
+	assert_int(repair.status).is_equal(TaskStatus.COMPLETED)
+	assert_int(auto.damage).is_equal(0)
+	assert_int(station.getSupply()["total"]).is_equal(supplyBefore)
+
+
+# FR-STN-02、FR-STN-22：建造工地的 BUILD 工作做完 → 設施開始運作，預留的物資扣除
+func test_build_completes() -> void:
+	var station := Station.new(10)
+	var builder := _colonist("B")
+	var dispatcher := TaskDispatcher.new(station, [builder])
+	var site := station.requestBuild(FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM), FARM_POS)
+	assert_object(site).is_not_null()
+	var build := dispatcher.submitPlayerTask(TaskKind.BUILD, _target(FARM_POS))
+	assert_object(build).is_not_null()
+	if site == null or build == null:
+		return
+	dispatcher.tick(dispatcher.instructionDelaySeconds)
+	dispatcher.dispatch()
+	assert_int(build.status).is_equal(TaskStatus.RUNNING)
+
+	dispatcher.tick(9.9)
+	assert_int(build.status).is_equal(TaskStatus.RUNNING)
+	assert_bool(site.isOperating()).is_false()
+
+	dispatcher.tick(0.1)
+	assert_int(build.status).is_equal(TaskStatus.COMPLETED)
+	assert_bool(site.isOperating()).is_true()
+	assert_int(station.getSupply()["total"]).is_equal(6)
+	assert_int(station.getSupply()["reserved"]).is_equal(0)
+
+
+# FR-STN-05、FR-CTL-13：甲操作農田時被自己的休息中斷，操作者仍是甲；
+# 乙閒置且效率較高也不能接手；甲休息完成後工作回到甲，不是 WAITING。
+# 工作沒有指定殖民者，所以不是靠玩家指定（FR-CTL-10）才回到甲。
+func test_interrupted_operate_returns_to_operator() -> void:
+	var station := Station.new(10)
+	var farm := station.placeBuilt(
+		FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM), FARM_POS) as ManualFacility
+	var first := _colonist("A")
+	var second := _colonist("B")
+	second.productionSkill = 2
+	var dispatcher := TaskDispatcher.new(station, [first, second])
+
+	# 乙先忙別的事，所以農田交給甲
+	var errand := Task.new(TaskKind.BUILD)
+	errand.status = TaskStatus.RUNNING
+	second.startTask(errand)
+	var operate := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target(FARM_POS))
+	assert_object(operate).is_not_null()
+	if operate == null:
+		return
+	dispatcher.tick(dispatcher.instructionDelaySeconds)
+	dispatcher.dispatch()
+	assert_object(first.currentTask).is_same(operate)
+	assert_object(farm.operator).is_same(first)
+
+	# 甲去休息，乙變成閒置
+	errand.complete()
+	first.stress = 38
+	dispatcher.checkSelfCare("A")
+	dispatcher.dispatch()
+	var rest := first.currentTask
+	assert_object(rest).is_not_null()
+	if rest == null:
+		return
+	assert_int(rest.kind).is_equal(TaskKind.REST)
+	assert_object(second.currentTask).is_not_same(operate)
+	assert_object(farm.operator).is_same(first)
+
+	# 壓力降到 20，休息完成（FR-COL-25）
+	first.stress = 20
+	assert_int(rest.status).is_equal(TaskStatus.COMPLETED)
+	assert_float(second.calculateEfficiency(TaskKind.OPERATE)).is_greater(
+		first.calculateEfficiency(TaskKind.OPERATE))
+	dispatcher.dispatch()
+
+	assert_int(operate.status).is_equal(TaskStatus.RUNNING)
+	assert_str(operate.assignedColonistId).is_equal("A")
+	assert_object(first.currentTask).is_same(operate)
+	assert_object(second.currentTask).is_not_same(operate)
+	assert_object(farm.operator).is_same(first)
