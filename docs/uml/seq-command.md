@@ -19,23 +19,20 @@ sequenceDiagram
     participant Colonist as Colonist
     participant EatTask as Task (EAT)
 
-    Note over UI,Station: v1.2 實作：UI 尚未實作；建造預留由 Station.requestBuild() 完成，再以 submitPlayerTask(BUILD, "x,y") 建立工作。圖中由 Dispatcher 代為查詢與預留的步驟保留為設計
-    Player->>UI: 選擇有效建造目標與工作優先度（預設 3）
-    UI->>Dispatcher: 請求建立建造指令
-    Dispatcher->>Station: 查詢目標有效性與可用物資 A（IF-03）
-    Station-->>Dispatcher: 回傳目標及庫存資訊
-    alt 目標無效或可用物資少於成本
-        Dispatcher-->>UI: 拒絕建立指令及原因
-        UI-->>Player: 無法提交建造指令
-    else 目標有效且可用物資足夠
-        Dispatcher->>Station: 預留建造成本（IF-03）
-        alt 預留失敗（例如並行消耗使物資不足）
-            Station-->>Dispatcher: 預留失敗
-            Dispatcher-->>UI: 建造指令未成立
-        else 預留成功
-            Station-->>Dispatcher: F 不變，R 增加建造成本
+    Player->>UI: 選擇建造位置與工作優先度（預設 3）
+    UI->>Station: requestBuild(spec, position)，檢查位置並預留建造成本
+    alt 位置已被占用或可用物資不足
+        Station-->>UI: 回傳 null，沒有預留
+        UI-->>Player: 建造按鈕停用，無法下令
+    else 預留成功
+        Station-->>UI: 回傳未完成的設施，F 不變，R 增加建造成本
+        UI->>Dispatcher: submitPlayerTask(BUILD, "x,y", priority, colonistId)
+        alt 指令被拒絕（例如指定的殖民者已死亡）
+            Dispatcher-->>UI: 回傳 null
+            UI->>Station: cancelBuild()，釋放預留並移除設施
+        else 指令成立
             Dispatcher->>BuildTask: 建立任務，狀態為 PENDING_DELAY
-            Dispatcher-->>UI: 建造指令已建立，等待生效
+            Dispatcher-->>UI: 回傳 Task，等待生效
             par 指令延遲 1 秒（非阻塞）
                 Note over Dispatcher: 以真實秒數計時，未到期不分派這筆新指令
                 Dispatcher->>Dispatcher: tick() 累計滿 1 秒（v1.2：同一幀由 GameSession.step() 接著呼叫 dispatch()）
@@ -121,8 +118,8 @@ sequenceDiagram
 
 以下僅說明**設計階段的互動安排和繪圖取捨**；工作優先度、數值門檻、資源消耗、休息與危機等需求仍以 SRS v1.0 為準，不在此新增玩法。
 
-1. **介面方向依 SRS §4.2 修正。** 玩家透過 `UI` 提交建立建造工作的請求，`TaskDispatcher` 再透過 `IF-03` 向 `Station` 取得目標、設施與物資資訊。先前版本將 `UI → Station` 的查詢誤標為 `IF-03`，這次已修正；太空站提供給 UI 的受損設施清單使用 `IF-05`。`UI` 只是循序圖中的介面參與者，不是新增的遊戲核心類別。
-2. **建造預留與指令延遲分開處理。** 透過 `Station` 再次嘗試不可重複占用的物資預留，以處理驗證與真正建立指令之間的庫存變化；預留成功後才建立 `Task (BUILD)`，並在 1 秒真實時間過後生效。延遲與殖民者移動都不阻塞 UI。`PENDING_DELAY`、`QUEUED` 等仍是 `Task` 的內部狀態，沒有新增玩家操作（`FR-STN-03`、`FR-STN-22`、`FR-CTL-04`、`FR-CTL-14`）。
+1. **介面方向依 SRS §4.2 修正。** 玩家在 `UI` 選擇建造位置；`UI` 先呼叫 `Station.requestBuild()` 檢查位置並預留建造成本，成功後才呼叫 `TaskDispatcher.submitPlayerTask()` 建立工作。`TaskDispatcher` 不會自己呼叫 `requestBuild()`（v1.2 依實作修正；先前版本由 `TaskDispatcher` 透過 `IF-03` 代為查詢與預留）。太空站提供給 UI 的受損設施清單使用 `IF-05`。`UI` 只是循序圖中的介面參與者，不是遊戲核心類別。
+2. **建造預留與指令延遲分開處理。** `Station.requestBuild()` 在位置已被占用、沒有目標或可用物資不足時回傳 null，不會預留；預留成功後 `UI` 才呼叫 `submitPlayerTask()` 建立 `Task (BUILD)`，並在 1 秒真實時間過後生效。若工作被拒絕（例如指定的殖民者已死亡），`UI` 呼叫 `cancelBuild()` 釋放預留並移除設施。延遲與殖民者移動都不阻塞 UI。`PENDING_DELAY`、`QUEUED` 等仍是 `Task` 的內部狀態，沒有新增玩家操作（`FR-STN-03`、`FR-STN-22`、`FR-CTL-04`、`FR-CTL-14`）。
 3. **只有任務完成才可結算建造成本。** 原圖的「進食完成後有條件恢復建造」分支，可能接著無條件回報建造完成。這次改成由 `BuildTask` **真正達成 100% 進度**的分支，才通知 `Station` 扣除建造預留並使設施開始運作；若任務仍暫停、等待或未完成，必須保留原進度與預留。玩家取消未完工建造時，需依 `FR-STN-22` 釋放預留且不扣除總量；這個取消流程不在本張主要成功情境中展開。
 4. **`TaskDispatcher` 統一判斷工作是否可執行。** 分派時取得 `IF-01` 的殖民者狀態與 `IF-03` 的太空站資訊。不能執行的一般工作標記 `WAITING` 並顯示原因，不阻塞其他工作。特殊自我照顧任務高於任何一般工作；一般工作依 1～5 級優先度排序，同級按建立順序，且同級一般工作不得主動互搶（`FR-CTL-02～03`、`FR-CTL-05～06`、`FR-CTL-11～12`）。
 5. **特殊進食屬於同一個 `Task` 類別。** `Task (BUILD)` 和 `Task (EAT)` 只是兩個不同實例。飽食度≤8 時，先確認可用物資，再確保沒有重複有效進食任務；開始前必須成功預留 1 單位，才可以中斷一般工作，並保存 `progress`。預留失敗的未開始進食任務必須取消且不可列為等待；已經開始、持有合法預留的進食任務不得僅因可用量歸零而取消。進食滿 8 秒才同時扣除總量與預留，並增加最多 12 點飽食度（上限 30）。進食完成後須**重新分派**，不是無條件恢復舊工作（`FR-COL-10`、`FR-COL-13～14`、`FR-COL-26～27`、`FR-CTL-07`、`FR-CTL-13`）。
@@ -131,7 +128,7 @@ sequenceDiagram
 
 ## 期末實作同步（uml-v1.2，2026-12-23）
 
-1. **UI 尚未實作**：建造的預留由 `Station.requestBuild()` 完成，再以 `submitPlayerTask(BUILD, "x,y")` 建立工作；圖中由 `TaskDispatcher` 代為查詢與預留的步驟保留為設計。
+1. **UI 由 PR [#40](https://github.com/ntust-swe-project/group-waterfall/pull/40) 實作（`src/ui/command_panel.gd`）**：先呼叫 `Station.requestBuild()` 預留，再以 `submitPlayerTask(BUILD, "x,y", priority, colonistId)` 建立工作；工作被拒絕時，UI 呼叫 `cancelBuild()` 取消預留。
 2. **計時由 `TaskDispatcher.tick()` 負責**：指令延遲 1 秒、進食 8 秒、建造與維修進度都在 `tick()` 中推進，不是由殖民者回報完成。`tick()` 不自動分派，由 `GameSession.step()` 在同一幀接著呼叫 `dispatch()`（`FR-CTL-04` 的「立即重新檢查」）。
 3. **尚未實作移動**：分派後直接 `start()`，狀態 RUNNING，不經 MOVING。
 4. **選人**：可執行的一般工作交給效率最高的閒置者，同分取 `colonists` 中較前面的人。

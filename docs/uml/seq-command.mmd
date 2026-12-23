@@ -9,23 +9,20 @@ sequenceDiagram
     participant Colonist as Colonist
     participant EatTask as Task (EAT)
 
-    Note over UI,Station: v1.2 實作：UI 尚未實作；建造預留由 Station.requestBuild() 完成，再以 submitPlayerTask(BUILD, "x,y") 建立工作。圖中由 Dispatcher 代為查詢與預留的步驟保留為設計
-    Player->>UI: 選擇有效建造目標與工作優先度（預設 3）
-    UI->>Dispatcher: 請求建立建造指令
-    Dispatcher->>Station: 查詢目標有效性與可用物資 A（IF-03）
-    Station-->>Dispatcher: 回傳目標及庫存資訊
-    alt 目標無效或可用物資少於成本
-        Dispatcher-->>UI: 拒絕建立指令及原因
-        UI-->>Player: 無法提交建造指令
-    else 目標有效且可用物資足夠
-        Dispatcher->>Station: 預留建造成本（IF-03）
-        alt 預留失敗（例如並行消耗使物資不足）
-            Station-->>Dispatcher: 預留失敗
-            Dispatcher-->>UI: 建造指令未成立
-        else 預留成功
-            Station-->>Dispatcher: F 不變，R 增加建造成本
+    Player->>UI: 選擇建造位置與工作優先度（預設 3）
+    UI->>Station: requestBuild(spec, position)，檢查位置並預留建造成本
+    alt 位置已被占用或可用物資不足
+        Station-->>UI: 回傳 null，沒有預留
+        UI-->>Player: 建造按鈕停用，無法下令
+    else 預留成功
+        Station-->>UI: 回傳未完成的設施，F 不變，R 增加建造成本
+        UI->>Dispatcher: submitPlayerTask(BUILD, "x,y", priority, colonistId)
+        alt 指令被拒絕（例如指定的殖民者已死亡）
+            Dispatcher-->>UI: 回傳 null
+            UI->>Station: cancelBuild()，釋放預留並移除設施
+        else 指令成立
             Dispatcher->>BuildTask: 建立任務，狀態為 PENDING_DELAY
-            Dispatcher-->>UI: 建造指令已建立，等待生效
+            Dispatcher-->>UI: 回傳 Task，等待生效
             par 指令延遲 1 秒（非阻塞）
                 Note over Dispatcher: 以真實秒數計時，未到期不分派這筆新指令
                 Dispatcher->>Dispatcher: tick() 累計滿 1 秒（v1.2：同一幀由 GameSession.step() 接著呼叫 dispatch()）
