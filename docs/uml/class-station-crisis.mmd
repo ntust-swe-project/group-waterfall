@@ -8,11 +8,15 @@ classDiagram
         -GameState state
         -FailReason failReason
         -float commDownSeconds
+        -Settlement settlement
+        +startNewGame(seed, config)
+        +setColonists(list)
         +tick(delta)
-        +checkFailure()
+        +checkFailure() bool
         +endGame(state, reason)
-        +startNewGame()
+        +aliveCount() int
     }
+    class GameSession
     class GameState {
         <<enumeration>>
         PLAYING
@@ -32,7 +36,20 @@ classDiagram
         -int autoCount
         -float integrity
         -int aliveColonists
+        +fromGame(clock)$ Settlement
         +computeScore() int
+    }
+    class GameConfig {
+        -float dayLengthSeconds
+        -int lastDay
+        -int startSupply
+        -int paybackDays
+        -float integrityLossPerDamage
+        -float maxDropPerEvent
+        -float minCoefficient
+        -float maxCoefficient
+        +fromFile(path)$ GameConfig
+        +fromDict(values)$ GameConfig
     }
 
     class Station {
@@ -40,21 +57,25 @@ classDiagram
         +computeIntegrity() float
         +getDamagedFacilities() List~Facility~
         +isCommDown() bool
+        +canBuild(spec) bool
         +requestBuild(spec, position) Facility
         +completeBuild(facility)
         +cancelBuild(facility)
+        +placeBuilt(spec, position) Facility
+        +getFacilityAt(position) Facility
         +completeRepair(facility)
-        +assignOperator(facility, colonist)
+        +assignOperator(facility, colonist) bool
         +releaseOperator(facility)
         +reserveSupply(amount) SupplyReservation
         +releaseSupply(reservation) bool
         +consumeSupply(reservation) bool
-        +getSupply()
+        +getSupply() Dictionary
+        +collectProduction() int
         +getAutoCount() int
         +getBuiltFacilities() List~Facility~
         +getOperatingFacilities() List~Facility~
         +getCommFacilities() List~Facility~
-        +damageFacilities(damages)
+        +damageFacilities(damages) int
         +onFacilityDamaged(facility)
         +dailyDecay()
         +signal repair_needed(facility)
@@ -63,6 +84,7 @@ classDiagram
         -int total
         -int reserved
         +available() int
+        +add(amount)
         +reserve(amount) SupplyReservation
         +release(reservation) bool
         +consume(reservation) bool
@@ -77,6 +99,11 @@ classDiagram
         -FacilityCategory category
         -int buildCost
         -int outputPerDay
+    }
+    class FacilityCatalog {
+        <<static>>
+        +all(config)$ List~FacilitySpec~
+        +get_spec(name, config)$ FacilitySpec
     }
     class FacilityCategory {
         <<enumeration>>
@@ -93,27 +120,52 @@ classDiagram
         +takeDamage(amount)
         +repair()
         +neighbors() List~Facility~
+        +produce() int
     }
     class ManualFacility {
         -Colonist operator
         +isAssignable() bool
         +produce() int
     }
-    class AutoFacility {
+    class AutoFacility
+    class FunctionFacility {
         +produce() int
     }
-    class FunctionFacility
 
     class CrisisManager {
         -int seed
         -float coefficient
+        -float intensity
+        -Wave currentWave
+        -List~Wave~ history
+        -Callable stopCheck
         +baseIntensity(day) float
         +onNewDay(day)
         +tick(secondsInDay)
         +onDayEnd(day)
         +scheduleWave(day) Wave
+        +pickCrisis() Crisis
+        +allCrisisTypes()$ List~Crisis~
+        +currentMetrics() DevelopmentMetrics
         +evaluateDevelopment(metrics)
         +writeDebugLog(day)
+    }
+    class CrisisRandom {
+        -RandomNumberGenerator rng
+        +nextFloat() float
+        +nextIndex(size) int
+    }
+    class CrisisContext {
+        -RandomNumberGenerator rng
+        -List targets
+        -List~Colonist~ colonists
+        -Station station
+    }
+    class CrisisCategory {
+        <<enumeration>>
+        EXTERNAL
+        INTERNAL
+        HUMAN
     }
     class DevelopmentMetrics {
         -int supply
@@ -124,31 +176,52 @@ classDiagram
     class Wave {
         -int day
         -float triggerSecond
-        +trigger()
+        -bool triggered
+        -int appliedCount
+        +trigger(ctx, shouldStop) int
     }
     class Crisis {
         <<abstract>>
         -int severity
-        +apply()
+        -CrisisCategory category
+        +apply(ctx) bool
+        +pickFrom(candidates, rng)$ Variant
     }
-    class MeteorStrike
-    class CommInterference
-    class EquipmentFailure
+    class MeteorStrike {
+        -Facility target
+    }
+    class CommInterference {
+        -Facility target
+    }
+    class EquipmentFailure {
+        -Facility target
+    }
     class ColonistDeterioration {
         -int level
         -float durationSeconds
+        -Colonist target
     }
 
     class Colonist
+    class ColonistRoster {
+        <<static>>
+        +alive(colonists)$ List~Colonist~
+        +aliveCount(colonists)$ int
+    }
     class TaskDispatcher
     class Task
 
+    GameSession --> GameClock : 開局時建立並 startNewGame()；每次 step() 呼叫 tick()
+    GameSession --> TaskDispatcher
     GameClock --> GameState
     GameClock --> FailReason
     GameClock ..> Settlement : 遊戲結束時建立
-    GameClock --> Station : 換日時 dailyDecay()；讀取完整度、通訊中斷（IF-08）
-    GameClock --> CrisisManager : onNewDay()、tick()、onDayEnd()
-    GameClock ..> Colonist : 讀取存活人數（IF-08）
+    GameClock --> Station : 開局時建立；換日時 collectProduction()、dailyDecay()；讀取完整度、通訊中斷（IF-08）
+    GameClock --> CrisisManager : 開局時建立；onNewDay()、tick()、onDayEnd()、writeDebugLog()
+    GameClock ..> ColonistRoster : 讀取存活人數（IF-08）
+    GameClock ..> FacilityCatalog : 取得開局設施的規格
+    GameClock --> GameConfig : 開局時讀取，交給 Station、CrisisManager、FacilityCatalog、Settlement
+    ColonistRoster ..> Colonist : isAlive
 
     Station "1" *-- "1" SupplyStock
     SupplyStock ..> SupplyReservation : 建立、每筆只結算一次
@@ -156,6 +229,7 @@ classDiagram
     Station "1" *-- "*" Facility
     Facility --> FacilitySpec
     FacilitySpec --> FacilityCategory
+    FacilityCatalog ..> FacilitySpec : 建立
     Facility <|-- ManualFacility
     Facility <|-- AutoFacility
     Facility <|-- FunctionFacility
@@ -166,8 +240,12 @@ classDiagram
     CrisisManager "1" *-- "*" Wave
     CrisisManager ..> DevelopmentMetrics : 每天結束時評估（IF-08）
     CrisisManager ..> Station : 讀取物資、完整度、自動化設施數（IF-08）
-    CrisisManager ..> Colonist : 讀取存活人數（IF-08）
+    CrisisManager ..> ColonistRoster : 讀取存活人數（IF-08）
+    CrisisManager "1" *-- "1" CrisisRandom : 以 seed 建立
+    CrisisManager ..> CrisisContext : 觸發波次時建立
     Wave "1" *-- "1..*" Crisis
+    Crisis ..> CrisisContext : apply(ctx)
+    Crisis --> CrisisCategory
     Crisis <|-- MeteorStrike
     Crisis <|-- CommInterference
     Crisis <|-- EquipmentFailure
@@ -175,4 +253,5 @@ classDiagram
     MeteorStrike ..> Station : 1 個已建成設施和相鄰設施受損
     CommInterference ..> Station : 1 座通訊設施受損
     EquipmentFailure ..> Station : 1 個運作中的設施受損
+    ColonistDeterioration ..> ColonistRoster : 取得存活的殖民者
     ColonistDeterioration ..> Colonist : 等級 L、30 秒（IF-07）
