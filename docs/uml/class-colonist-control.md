@@ -23,6 +23,7 @@ classDiagram
         +bool isAlive
         +bool isCollapsed
         +int currentCrisisImpact
+        +Task currentTask
         +updateVitals(elapsedSeconds) void
         +receiveCrisis(level, durationSeconds) void
         +endCrisisEffect() void
@@ -30,19 +31,43 @@ classDiagram
         +canAcceptNormalWork() bool
         +startTask(task) void
         +pauseCurrentTask() void
-        +resumeTask(task) void
+    }
+
+    class ColonistFactory {
+        <<static>>
+        +createStartingColonists()$ List~Colonist~
+    }
+
+    class GameSession {
+        +GameClock clock
+        +List~Colonist~ colonists
+        +TaskDispatcher dispatcher
+        +startNewGame(seed, config) void
+        +step(delta) void
     }
 
     class TaskDispatcher {
         +float instructionDelaySeconds
+        +Station station
+        +List~Colonist~ colonists
+        +new(station, colonists)
+        +getTasks() List~Task~
+        +tick(delta) void
         +submitPlayerTask(kind, targetId, priority, colonistId) Task
         +activateAfterDelay(taskId) void
         +checkSelfCare(colonistId) void
         +dispatch() void
+        +requestRepair(facility) void
         +interruptAndSaveProgress(taskId) void
         +resumeTask(taskId) void
         +cancelTask(taskId) void
-        +settleReservation(taskId, outcome) void
+        +settleReservation(taskId, outcome) bool
+    }
+
+    class ReservationOutcome {
+        <<enumeration>>
+        CONSUME
+        RELEASE
     }
 
     class Task {
@@ -50,16 +75,21 @@ classDiagram
         +TaskKind kind
         +TaskStatus status
         +int priority
-        +isSelfCare() bool
         +string targetId
         +string assignedColonistId
         +int creationOrder
         +float progress
         +string waitingReason
         +int reservedSupply
+        +new(kind, status)
+        +isSelfCare() bool
+        +activate() void
+        +start() void
         +pause() void
         +resume() void
+        +requeue() void
         +markWaiting(reason) void
+        +stopWaiting() void
         +complete() void
         +cancel() void
     }
@@ -89,17 +119,25 @@ classDiagram
     class Facility
     class CrisisManager
     class GameClock
+    class ColonistRoster
 
+    GameSession --> GameClock : startNewGame()、step() 先 tick()
+    GameSession --> TaskDispatcher : step() 依序 tick()、checkSelfCare()、dispatch()
+    GameSession --> Colonist : step() 呼叫 updateVitals()
+    ColonistFactory ..> Colonist : 開局建立 A、B、C
     TaskDispatcher "1" o-- "0..*" Task : manages
     TaskDispatcher "1" --> "0..*" Colonist : assigns IF-01 IF-02
+    TaskDispatcher ..> ReservationOutcome
     Colonist "0..1" --> "0..1" Task : current task
-    Task "0..*" --> "0..1" Facility : target facility
+    Task "0..*" --> "0..1" Facility : target facility（targetId 為位置 "x,y"）
     Task --> TaskKind : kind
     Task --> TaskStatus : status
 
-    TaskDispatcher ..> Station : IF-03 facility and supply
+    TaskDispatcher ..> Station : IF-03 設施、物資預留、建造與維修完成、操作者
+    Station ..> TaskDispatcher : repair_needed（signal）→ requestRepair()
     CrisisManager ..> Colonist : IF-07 crisis effect
-    GameClock ..> Colonist : reads survival status IF-08
+    GameClock ..> ColonistRoster : IF-08 存活人數
+    ColonistRoster ..> Colonist : isAlive
 ```
 
 ## 設計說明
@@ -116,3 +154,15 @@ classDiagram
 8. **跨組類別只保留關聯。** `Facility` 是 `Task` 的可選設施目標（進食、休息任務可沒有設施目標）；`Station` 經 `IF-03` 提供設施可用性與資源結果；`CrisisManager` 經 `IF-07` 向 `Colonist` 傳遞危機等級與持續時間；`GameClock` 經 `IF-08` 取得殖民者存活狀態以判斷全員死亡。這些類別的內部屬性與方法交由施家瑋負責的類別圖定義。
 
 **跨組設計對齊（PR #7，張晏碩已於 PR #7 approve 確認）**：SRS v1.0 未規定同一殖民者連續遭遇「殖民者狀態惡化」事件的重疊處理。依施家瑋在 `class-station-crisis.md` 提出的設計決定：**不疊加效果**；前一次 30 秒危機尚未結束又收到新事件時，採兩次事件中較高的等級 `L=max(舊等級, 新等級)`，並從新事件開始重新計時 30 秒。`Colonist.receiveCrisis(level, durationSeconds)` 依此更新單一有效危機，`currentCrisisImpact` 記錄依目前等級與耐受性計算的 `D=max(0,L−tolerance)`；不重複套用已被取代的危機效果。這是設計階段對齊方案，不是新增 SRS 需求；由張晏碩在 Gate 2 親自確認。
+
+## 期末實作同步（uml-v1.2，2026-12-23）
+
+以下依 B1～B6 與重構 PR（#18、#23、#24、#27、#28、#30、#31、#35、#36 與 Task 狀態轉換重構）的實作更新本圖；新增的是實作時決定的介面，不是新需求。
+
+1. **新增類別**：`ColonistFactory.createStartingColonists()` 回傳開局的 A、B、C（`FR-COL-17`）；`GameSession` 是主迴圈，`startNewGame()` 建立 `GameClock`、殖民者與分派器並接好，`step(delta)` 依序呼叫 `clock.tick()` → 每名殖民者 `updateVitals()` → `dispatcher.tick()` → 每名殖民者 `checkSelfCare()` → `dispatch()`；`clock.tick()` 途中遊戲結束就不再推進。`ColonistRoster`（施家瑋，PR #29）統一計算存活人數。
+2. **`TaskDispatcher` 新增**：建構時傳入 `station` 與 `colonists`；`getTasks()`；`tick(delta)` 推進指令延遲、進食 8 秒與建造／維修進度（基本工作量 10 秒，每秒增加效率 ÷ 10），但不自動分派；`requestRepair(facility)` 接 `Station.repair_needed`，同一設施只有 1 項未結束的 REPAIR，優先度固定 4（高於玩家工作預設 3，避免通訊設施壞了被預設工作擋住）；`settleReservation()` 改回傳 `bool`，結果用 `ReservationOutcome`。`activateAfterDelay()`、`resumeTask()` 保留但未使用（延遲與恢復都在 `tick()`／`dispatch()` 中處理）。
+3. **`Task` 的狀態只由自己的方法轉換**：`activate()`（PENDING_DELAY → QUEUED）、`start()`（QUEUED／WAITING → RUNNING）、`pause()`、`resume()`、`requeue()`（PAUSED → QUEUED）、`markWaiting()`、`stopWaiting()`（WAITING → QUEUED）、`complete()`、`cancel()`；`Task.new(kind, status)`。`status` 仍是公開欄位（測試會直接設定），只靠慣例遵守。
+4. **`Colonist`**：新增 `currentTask`；`pauseCurrentTask()` 暫停並清除目前任務；設計時的 `resumeTask(task)` 未實作，改由分派器重新 `startTask()`。崩潰、解除、死亡都在 `stress`、`hp` 的 setter 判定，直接賦值也會觸發。
+5. **分派規則（SDS 4.1.2 對應）**：自我照顧任務（忙碌與閒置的擁有者一起）依建立先後處理，EAT 先預留，失敗即取消；一般工作依優先度、建立先後，交給效率最高的閒置者，同分取 `colonists` 中較前面的人；一般工作只中斷嚴格較低優先度的工作，先給閒置的人；被中斷為 PAUSED 並保留進度；自我照顧彼此不中斷，崩潰也不中斷進食。
+6. **目標與操作者**：`targetId` 是設施位置字串 `"x,y"`（`Facility` 沒有 id）。OPERATE 只交給可指派的人工設施（沒人操作，或操作者就是自己）；目標停止運作或不能指派時標記 WAITING 並寫原因。指定殖民者時只有 OPERATE 在建立工作當下記錄操作者；操作者被取消、死亡或改做其他一般工作時解除，被休息或進食中斷時保留。指定的殖民者死亡時，工作變 WAITING（「指定的殖民者已死亡」）。
+7. **已知限制**：休息或進食中被指定第二座農田時，兩座會同時產出到他吃完或休息完；同一工地可以下兩項 BUILD；取消 REPAIR 後，損壞 100% 的設施不會再自動建立維修；尚未實作移動（`MOVING` 不使用）與 UI；規則常數尚未搬進 `GameConfig`（`NFR-07`）。

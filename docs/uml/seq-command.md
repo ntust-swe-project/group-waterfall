@@ -19,6 +19,7 @@ sequenceDiagram
     participant Colonist as Colonist
     participant EatTask as Task (EAT)
 
+    Note over UI,Station: v1.2 實作：UI 尚未實作；建造預留由 Station.requestBuild() 完成，再以 submitPlayerTask(BUILD, "x,y") 建立工作。圖中由 Dispatcher 代為查詢與預留的步驟保留為設計
     Player->>UI: 選擇有效建造目標與工作優先度（預設 3）
     UI->>Dispatcher: 請求建立建造指令
     Dispatcher->>Station: 查詢目標有效性與可用物資 A（IF-03）
@@ -37,14 +38,14 @@ sequenceDiagram
             Dispatcher-->>UI: 建造指令已建立，等待生效
             par 指令延遲 1 秒（非阻塞）
                 Note over Dispatcher: 以真實秒數計時，未到期不分派這筆新指令
-                Dispatcher->>Dispatcher: 1 秒到期，立即重新檢查分派
+                Dispatcher->>Dispatcher: tick() 累計滿 1 秒（v1.2：同一幀由 GameSession.step() 接著呼叫 dispatch()）
             and 玩家持續操作 UI
                 Player->>UI: 可提交另一指令或查看受損設施
                 Station-->>UI: 提供受損清單與損壞程度（IF-05）
                 UI-->>Player: 持續提供操作與資訊查看
             end
 
-            Dispatcher->>BuildTask: 狀態設為 QUEUED
+            Dispatcher->>BuildTask: activate()，狀態設為 QUEUED
             Dispatcher->>Colonist: 取得存活、崩潰、專長及可工作狀態（IF-01）
             Colonist-->>Dispatcher: 回報最新狀態與工作效率
             Dispatcher->>Station: 取得建造工作與設施資訊（IF-03）
@@ -56,7 +57,8 @@ sequenceDiagram
                 Dispatcher-->>UI: 提供等待原因（UI-10）
                 Note over Dispatcher: 不阻塞其他可執行任務，暫不扣除建造預留
             else 有可工作的殖民者且建造任務可執行
-                Dispatcher->>Colonist: 指派 BuildTask（IF-02）
+                Dispatcher->>Colonist: 指派 BuildTask（IF-02），效率最高的閒置者優先
+                Note over Colonist,BuildTask: v1.2 尚未實作移動：分派後直接 start()，狀態 RUNNING
                 par 殖民者自行前往工作目標
                     Colonist->>BuildTask: 狀態設為 MOVING
                     Note over Colonist: 移動時間另計，抵達後開始執行
@@ -81,9 +83,9 @@ sequenceDiagram
                             Station-->>Dispatcher: F 不變，R 增 1，A 減 1
                             Dispatcher->>BuildTask: 暫停並保存目前 progress
                             Dispatcher->>Colonist: 中斷 BuildTask 並開始 EatTask（IF-02）
-                            Colonist->>EatTask: 狀態設為 RUNNING
+                            Dispatcher->>EatTask: start()，狀態設為 RUNNING
                             Note over Colonist: 進食持續 8 秒，完成前不增加飽食度
-                            Colonist-->>Dispatcher: 回報進食完成（IF-02）
+                            Dispatcher->>Dispatcher: tick() 累計進食滿 8 秒（v1.2 由分派器計時）
                             Dispatcher->>Station: 將進食預留轉為實際消耗（IF-03）
                             Station-->>Dispatcher: F 減 1，R 減 1
                             Dispatcher->>Colonist: 飽食度增加 12（上限 30）
@@ -103,8 +105,8 @@ sequenceDiagram
                 end
 
                 alt BuildTask 持續執行或恢復後，進度達 100%
-                    Colonist-->>Dispatcher: 回報建造已完成及最終進度（IF-02）
-                    Dispatcher->>Station: 回報完成並結算原建造預留（IF-03）
+                    Dispatcher->>Dispatcher: tick() 依效率累積 progress（基本工作量 10 秒）達 100%
+                    Dispatcher->>Station: completeBuild()，結算原建造預留（IF-03）
                     Station-->>Dispatcher: F 與 R 同步扣除建造成本，設施開始運作
                     Dispatcher->>BuildTask: 標記 COMPLETED
                 else BuildTask 仍暫停、等待或尚未完成
@@ -126,3 +128,10 @@ sequenceDiagram
 5. **特殊進食屬於同一個 `Task` 類別。** `Task (BUILD)` 和 `Task (EAT)` 只是兩個不同實例。飽食度≤8 時，先確認可用物資，再確保沒有重複有效進食任務；開始前必須成功預留 1 單位，才可以中斷一般工作，並保存 `progress`。預留失敗的未開始進食任務必須取消且不可列為等待；已經開始、持有合法預留的進食任務不得僅因可用量歸零而取消。進食滿 8 秒才同時扣除總量與預留，並增加最多 12 點飽食度（上限 30）。進食完成後須**重新分派**，不是無條件恢復舊工作（`FR-COL-10`、`FR-COL-13～14`、`FR-COL-26～27`、`FR-CTL-07`、`FR-CTL-13`）。
 6. **物資只有一份。** 本圖由 `Station` 代表物資管理邊界，資料最終由太空站子系統的 `SupplyStock` 管理；圖上不重複畫它的內部邏輯。建造與進食都遵守 `F`＝總量、`R`＝預留量、`A=F−R`、`0≤R≤F`。取消進食或殖民者死亡導致未完成時，須釋放該任務預留，且不得增加飽食度；預留不可重複結算。此處僅展開進食**正常完成**的路徑，取消與死亡由 `state-colonist.md` 及 SRS 驗收案例 `AC-B-04`、`AC-B-09` 補充（`FR-COL-27`、`FR-STN-24`）。
 7. **本圖是代表性情境，而非所有驗收案例的完整測試軌跡。** 例如兩人同時爭用最後一份食物、庫存補充後重新評估，以及工作取消與死亡的全部分支，須在後續測試以 `AC-B-01～10` 驗證。圖上的互動標籤用來表達協作責任，並非已決定的 Godot node、signal 或具體函式簽名；若施家瑋的 `Station`／`SupplyStock` 設計採不同傳遞方式，須在 PR #7 共同確認一致。
+
+## 期末實作同步（uml-v1.2，2026-12-23）
+
+1. **UI 尚未實作**：建造的預留由 `Station.requestBuild()` 完成，再以 `submitPlayerTask(BUILD, "x,y")` 建立工作；圖中由 `TaskDispatcher` 代為查詢與預留的步驟保留為設計。
+2. **計時由 `TaskDispatcher.tick()` 負責**：指令延遲 1 秒、進食 8 秒、建造與維修進度都在 `tick()` 中推進，不是由殖民者回報完成。`tick()` 不自動分派，由 `GameSession.step()` 在同一幀接著呼叫 `dispatch()`（`FR-CTL-04` 的「立即重新檢查」）。
+3. **尚未實作移動**：分派後直接 `start()`，狀態 RUNNING，不經 MOVING。
+4. **選人**：可執行的一般工作交給效率最高的閒置者，同分取 `colonists` 中較前面的人。

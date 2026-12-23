@@ -14,6 +14,7 @@ classDiagram
         +bool isAlive
         +bool isCollapsed
         +int currentCrisisImpact
+        +Task currentTask
         +updateVitals(elapsedSeconds) void
         +receiveCrisis(level, durationSeconds) void
         +endCrisisEffect() void
@@ -21,19 +22,43 @@ classDiagram
         +canAcceptNormalWork() bool
         +startTask(task) void
         +pauseCurrentTask() void
-        +resumeTask(task) void
+    }
+
+    class ColonistFactory {
+        <<static>>
+        +createStartingColonists()$ List~Colonist~
+    }
+
+    class GameSession {
+        +GameClock clock
+        +List~Colonist~ colonists
+        +TaskDispatcher dispatcher
+        +startNewGame(seed, config) void
+        +step(delta) void
     }
 
     class TaskDispatcher {
         +float instructionDelaySeconds
+        +Station station
+        +List~Colonist~ colonists
+        +new(station, colonists)
+        +getTasks() List~Task~
+        +tick(delta) void
         +submitPlayerTask(kind, targetId, priority, colonistId) Task
         +activateAfterDelay(taskId) void
         +checkSelfCare(colonistId) void
         +dispatch() void
+        +requestRepair(facility) void
         +interruptAndSaveProgress(taskId) void
         +resumeTask(taskId) void
         +cancelTask(taskId) void
-        +settleReservation(taskId, outcome) void
+        +settleReservation(taskId, outcome) bool
+    }
+
+    class ReservationOutcome {
+        <<enumeration>>
+        CONSUME
+        RELEASE
     }
 
     class Task {
@@ -41,16 +66,21 @@ classDiagram
         +TaskKind kind
         +TaskStatus status
         +int priority
-        +isSelfCare() bool
         +string targetId
         +string assignedColonistId
         +int creationOrder
         +float progress
         +string waitingReason
         +int reservedSupply
+        +new(kind, status)
+        +isSelfCare() bool
+        +activate() void
+        +start() void
         +pause() void
         +resume() void
+        +requeue() void
         +markWaiting(reason) void
+        +stopWaiting() void
         +complete() void
         +cancel() void
     }
@@ -80,14 +110,22 @@ classDiagram
     class Facility
     class CrisisManager
     class GameClock
+    class ColonistRoster
 
+    GameSession --> GameClock : startNewGame()、step() 先 tick()
+    GameSession --> TaskDispatcher : step() 依序 tick()、checkSelfCare()、dispatch()
+    GameSession --> Colonist : step() 呼叫 updateVitals()
+    ColonistFactory ..> Colonist : 開局建立 A、B、C
     TaskDispatcher "1" o-- "0..*" Task : manages
     TaskDispatcher "1" --> "0..*" Colonist : assigns IF-01 IF-02
+    TaskDispatcher ..> ReservationOutcome
     Colonist "0..1" --> "0..1" Task : current task
-    Task "0..*" --> "0..1" Facility : target facility
+    Task "0..*" --> "0..1" Facility : target facility（targetId 為位置 "x,y"）
     Task --> TaskKind : kind
     Task --> TaskStatus : status
 
-    TaskDispatcher ..> Station : IF-03 facility and supply
+    TaskDispatcher ..> Station : IF-03 設施、物資預留、建造與維修完成、操作者
+    Station ..> TaskDispatcher : repair_needed（signal）→ requestRepair()
     CrisisManager ..> Colonist : IF-07 crisis effect
-    GameClock ..> Colonist : reads survival status IF-08
+    GameClock ..> ColonistRoster : IF-08 存活人數
+    ColonistRoster ..> Colonist : isAlive

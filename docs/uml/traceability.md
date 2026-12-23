@@ -77,14 +77,14 @@
 
 | 需求 | 對應的 UML 元素 | 圖 |
 | --- | --- | --- |
-| `FR-COL-01`～`03`、`FR-COL-15`～`17` | Colonist 的屬性（hp、satiety、stress、三項專長、tolerance、isAlive） | [`class-colonist-control`](class-colonist-control.md) |
-| `FR-COL-04`～`09`、`FR-COL-11`～`12`、`FR-COL-21` | Colonist.updateVitals()、calculateEfficiency() | [`class-colonist-control`](class-colonist-control.md)、[`state-colonist`](state-colonist.md) |
-| `FR-COL-10`、`FR-COL-13`～`14`、`FR-COL-26`～`28` | TaskDispatcher.checkSelfCare()、settleReservation()；Task（EAT、REST）、Task.reservedSupply；Eating、Resting 狀態 | [`class-colonist-control`](class-colonist-control.md)、[`seq-command`](seq-command.md)、[`state-colonist`](state-colonist.md) |
+| `FR-COL-01`～`03`、`FR-COL-15`～`17` | Colonist 的屬性（hp、satiety、stress、三項專長、tolerance、isAlive；setter 限制範圍）；ColonistFactory.createStartingColonists()（FR-COL-17） | [`class-colonist-control`](class-colonist-control.md) |
+| `FR-COL-04`～`09`、`FR-COL-11`～`12`、`FR-COL-21` | Colonist.updateVitals()（由 GameSession.step() 每幀呼叫）、calculateEfficiency() | [`class-colonist-control`](class-colonist-control.md)、[`state-colonist`](state-colonist.md) |
+| `FR-COL-10`、`FR-COL-13`～`14`、`FR-COL-26`～`28` | TaskDispatcher.checkSelfCare()、settleReservation() → bool（ReservationOutcome）、tick()（進食 8 秒）；Task（EAT、REST）、Task.reservedSupply；Eating、Resting 狀態 | [`class-colonist-control`](class-colonist-control.md)、[`seq-command`](seq-command.md)、[`state-colonist`](state-colonist.md) |
 | `FR-COL-18`～`20` | Colonist.receiveCrisis()、currentCrisisImpact、endCrisisEffect() | [`class-colonist-control`](class-colonist-control.md)、[`state-colonist`](state-colonist.md) |
-| `FR-COL-22`～`25` | Colonist.isCollapsed、isAlive；CollapsedResting、RecoveryResting、Dead 狀態 | [`class-colonist-control`](class-colonist-control.md)、[`state-colonist`](state-colonist.md) |
-| `FR-CTL-01`～`04`、`FR-CTL-14` | TaskDispatcher.submitPlayerTask()、instructionDelaySeconds；TaskStatus.PENDING_DELAY；循序圖的 par 區塊（延遲與移動期間仍可操作） | [`class-colonist-control`](class-colonist-control.md)、[`seq-command`](seq-command.md) |
-| `FR-CTL-05`～`07`、`FR-CTL-13` | TaskDispatcher.interruptAndSaveProgress()、resumeTask()；Task.progress、creationOrder | [`class-colonist-control`](class-colonist-control.md)、[`seq-command`](seq-command.md)、[`state-colonist`](state-colonist.md) |
-| `FR-CTL-08`～`12` | TaskDispatcher.dispatch()、cancelTask()；TaskKind；Task → Facility；Task.markWaiting() | [`class-colonist-control`](class-colonist-control.md)、[`seq-command`](seq-command.md)、[`usecase`](usecase.md) |
+| `FR-COL-22`～`25` | Colonist.isCollapsed、isAlive（stress、hp setter 判定）、canAcceptNormalWork()；Task.complete()（休息完成）；CollapsedResting、RecoveryResting、Dead 狀態 | [`class-colonist-control`](class-colonist-control.md)、[`state-colonist`](state-colonist.md) |
+| `FR-CTL-01`～`04`、`FR-CTL-14` | TaskDispatcher.submitPlayerTask()、instructionDelaySeconds、tick()；Task.activate()；TaskStatus.PENDING_DELAY；循序圖的 par 區塊（延遲與移動期間仍可操作） | [`class-colonist-control`](class-colonist-control.md)、[`seq-command`](seq-command.md) |
+| `FR-CTL-05`～`07`、`FR-CTL-13` | TaskDispatcher.interruptAndSaveProgress()、dispatch()；Task.pause()、resume()、requeue()；Colonist.pauseCurrentTask()；Task.progress、creationOrder | [`class-colonist-control`](class-colonist-control.md)、[`seq-command`](seq-command.md)、[`state-colonist`](state-colonist.md) |
+| `FR-CTL-08`～`12` | TaskDispatcher.dispatch()（效率最高的閒置者）、cancelTask()、getTasks()；TaskKind；Task → Facility；Task.markWaiting()、stopWaiting() | [`class-colonist-control`](class-colonist-control.md)、[`seq-command`](seq-command.md)、[`usecase`](usecase.md) |
 | `UI-01`、`UI-03` | use case「查看天數及太空站完整度」（主畫面常駐顯示） | [`usecase`](usecase.md) |
 | `UI-02`、`UI-04` | use case「查看殖民者個體資訊」 | [`usecase`](usecase.md) |
 | `UI-05` | use case 設計說明第 5 點：個體面板不顯示目前工作與工作優先度，優先度在工作指派介面設定 | [`usecase`](usecase.md) |
