@@ -383,3 +383,86 @@ func test_no_second_repair_on_same_facility() -> void:
 
 	assert_object(second).is_null()
 	assert_int(dispatcher.getTasks().filter(isUnfinishedRepair).size()).is_equal(1)
+
+
+# 審查人施家瑋提供（PR #36，AI 起草、施家瑋確認）
+# FR-STN-06：一人被指定兩座農田時，只有他正在操作的那一座產出
+func test_one_colonist_operates_one_farm() -> void:
+	var station := Station.new(10)
+	var spec := FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM)
+	station.placeBuilt(spec, FARM_POS)
+	station.placeBuilt(spec, AUTO_POS)
+	var dispatcher := TaskDispatcher.new(station, [_colonist("A")])
+	dispatcher.submitPlayerTask(TaskKind.OPERATE, _target(FARM_POS), 3, "A")
+	dispatcher.submitPlayerTask(TaskKind.OPERATE, _target(AUTO_POS), 3, "A")
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	assert_int(station.collectProduction()).is_equal(1)
+
+
+# 審查人施家瑋提供（PR #36，AI 起草、施家瑋確認）
+# FR-STN-06：指定的人還在做同優先度的建造 → 農田先不產出，建造完成後才開始
+func test_requested_operator_still_building_produces_nothing() -> void:
+	var station := Station.new(10)
+	var farm := station.placeBuilt(
+		FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM), FARM_POS) as ManualFacility
+	station.requestBuild(FacilityCatalog.get_spec(FacilityCatalog.AUTO_FARM), AUTO_POS)
+	var a := _colonist("A")
+	var dispatcher := TaskDispatcher.new(station, [a])
+	var build := dispatcher.submitPlayerTask(TaskKind.BUILD, _target(AUTO_POS), 3)
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	var operate := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target(FARM_POS), 3, "A")
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	assert_object(a.currentTask).is_same(build)
+	assert_int(farm.produce()).is_equal(0)
+
+	dispatcher.tick(9.0)
+	dispatcher.dispatch()
+	assert_object(a.currentTask).is_same(operate)
+	assert_int(farm.produce()).is_equal(1)
+
+
+# 審查人施家瑋提供（PR #36，AI 起草、施家瑋確認）
+# FR-CTL-12、FR-STN-15、16：操作中的農田壞到 100% → 操作變 WAITING，甲改去維修，修好後回來操作
+func test_operator_repairs_broken_farm() -> void:
+	var station := Station.new(10)
+	var farm := station.placeBuilt(
+		FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM), FARM_POS) as ManualFacility
+	var a := _colonist("A")
+	var dispatcher := TaskDispatcher.new(station, [a])
+	var operate := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target(FARM_POS))
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+
+	station.damageFacilities({farm: 100})
+	dispatcher.dispatch()
+	assert_int(operate.status).is_equal(TaskStatus.WAITING)
+	assert_int(a.currentTask.kind).is_equal(TaskKind.REPAIR)
+
+	dispatcher.tick(10.0)
+	dispatcher.dispatch()
+	assert_int(farm.damage).is_equal(0)
+	assert_object(a.currentTask).is_same(operate)
+	assert_object(farm.operator).is_same(a)
+
+
+# 審查人施家瑋提供（PR #36，AI 起草、施家瑋確認）
+# FR-COL-16、FR-COL-22：維修專長 2（效率 1.2）→ 約 8.33 秒完成；崩潰期間進度不增加
+func test_repair_uses_efficiency_and_stops_on_collapse() -> void:
+	var station := Station.new(10)
+	var auto := station.placeBuilt(FacilityCatalog.get_spec(FacilityCatalog.AUTO_FARM), AUTO_POS)
+	var worker := _colonist("A")
+	worker.repairSkill = 2
+	var dispatcher := TaskDispatcher.new(station, [worker])
+	station.damageFacilities({auto: 10})
+	dispatcher.dispatch()
+	var repair := worker.currentTask
+	dispatcher.tick(5.0)
+	assert_float(repair.progress).is_equal_approx(0.6, 0.0001)
+
+	worker.stress = 50
+	dispatcher.tick(5.0)
+	assert_float(repair.progress).is_equal_approx(0.6, 0.0001)
+	assert_int(auto.damage).is_equal(10)
