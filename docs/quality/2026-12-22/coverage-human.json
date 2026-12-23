@@ -1,0 +1,72 @@
+{
+  "tests": "res://tests/human",
+  "total": {
+    "lines": 133,
+    "hit": 123,
+    "coverage": 92.5
+  },
+  "files": [
+    {
+      "file": "src/colonist/colonist.gd",
+      "lines": 122,
+      "hit": 112,
+      "coverage": 91.8,
+      "missed": [
+        {
+          "line": 180,
+          "code": "return"
+        },
+        {
+          "line": 199,
+          "code": "_crisisLevel = maxi(_crisisLevel, level)"
+        },
+        {
+          "line": 206,
+          "code": "endCrisisEffect()"
+        },
+        {
+          "line": 227,
+          "code": "return false"
+        },
+        {
+          "line": 242,
+          "code": "if currentTask != null:"
+        },
+        {
+          "line": 243,
+          "code": "currentTask.pause()"
+        },
+        {
+          "line": 244,
+          "code": "currentTask = null"
+        },
+        {
+          "line": 267,
+          "code": "return currentTask.status not in [TaskStatus.COMPLETED, TaskStatus.CANCELED]"
+        },
+        {
+          "line": 344,
+          "code": "return"
+        },
+        {
+          "line": 355,
+          "code": "return"
+        }
+      ]
+    },
+    {
+      "file": "src/colonist/colonist_factory.gd",
+      "lines": 9,
+      "hit": 9,
+      "coverage": 100.0,
+      "missed": []
+    },
+    {
+      "file": "src/colonist/colonist_roster.gd",
+      "lines": 2,
+      "hit": 2,
+      "coverage": 100.0,
+      "missed": []
+    }
+  ]
+}
