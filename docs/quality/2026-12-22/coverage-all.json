@@ -1,0 +1,40 @@
+{
+  "tests": "res://tests",
+  "total": {
+    "lines": 133,
+    "hit": 131,
+    "coverage": 98.5
+  },
+  "files": [
+    {
+      "file": "src/colonist/colonist.gd",
+      "lines": 122,
+      "hit": 120,
+      "coverage": 98.4,
+      "missed": [
+        {
+          "line": 206,
+          "code": "endCrisisEffect()"
+        },
+        {
+          "line": 344,
+          "code": "return"
+        }
+      ]
+    },
+    {
+      "file": "src/colonist/colonist_factory.gd",
+      "lines": 9,
+      "hit": 9,
+      "coverage": 100.0,
+      "missed": []
+    },
+    {
+      "file": "src/colonist/colonist_roster.gd",
+      "lines": 2,
+      "hit": 2,
+      "coverage": 100.0,
+      "missed": []
+    }
+  ]
+}
