@@ -16,6 +16,7 @@ commit 時用 scope `ai-log`。
 | 2026-11-09 | Claude Code 2.1.319（桌面版，Windows）— 施家瑋使用 | Claude Opus 5.5（`claude-opus-5-5`），effort `high` | 無 | ChatGPT Windows 應用程式 26.1103.4239.0 — 張晏碩使用，模型 GPT-6，自動化無 |
 | 2026-12-13 | Claude for Windows 19.9903.1.0（Code 分頁；版本號為 2026-12-16 查到的）— 施家瑋使用 | Claude Opus 5.5（`claude-opus-5-5`） | 有：agent 自行讀檔、執行指令、開 PR；用子代理讀網頁；另開平行的 Claude session 專門審查 STS（見 #63）；AI 操作 app 內建的瀏覽器，以施家瑋的 Google 帳號直接編輯線上 STS（見 #64） | 無 |
 | 2026-12-13 | Claude 應用程式（版本：19.9903.1.0）；Claude Code（版本：19.9903.1.0，Windows）— 張晏碩使用 | Claude（模型：opus 5.5） | 無（未設定 hooks、自訂 agent 或 slash command） | 無 |
+| 2026-12-23 | Claude for Windows 19.56994.1.0（Code 分頁；版本號為 2026-12-23 查到的）— 施家瑋使用 | Claude Opus 5.6（`claude-opus-5-6`） | 同 2026-12-13 施家瑋的設定；瀏覽器編輯的範圍加上線上 SDS（見 `AI_LOG_A #77`、`#79`、`#86`） | 無 |
 
 - **更正（2026-11-12）**：施家瑋從 11/09 起一直使用 Claude 桌面應用程式，版本 5.1231.2；上表的 2.1.319 是 Claude Code 終端機版本的版本號。工具與模型沒有變動。
 
