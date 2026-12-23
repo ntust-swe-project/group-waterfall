@@ -1,16 +1,10 @@
 # Agent-written integration test (Claude Code) for TC-IF-02 (IF-03): the data
 # exchanged between the station and the task dispatcher.
 #
-# Written before the wiring exists, so steps 2 and 3 fail on main
-# (2026-12-22). What is missing is on the TaskDispatcher side (B6):
-# - step 2: OPERATE tasks are only checked for "facility exists and is
-#   operating", not for "the facility can take an operator" (IF-03: only a
-#   manual production facility has an assignable state, and only while
-#   nobody operates it);
-# - step 3: nothing listens to Station.repair_needed (SDS 附錄 A 第 2 條:
-#   the station emits it instead of depending on TaskDispatcher), so a
-#   damaged facility never gets a REPAIR task.
-# Step 1 (station data) and step 4 (build reservation) pass already.
+# Written before the wiring existed (2026-12-22, PR #34): steps 2 and 3
+# failed until B6 (PR #36) made the TaskDispatcher check that an OPERATE
+# target can take an operator (IF-03) and listen to Station.repair_needed
+# (SDS 附錄 A 第 2 條). All steps pass since PR #36.
 extends GdUnitTestSuite
 
 const FARM_POS := Vector2i(2, 3)
@@ -60,7 +54,7 @@ func test_if03_station_data() -> void:
 
 # TC-IF-02 / IF-03 步驟 2：dispatch() OPERATE 工作
 # 不派到已有人的人工農田，也不派到自動化或功能設施（它們沒有可指派狀態）。
-# 目前 main 會失敗：分派器只檢查設施存在且運作中。
+# PR #34 時失敗（分派器只檢查設施存在且運作中），PR #36 起通過。
 func test_if03_operate_only_assignable() -> void:
 	var operator := _colonist("A")
 	var idle := _colonist("B")
@@ -80,7 +74,7 @@ func test_if03_operate_only_assignable() -> void:
 
 
 # TC-IF-02 / IF-03 步驟 3：設施受損 → 出現 1 項 REPAIR
-# 目前 main 會失敗：沒有人接 Station.repair_needed。
+# PR #34 時失敗（沒有人接 Station.repair_needed），PR #36 起通過。
 func test_if03_damage_creates_repair() -> void:
 	var station := _station_with_three_facilities(_colonist("A"))
 	var dispatcher := TaskDispatcher.new(station, [_colonist("B")])
