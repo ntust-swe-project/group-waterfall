@@ -1050,3 +1050,51 @@ func _cancel_while_operating_releases_operator() -> void:
 	dispatcher.cancelTask(task.id)
 	assert_int(task.status).is_equal(TaskStatus.CANCELED)
 	assert_object(farm.operator).is_null()
+
+
+# 審查人施家瑋提供（PR #35，AI 起草、施家瑋確認）
+# FR-CTL-06：只有 1 份食物，忙碌的甲先產生 EAT、閒置的乙後產生 → 甲吃，乙的 EAT 取消
+func test_busy_colonist_eats_first_when_its_task_is_earlier() -> void:
+	var a := _make_colonist("A")
+	var b := _make_colonist("B")
+	var dispatcher := TaskDispatcher.new(Station.new(1), [a, b])
+	var work := dispatcher.submitPlayerTask(TaskKind.BUILD, "F1")
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(a, work)
+	a.satiety = 8
+	b.satiety = 8
+	dispatcher.checkSelfCare("A")
+	dispatcher.checkSelfCare("B")
+	var eatA := _find_task(dispatcher, TaskKind.EAT, "A")
+	var eatB := _find_task(dispatcher, TaskKind.EAT, "B")
+
+	dispatcher.dispatch()
+	_assert_running(a, eatA)
+	_assert_running(b, work)
+	assert_int(eatB.status).is_equal(TaskStatus.CANCELED)
+
+
+# 審查人施家瑋提供（PR #35，AI 起草、施家瑋確認）
+# FR-STN-06：甲死後農田改派給乙，甲留下的 WAITING 工作不能在下一次 dispatch() 把乙踢掉
+func test_waiting_task_of_dead_keeps_new_operator() -> void:
+	var station := Station.new(10)
+	var farm := _place_farm(station, Vector2i(0, 0)) as ManualFacility
+	var a := _make_colonist("A")
+	var b := _make_colonist("B")
+	var dispatcher := TaskDispatcher.new(station, [a, b])
+	var old := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target_of(Vector2i(0, 0)), 3, "A")
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	old.progress = 0.4
+	a.hp = 0
+	dispatcher.dispatch()
+	assert_int(old.status).is_equal(TaskStatus.WAITING)
+	assert_float(old.progress).is_equal_approx(0.4, 0.0001)
+
+	var next := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target_of(Vector2i(0, 0)), 3, "B")
+	assert_object(next).is_not_null()
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(b, next)
+	assert_object(farm.operator).is_same(b)
