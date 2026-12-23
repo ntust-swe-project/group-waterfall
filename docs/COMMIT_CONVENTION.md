@@ -58,6 +58,7 @@
 | `station` | 太空站元件（Component 2）：`src/station/`，SDS 4.2 |
 | `colonist` | 殖民者：`src/colonist/` |
 | `control` | 間接控制：`src/control/` |
+| `ui` | 使用者介面：`src/ui/` |
 | `quality` | coverage／mutation 工具（`tools/`）與量測結果（`docs/quality/`） |
 
 ## subject

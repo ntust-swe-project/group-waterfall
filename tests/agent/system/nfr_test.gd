@@ -1,5 +1,5 @@
-# Agent-written tests (Claude Code) for NFR-08 and NFR-09: TC-NFR-02, TC-NFR-04.
-# TC-NFR-01 (NFR-02, load time) needs the main scene and waits for the UI.
+# Agent-written tests (Claude Code) for NFR-02, NFR-08 and NFR-09: TC-NFR-01,
+# TC-NFR-02, TC-NFR-04.
 extends GdUnitTestSuite
 
 
@@ -99,3 +99,17 @@ func test_debug_log() -> void:
 	assert_int(lost.state).is_equal(GameState.LOST)
 	_assert_log("user://test_debug_log_lost.csv", 12)
 	# 步驟 3（畫面上看不到這些數值，同 TC-CRI-14）要等 UI，本 PR 不做。
+
+
+# TC-NFR-01（NFR-02）：從載入主場景、開新局到可以接受操作，3 次都在 10 秒內
+func test_new_game_load_time() -> void:
+	for i in 3:
+		var before := Time.get_ticks_msec()
+		var screen := scene_runner(ScreenProbe.SCENE).scene() as MainScreen
+		screen.startNewGame(i)
+		await await_idle_frame()
+		var seconds := (Time.get_ticks_msec() - before) / 1000.0
+		print("TC-NFR-01 run %d: %.3f s" % [i + 1, seconds])
+		assert_float(seconds).is_less_equal(10.0)
+		var cell := (screen.get_node("%StationMap") as StationMap).cellAt(Vector2i(0, 0))
+		assert_bool(ScreenProbe.press(cell)).is_true()
