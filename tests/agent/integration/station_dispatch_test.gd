@@ -258,3 +258,128 @@ func test_interrupted_operate_returns_to_operator() -> void:
 	assert_object(first.currentTask).is_same(operate)
 	assert_object(second.currentTask).is_not_same(operate)
 	assert_object(farm.operator).is_same(first)
+
+
+# FR-STN-06：甲操作農田（優先度 2）時被優先度 5 的一般工作中斷 → 農田沒有操作者。
+# 對照：甲被自己的休息中斷時，操作者仍是甲（FR-STN-05、FR-CTL-13）。
+func test_operator_released_when_interrupted_by_normal_work() -> void:
+	# 情境一：被一般工作中斷
+	var workStation := Station.new(10)
+	var workFarm := workStation.placeBuilt(
+		FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM), FARM_POS) as ManualFacility
+	var workColonist := _colonist("A")
+	var workDispatcher := TaskDispatcher.new(workStation, [workColonist])
+	var workOperate := workDispatcher.submitPlayerTask(TaskKind.OPERATE, _target(FARM_POS), 2)
+	assert_object(workOperate).is_not_null()
+	if workOperate == null:
+		return
+	workDispatcher.tick(workDispatcher.instructionDelaySeconds)
+	workDispatcher.dispatch()
+	assert_object(workColonist.currentTask).is_same(workOperate)
+	assert_object(workFarm.operator).is_same(workColonist)
+
+	var workSite := workStation.requestBuild(
+		FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM), Vector2i(7, 7))
+	assert_object(workSite).is_not_null()
+	var workUrgent := workDispatcher.submitPlayerTask(TaskKind.BUILD, _target(Vector2i(7, 7)), 5)
+	assert_object(workUrgent).is_not_null()
+	if workUrgent == null:
+		return
+	workDispatcher.tick(workDispatcher.instructionDelaySeconds)
+	workDispatcher.dispatch()
+	assert_object(workColonist.currentTask).is_same(workUrgent)
+	assert_int(workOperate.status).is_equal(TaskStatus.PAUSED)
+	assert_object(workFarm.operator).is_null()
+
+	# 情境二（對照）：被自己的休息中斷
+	var restStation := Station.new(10)
+	var restFarm := restStation.placeBuilt(
+		FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM), FARM_POS) as ManualFacility
+	var restColonist := _colonist("A")
+	var restDispatcher := TaskDispatcher.new(restStation, [restColonist])
+	var restOperate := restDispatcher.submitPlayerTask(TaskKind.OPERATE, _target(FARM_POS), 2)
+	assert_object(restOperate).is_not_null()
+	if restOperate == null:
+		return
+	restDispatcher.tick(restDispatcher.instructionDelaySeconds)
+	restDispatcher.dispatch()
+	assert_object(restFarm.operator).is_same(restColonist)
+
+	restColonist.stress = 38
+	restDispatcher.checkSelfCare("A")
+	restDispatcher.dispatch()
+	assert_object(restColonist.currentTask).is_not_null()
+	if restColonist.currentTask == null:
+		return
+	assert_int(restColonist.currentTask.kind).is_equal(TaskKind.REST)
+	assert_int(restOperate.status).is_equal(TaskStatus.PAUSED)
+	assert_object(restFarm.operator).is_same(restColonist)
+
+
+# FR-STN-05、FR-CTL-10：指定甲維修受損的人工農田 → 甲是去維修，不是操作者；
+# 維修完成後也不是。先取消自動建立的 REPAIR，玩家的指令才不會和它重複（FR-STN-23）。
+func test_requested_repair_does_not_set_operator() -> void:
+	var station := Station.new(10)
+	var farm := station.placeBuilt(
+		FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM), FARM_POS) as ManualFacility
+	var worker := _colonist("A")
+	var dispatcher := TaskDispatcher.new(station, [worker])
+	station.damageFacilities({farm: 10})
+	for task in dispatcher.getTasks():
+		dispatcher.cancelTask(task.id)
+
+	var repair := dispatcher.submitPlayerTask(
+		TaskKind.REPAIR, _target(FARM_POS), Task.DEFAULT_PRIORITY, "A")
+	assert_object(repair).is_not_null()
+	if repair == null:
+		return
+	assert_object(farm.operator).is_not_same(worker)
+
+	dispatcher.tick(dispatcher.instructionDelaySeconds)
+	dispatcher.dispatch()
+	assert_object(worker.currentTask).is_same(repair)
+	assert_int(repair.status).is_equal(TaskStatus.RUNNING)
+	assert_object(farm.operator).is_not_same(worker)
+
+	dispatcher.tick(10.0)
+	assert_int(repair.status).is_equal(TaskStatus.COMPLETED)
+	assert_int(farm.damage).is_equal(0)
+	assert_object(farm.operator).is_not_same(worker)
+
+
+# FR-STN-22：取消未完成的 BUILD → 釋放預留、總量不變、工地移除，同一位置可以再建造
+func test_cancel_build_releases_reservation() -> void:
+	var station := Station.new(10)
+	var dispatcher := TaskDispatcher.new(station, [_colonist("A")])
+	var spec := FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM)
+	assert_object(station.requestBuild(spec, FARM_POS)).is_not_null()
+	assert_int(station.getSupply()["reserved"]).is_equal(4)
+	var build := dispatcher.submitPlayerTask(TaskKind.BUILD, _target(FARM_POS))
+	assert_object(build).is_not_null()
+	if build == null:
+		return
+
+	dispatcher.cancelTask(build.id)
+
+	assert_int(build.status).is_equal(TaskStatus.CANCELED)
+	assert_int(station.getSupply()["reserved"]).is_equal(0)
+	assert_int(station.getSupply()["total"]).is_equal(10)
+	assert_object(station.getFacilityAt(FARM_POS)).is_null()
+	assert_object(station.requestBuild(spec, FARM_POS)).is_not_null()
+
+
+# FR-STN-23：受損設施已有自動建立的 REPAIR，玩家再下 REPAIR → 回傳 null，仍只有 1 項
+func test_no_second_repair_on_same_facility() -> void:
+	var station := Station.new(10)
+	var auto := station.placeBuilt(FacilityCatalog.get_spec(FacilityCatalog.AUTO_FARM), AUTO_POS)
+	var dispatcher := TaskDispatcher.new(station, [_colonist("A")])
+	var isUnfinishedRepair := func(t: Task) -> bool:
+		return (t.kind == TaskKind.REPAIR
+				and t.status not in [TaskStatus.COMPLETED, TaskStatus.CANCELED])
+	station.damageFacilities({auto: 10})
+	assert_int(dispatcher.getTasks().filter(isUnfinishedRepair).size()).is_equal(1)
+
+	var second := dispatcher.submitPlayerTask(TaskKind.REPAIR, _target(AUTO_POS))
+
+	assert_object(second).is_null()
+	assert_int(dispatcher.getTasks().filter(isUnfinishedRepair).size()).is_equal(1)
