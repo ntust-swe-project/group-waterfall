@@ -21,14 +21,33 @@ var waitingReason: String = ""
 var reservedSupply: int = 0
 
 
-func _init(p_kind: int = TaskKind.BUILD) -> void:
+## [param p_status] is the status the task starts its life in: QUEUED, or
+## PENDING_DELAY for player tasks (FR-CTL-04).
+func _init(p_kind: int = TaskKind.BUILD, p_status: int = TaskStatus.QUEUED) -> void:
 	kind = p_kind
+	status = p_status
 
 
 ## True for EAT and REST, worked out from [member kind] so a task can never
 ## be marked as self-care against its kind (SDS 設計說明 1, FR-COL-14).
 func isSelfCare() -> bool:
 	return kind == TaskKind.EAT or kind == TaskKind.REST
+
+
+## Queues a PENDING_DELAY task once its player delay is over (FR-CTL-04).
+## Tasks in any other status are left as they are.
+func activate() -> void:
+	if status == TaskStatus.PENDING_DELAY:
+		status = TaskStatus.QUEUED
+
+
+## Starts a QUEUED or WAITING task and clears [member waitingReason]
+## (FR-CTL-03, FR-CTL-12). A PAUSED task goes on with [method resume]
+## instead. Tasks in any other status are left as they are.
+func start() -> void:
+	if status == TaskStatus.QUEUED or status == TaskStatus.WAITING:
+		status = TaskStatus.RUNNING
+		waitingReason = ""
 
 
 ## Stops a RUNNING or MOVING task so it can be handed out again later
@@ -46,6 +65,14 @@ func resume() -> void:
 		status = TaskStatus.RUNNING
 
 
+## Puts a PAUSED task back in the queue, so that another colonist can take it
+## (FR-COL-24). [member progress] is kept as it is. Tasks in any other status
+## are left as they are.
+func requeue() -> void:
+	if status == TaskStatus.PAUSED:
+		status = TaskStatus.QUEUED
+
+
 ## Marks the task as waiting because it cannot be done now, and keeps
 ## [param reason] for the player (FR-CTL-12, UI-10). Completed or canceled
 ## tasks are left as they are.
@@ -54,6 +81,15 @@ func markWaiting(reason: String) -> void:
 		return
 	status = TaskStatus.WAITING
 	waitingReason = reason
+
+
+## Puts a WAITING task back in the queue because it can be done again, and
+## clears [member waitingReason] (FR-CTL-12). Tasks in any other status are
+## left as they are.
+func stopWaiting() -> void:
+	if status == TaskStatus.WAITING:
+		status = TaskStatus.QUEUED
+		waitingReason = ""
 
 
 ## Marks the task as finished.
