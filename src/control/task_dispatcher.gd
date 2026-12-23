@@ -215,16 +215,17 @@ func checkSelfCare(colonistId: String) -> void:
 ##    them by name becomes WAITING instead (FR-CTL-10, FR-CTL-12). Their EAT and REST
 ##    tasks are canceled and the food an EAT task reserved is released
 ##    (FR-COL-24, FR-COL-27).
-## 2. Idle colonists get work, task by task (SDS 4.1.2): EAT and REST tasks
-##    first, the earlier one first, each to its owner, also when collapsed
-##    (FR-COL-14, FR-COL-22, FR-CTL-06); then normal tasks in dispatch
-##    order, each to the most efficient idle colonist that
-##    canAcceptNormalWork() (FR-CTL-11).
-## 3. Then running normal work is interrupted: by the colonist's own EAT or
-##    REST task (FR-COL-14, FR-CTL-05), or by a normal task of strictly
+## 2. EAT and REST tasks go to their owners, the earlier task first, also
+##    when the owner is collapsed (FR-COL-14, FR-COL-22, FR-CTL-06). An owner
+##    doing normal work is interrupted for it (FR-CTL-05). EAT and REST tasks
+##    never interrupt each other (FR-CTL-06).
+## 3. Idle colonists get normal tasks in dispatch order, each task to the most
+##    efficient idle colonist that canAcceptNormalWork() (SDS 4.1.2,
+##    FR-CTL-11).
+## 4. Then running normal work is interrupted by a normal task of strictly
 ##    higher priority (FR-CTL-05, FR-CTL-06). Idle colonists are served
 ##    first, so nobody is interrupted while an idle colonist could take the
-##    task. EAT and REST tasks never interrupt each other (FR-CTL-06).
+##    task.
 ##
 ## An EAT task starts only after the station reserved EAT_RESERVED_FOOD for
 ## it (FR-COL-10, FR-COL-26). When that fails the EAT task is CANCELED, not
@@ -242,8 +243,8 @@ func checkSelfCare(colonistId: String) -> void:
 func dispatch() -> void:
 	_releaseTasksOfDeadColonists()
 	_assignIdleColonists()
-	# Each interruption either uses up an EAT or REST task or raises the
-	# priority the interrupted colonist works on, so this ends.
+	# Each interruption raises the priority the interrupted colonist works on,
+	# so this ends.
 	while _interruptForBetterWork():
 		_assignIdleColonists()
 
@@ -428,26 +429,31 @@ func _releaseOperatorOf(task: Task) -> void:
 	station.releaseOperator(facility)
 
 
-## Step 2 of dispatch(): goes through the tasks in order and picks an idle
-## colonist for each (SDS 4.1.2, FR-CTL-03, FR-CTL-06, FR-CTL-11,
-## FR-COL-14).
+## Steps 2 and 3 of dispatch(): EAT and REST tasks for their owners, then
+## normal tasks for idle colonists (SDS 4.1.2, FR-CTL-03, FR-CTL-06,
+## FR-CTL-11, FR-COL-14).
 func _assignIdleColonists() -> void:
 	_assignSelfCareToIdleOwners()
 	_assignNormalWorkToIdleColonists()
 
 
-## Gives waiting EAT and REST tasks to their owners that are idle, the
-## earlier task first across all colonists (FR-CTL-06). An EAT task whose
-## food cannot be reserved is CANCELED (FR-COL-14, FR-CTL-12).
+## Gives waiting EAT and REST tasks to their owners, the earlier task first
+## across all colonists, idle or doing normal work (FR-CTL-06). Normal work of
+## the owner is interrupted, also at priority 5, and keeps its progress
+## (FR-COL-14, FR-CTL-05, FR-CTL-07). An owner who is eating or resting
+## finishes that first. An EAT task whose food cannot be reserved is CANCELED
+## and interrupts nothing (FR-COL-14, FR-CTL-12).
 func _assignSelfCareToIdleOwners() -> void:
 	# _tasks is in creation order.
 	for task in _tasks:
 		if not task.isSelfCare() or not (task.status in _SELF_CARE_WAITING_STATUSES):
 			continue
 		var owner := _findColonist(task.assignedColonistId)
-		if not _isIdle(owner):
+		if not _isIdle(owner) and not _isDoingNormalWork(owner):
 			continue
 		if _hasFoodFor(task):
+			if not _isIdle(owner):
+				interruptAndSaveProgress(owner.currentTask.id)
 			_assign(task, owner)
 		else:
 			task.cancel()
@@ -487,26 +493,12 @@ func _mostEfficientIdleColonistFor(task: Task) -> Colonist:
 	return best
 
 
-## Step 3 of dispatch(). Every colonist doing normal work that has its own
-## EAT or REST task ready to start is interrupted for it, also from
-## priority 5 work (FR-COL-14, FR-CTL-05). Otherwise the first normal task
-## in dispatch order that some colonist may take interrupts the colonist
-## doing the lowest priority work below it (FR-CTL-05, FR-CTL-06). A
-## colonist who is eating or resting is never interrupted (FR-CTL-06).
+## Step 4 of dispatch(). The first normal task in dispatch order that some
+## colonist may take interrupts the colonist doing the lowest priority work
+## below it (FR-CTL-05, FR-CTL-06). A colonist who is eating or resting is
+## never interrupted (FR-CTL-06).
 ## Returns true when anything was interrupted.
 func _interruptForBetterWork() -> bool:
-	var interrupted := false
-	for colonist: Colonist in colonists:
-		if not _isDoingNormalWork(colonist):
-			continue
-		var selfCare := _takeSelfCareTask(colonist)
-		if selfCare != null:
-			interruptAndSaveProgress(colonist.currentTask.id)
-			_assign(selfCare, colonist)
-			interrupted = true
-	if interrupted:
-		return true
-
 	for task in _dispatchQueue():
 		if task.isSelfCare() or not (task.status in _DISPATCHABLE_STATUSES):
 			continue
@@ -548,29 +540,6 @@ func _isDoingNormalWork(colonist: Colonist) -> bool:
 		return false
 	var task := colonist.currentTask
 	return not task.isSelfCare() and task.status in _ACTIVE_STATUSES
-
-
-## The EAT or REST task [param colonist] should do next, ready to start, or
-## null (FR-COL-14, FR-CTL-03, FR-CTL-06). The earliest waiting one wins,
-## EAT and REST alike. An EAT task needs its food reserved first
-## (FR-COL-10, FR-COL-26); when that fails it is CANCELED, not WAITING, and
-## the next one is tried (FR-COL-14, FR-CTL-12).
-func _takeSelfCareTask(colonist: Colonist) -> Task:
-	var task := _nextOwnSelfCareTask(colonist.id)
-	while task != null and not _hasFoodFor(task):
-		task.cancel()
-		task = _nextOwnSelfCareTask(colonist.id)
-	return task
-
-
-## Earliest QUEUED or PAUSED EAT or REST task that belongs to
-## [param colonistId]. [member _tasks] is in creation order.
-func _nextOwnSelfCareTask(colonistId: String) -> Task:
-	for task in _tasks:
-		if (task.isSelfCare() and task.status in _SELF_CARE_WAITING_STATUSES
-				and task.assignedColonistId == colonistId):
-			return task
-	return null
 
 
 ## True when [param task] may start as far as food goes: it is not EAT, it
