@@ -47,8 +47,10 @@ const BUILD_WORK_SECONDS: float = 10.0
 ## open; initial value decided in the SDS (FR-STN-16, FR-COL-16).
 const REPAIR_WORK_SECONDS: float = 10.0
 ## Priority of the REPAIR task a damaged facility gets (FR-STN-16,
-## FR-CTL-02).
-const AUTO_REPAIR_PRIORITY: int = 3
+## FR-CTL-02). One above Task.DEFAULT_PRIORITY, so it interrupts work of
+## default priority (FR-CTL-05) and a broken communication facility is
+## repaired even when everyone is busy.
+const AUTO_REPAIR_PRIORITY: int = 4
 ## Kinds of work the player may order (FR-CTL-09).
 const PLAYER_TASK_KINDS: Array[int] = [TaskKind.BUILD, TaskKind.REPAIR, TaskKind.OPERATE]
 ## How a food reservation is settled (FR-COL-27): CONSUME when eating
@@ -214,7 +216,8 @@ func checkSelfCare(colonistId: String) -> void:
 ##    died goes back to the queue with its progress; work the player gave to
 ##    them by name becomes WAITING instead (FR-CTL-10, FR-CTL-12). Their EAT and REST
 ##    tasks are canceled and the food an EAT task reserved is released
-##    (FR-COL-24, FR-COL-27).
+##    (FR-COL-24, FR-COL-27). OPERATE work whose facility stopped working
+##    becomes WAITING and its colonist is free (FR-CTL-12, FR-STN-15).
 ## 2. EAT and REST tasks go to their owners, the earlier task first, also
 ##    when the owner is collapsed (FR-COL-14, FR-COL-22, FR-CTL-06). An owner
 ##    doing normal work is interrupted for it (FR-CTL-05). EAT and REST tasks
@@ -226,6 +229,8 @@ func checkSelfCare(colonistId: String) -> void:
 ##    higher priority (FR-CTL-05, FR-CTL-06). Idle colonists are served
 ##    first, so nobody is interrupted while an idle colonist could take the
 ##    task.
+## 5. Facilities lose operators who are doing other normal work
+##    (FR-STN-06).
 ##
 ## An EAT task starts only after the station reserved EAT_RESERVED_FOOD for
 ## it (FR-COL-10, FR-COL-26). When that fails the EAT task is CANCELED, not
@@ -242,11 +247,13 @@ func checkSelfCare(colonistId: String) -> void:
 ## (FR-STN-06).
 func dispatch() -> void:
 	_releaseTasksOfDeadColonists()
+	_holdOperateOnStoppedFacilities()
 	_assignIdleColonists()
 	# Each interruption raises the priority the interrupted colonist works on,
 	# so this ends.
 	while _interruptForBetterWork():
 		_assignIdleColonists()
+	_releaseOperatorsDoingOtherWork()
 
 
 ## Interrupts the RUNNING or MOVING task [param taskId] and keeps its
@@ -405,6 +412,37 @@ func _releaseDeadOperators() -> void:
 	for facility in station.getBuiltFacilities():
 		var manual := facility as ManualFacility
 		if manual != null and manual.operator != null and not manual.operator.isAlive:
+			station.releaseOperator(manual)
+
+
+## OPERATE work whose facility stopped working or is gone becomes WAITING with
+## the reason, so its colonist is free for other work such as the repair
+## (FR-CTL-12, FR-STN-15).
+func _holdOperateOnStoppedFacilities() -> void:
+	for colonist: Colonist in colonists:
+		if not _isDoingNormalWork(colonist) or colonist.currentTask.kind != TaskKind.OPERATE:
+			continue
+		var task := colonist.currentTask
+		var facility := _facilityOf(task.targetId)
+		if facility != null and facility.isOperating():
+			continue
+		colonist.pauseCurrentTask()
+		# Marks the task WAITING with the matching reason.
+		_isTargetReady(task, colonist)
+
+
+## Releases every operator who is doing normal work other than operating that
+## facility, also one the player named whose OPERATE task has not started yet
+## (FR-STN-06, FR-CTL-10). EAT and REST keep the operator (FR-STN-05).
+func _releaseOperatorsDoingOtherWork() -> void:
+	if station == null:
+		return
+	for facility in station.getBuiltFacilities():
+		var manual := facility as ManualFacility
+		if manual == null or manual.operator == null or not _isDoingNormalWork(manual.operator):
+			continue
+		var current := manual.operator.currentTask
+		if current.kind != TaskKind.OPERATE or _facilityOf(current.targetId) != facility:
 			station.releaseOperator(manual)
 
 

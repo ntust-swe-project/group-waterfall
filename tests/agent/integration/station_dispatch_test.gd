@@ -108,7 +108,7 @@ func test_if03_build_reserves_cost() -> void:
 
 
 # FR-STN-23：同一座設施連續受損兩次 → 只有 1 項未完成的 REPAIR
-# 分派器收到 repair_needed 就建立：直接 QUEUED（沒有指令延遲）、優先度 3。
+# 分派器收到 repair_needed 就建立：直接 QUEUED（沒有指令延遲）、優先度 4（12/23 由 3 改為 4，見 AI_LOG_B #102）。
 func test_repair_task_not_duplicated() -> void:
 	var station := _station_with_three_facilities(_colonist("A"))
 	var dispatcher := TaskDispatcher.new(station, [_colonist("B")])
@@ -126,7 +126,7 @@ func test_repair_task_not_duplicated() -> void:
 	if unfinished.size() == 1:
 		assert_str(unfinished[0].targetId).is_equal(_target(AUTO_POS))
 		assert_int(unfinished[0].status).is_equal(TaskStatus.QUEUED)
-		assert_int(unfinished[0].priority).is_equal(3)
+		assert_int(unfinished[0].priority).is_equal(4)
 
 
 # IF-03、FR-STN-05：沒有指定殖民者的 OPERATE，目標是沒人操作的人工農田
