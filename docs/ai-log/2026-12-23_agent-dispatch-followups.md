@@ -3,9 +3,9 @@
 - 日期：2026-12-23
 - 工具：Claude Code，模型：Claude Opus 5.5
 - 分支：test/dispatch-followups（PR B5b）
-- 測試：session 1（agent 起草，其中 5 個測試照抄審查人施家瑋在 PR #30、#31 的留言，檔案中已註明）
+- 測試：session 1（agent 起草，其中 5 個測試照抄審查人施家瑋在 PR #30、#31 的留言，檔案中已註明；這 5 個由施家瑋的 Claude 起草、施家瑋確認，算 agent 測試）
 - 實作：session 2（全新 session）
-- PR：待開啟
+- PR：#35
 
 ## 範圍
 

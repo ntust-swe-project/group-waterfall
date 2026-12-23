@@ -1,4 +1,4 @@
-# Agent PR：主迴圈 GameSession、維修與建造完成、操作者規則（AI_LOG_B #59、#60）
+# Agent PR：主迴圈 GameSession、維修與建造完成、操作者規則（AI_LOG_B #59、#100）
 
 - 日期：2026-12-23
 - 工具：Claude Code，模型：Claude Opus 5.5
@@ -32,4 +32,5 @@
 - 測試與實作分開 session；實作未修改測試。
 - Claude 將檔案放到最新 main（含 PR #34）上獨立重跑：136 個測試全過。
 - 手動 mutation：拿掉「clock.tick() 後已結束就返回」→ test_step_stops_when_game_ends_mid_tick 失敗 ✅；拿掉 `cancelBuild()` → test_cancel_build_releases_reservation 失敗 ✅；維修工作量 10 秒改 9 秒 → test_repair_completes 失敗 ✅。
+- PR #35 審查後（AI_LOG_B #101）：收入施家瑋提供的 2 個測試（一忙一閒搶最後一份食物、甲死後改派的乙不被踢掉），`_assignSelfCareToIdleOwners()` 改成忙碌與閒置的擁有者一起依建立先後處理（FR-CTL-06），142 個測試全過。
 - 結果：**接受**。已知限制：同一工地可以下兩項 BUILD（SRS 未規定，agent 建議比照 REPAIR 擋掉，時間不足未做）；指定的操作者被叫走後可能被別人接手；取消 REPAIR 後損壞 100% 的設施不會再自動建立維修；沒有移動與畫面。
