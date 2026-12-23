@@ -1,7 +1,7 @@
 # Agent 重構：Task 狀態轉換封裝與函式改名（AI_LOG_B #103）
 
 - 日期：2026-12-23
-- 工具：Claude Code，模型：Claude Opus 5.5（請以 Claude Code 的 /model 確認並更正）
+- 工具：Claude Code，模型：Claude Opus 5.5（張晏碩以 /model 確認）
 - 分支：refactor/task-transitions
 - 性質：期末要求的「交給 agent 的重構」；IDE 手動重構由施家瑋完成（PR #29，ColonistRoster，重複程式碼）
 
@@ -36,3 +36,9 @@
 - Claude 在最新 main（`e0421ae`）上獨立重跑：146 個測試全過；搜尋 `src/` 已無外部 `.status =` 寫入。
 - 結果：**接受**。新增的 4 個方法與 `Task.new(kind, status)` 寫入 SDS 4.1.1 與 UML。
 - 同一分支另有一個人工 commit：更新 `station_dispatch_test.gd` 開頭與兩處「目前 main 會失敗」的過時註解（施家瑋 PR #36 審查建議），只改註解。
+
+## 審查後補充（PR #38）
+
+- 施家瑋審查指出 `activate()`、`start()`、`requeue()`、`stopWaiting()` 沒有直接的測試，並提供 `tests/agent/unit/control/task_transitions_test.gd`（AI 起草、施家瑋確認）。張晏碩照抄收入，未修改斷言。
+- 收入後全套 148 個測試全過。Claude 另做 3 個人工突變（`start()` 不檢查來源狀態、`stopWaiting()` 不清空等待原因、`requeue()` 接受 RUNNING），新測試都會失敗。
+- `complete()`、`cancel()` 仍未檢查來源狀態，記入 SDS 附錄 A 第 14 條。
