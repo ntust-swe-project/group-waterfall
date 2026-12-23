@@ -241,7 +241,7 @@ classDiagram
     Facility <|-- AutoFacility
     Facility <|-- FunctionFacility
     ManualFacility "0..1" --> "0..1" Colonist : 操作者
-    TaskDispatcher ..> Station : 建造請求、進食物資、建造／維修完成、取消建造、指派操作者；連接 repair_needed（IF-03）
+    TaskDispatcher ..> Station : 進食物資、建造／維修完成、取消建造、指派操作者；連接 repair_needed（IF-03）
     TaskDispatcher ..> Task
 
     CrisisManager "1" *-- "*" Wave
@@ -275,8 +275,8 @@ classDiagram
 - **每日產出由 `Station.collectProduction()` 收**（2026-12-20 補，PR #26）：換日時 `GameClock` 先呼叫它，把每座已建成設施的 `produce()` 加進物資，再呼叫 `dailyDecay()`，所以當天還在運作的設施，即使當晚因連鎖損壞停止，也算得到當天的產出（`FR-STN-09`、`15`）。`Facility.produce()` 在運作中回傳 `outputPerDay`；`ManualFacility` 另外要有操作者，`FunctionFacility` 固定為 0（`FR-STN-06`、`07`）。
 - **`canBuild(spec)`**：可用物資是否夠付建造成本，給建造按鈕判斷能不能按（`FR-STN-03`）；`requestBuild()` 也用它檢查。
 - **物資庫存只有一份**：`SupplyStock` 屬於 `Station`。建造和進食的預留、釋放、扣除都經過 `Station`，再由 `Station` 轉給 `SupplyStock` 的 `reserve()`、`release()`、`consume()`：進食由 `TaskDispatcher` 透過 `IF-03` 呼叫 `reserveSupply()`、`consumeSupply()`、`releaseSupply()`；建造的預留由 `requestBuild()` 在 `Station` 內部處理（見下一條）；其他類別不直接呼叫 `SupplyStock`（資訊隱藏）。`Station` 是物資的唯一管理邊界，和張晏碩的 `seq-command.md` 一致（`FR-STN-22`、`FR-STN-24`、`FR-COL-26`、`FR-COL-27`）。`getSupply()` 回傳總量 F、已預留 R、可用 A；`available()` 回傳 `total - reserved`。**預留用 `SupplyReservation` 物件表示**（HW5 SDS 附錄 A 第 1 條，已實作，PR #10）：`reserve()` 回傳一筆預留（不足時回傳 `null`），`consume()`／`release()` 收這筆預留，收到 `null` 或已結算的預留時不更動庫存並回傳 `false`；「每筆只結算一次」由 `SupplyStock` 自己檢查，不靠呼叫端。
-- **建造的生命週期**（HW5 SDS 決定）：`TaskDispatcher` 呼叫 `requestBuild()` 後，`Station` 先檢查位置，再預留建造成本並自己保管這筆預留（不交給 `TaskDispatcher`）；預留成功後，`Station` 立即在該格建立 `built = false` 的設施，佔住該格，並把它回傳給 `TaskDispatcher`，由 `TaskDispatcher` 建立 BUILD 工作（附錄 A 第 2 條）；建造完成時 `TaskDispatcher` 呼叫 `completeBuild()`，由 `Station` 以它保管的預留 `consume()` 並設 `built = true`；取消時呼叫 `cancelBuild()`，由 `Station` 以同一筆預留 `release()` 並移除該設施。建造預留只經這兩個方法結算，`TaskDispatcher` 不另外呼叫 `consumeSupply()`。完整度、`neighbors()`、自動化設施數都只看已建成設施。位置超出地圖、該格已有設施或物資不足時，`requestBuild()` 回傳 `null`，不預留物資，`TaskDispatcher` 也不建立工作。
-- **`Station` 不依賴 `TaskDispatcher`**（HW5 SDS 附錄 A 第 2 條）：`Station` 不持有 `TaskDispatcher` 的參照。建造由 `requestBuild()` 回傳設施、`TaskDispatcher` 自己建工作；設施受損時 `Station` 發出 `repair_needed(facility)` signal，開局時由 `TaskDispatcher` 連到 `requestRepair(facility)`。`TaskDispatcher` 回報結果、提出物資請求、指派操作者（`assignOperator()`／`releaseOperator()`），依賴只有 `TaskDispatcher` → `Station` 一個方向，所以 `dailyDecay()`、`damageFacilities()` 可以不靠 `TaskDispatcher` 單獨測試。
+- **建造的生命週期**（HW5 SDS 決定，呼叫端依實作更新）：呼叫端（之後的使用者介面，目前只有測試）呼叫 `requestBuild()` 後，`Station` 先檢查位置，再預留建造成本並自己保管這筆預留（不交給 `TaskDispatcher`）；預留成功後，`Station` 立即在該格建立 `built = false` 的設施，佔住該格，並把它回傳給呼叫端，由呼叫端以 `TaskDispatcher.submitPlayerTask()` 建立 BUILD 工作（附錄 A 第 2 條）；`TaskDispatcher` 自己不呼叫 `requestBuild()`；建造完成時 `TaskDispatcher` 呼叫 `completeBuild()`，由 `Station` 以它保管的預留 `consume()` 並設 `built = true`；取消時呼叫 `cancelBuild()`，由 `Station` 以同一筆預留 `release()` 並移除該設施。建造預留只經這兩個方法結算，`TaskDispatcher` 不另外呼叫 `consumeSupply()`。完整度、`neighbors()`、自動化設施數都只看已建成設施。位置超出地圖、該格已有設施或物資不足時，`requestBuild()` 回傳 `null`，不預留物資，呼叫端也不建立工作。
+- **`Station` 不依賴 `TaskDispatcher`**（HW5 SDS 附錄 A 第 2 條）：`Station` 不持有 `TaskDispatcher` 的參照。建造由 `requestBuild()` 回傳設施，呼叫端再請 `TaskDispatcher` 建立工作；設施受損時 `Station` 發出 `repair_needed(facility)` signal，開局時由 `TaskDispatcher` 連到 `requestRepair(facility)`。`TaskDispatcher` 回報結果、提出物資請求、指派操作者（`assignOperator()`／`releaseOperator()`），依賴只有 `TaskDispatcher` → `Station` 一個方向，所以 `dailyDecay()`、`damageFacilities()` 可以不靠 `TaskDispatcher` 單獨測試。
 - **同一名殖民者的危機效果不疊加**（SRS 沒有規定，PR #7 決定）：殖民者在前一次「殖民者狀態惡化」的 30 秒還沒結束時又被選中，以新事件**覆蓋**舊事件：等級取兩次中較高者，持續時間從新事件開始重新計時 30 秒。理由是疊加會讓 D 在短時間內翻倍，可能一次致命，違背客戶「不會因為單一事件而直接失敗」（訪談 #1 A-Q7）。`Colonist.receiveCrisis()` 依此處理。
 - **完整度的公式**（`Station.computeIntegrity()`，`FR-STN-12`、`13` 規定在設計階段決定）：
 

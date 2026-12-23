@@ -25,7 +25,7 @@
 | `FR-CORE-14` | Settlement.computeScore()、daysSurvived | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-CORE-15` | use case「從結算畫面開始新局」（`UC_RESTART`）；GameClock.startNewGame()：從第 1 天、開局狀態（`FR-STN-21`）重新開始 | [`usecase`](usecase.md)、[`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-01` | Station（單一 8×8 地圖）、getFacilityAt()；Facility.position | [`class-station-crisis`](class-station-crisis.md) |
-| `FR-STN-02` | Station.requestBuild() 回傳設施，TaskDispatcher 建立 BUILD 工作（IF-03）；Station.completeBuild()、cancelBuild() | [`class-station-crisis`](class-station-crisis.md) |
+| `FR-STN-02` | Station.requestBuild() 回傳設施，呼叫端以 TaskDispatcher.submitPlayerTask() 建立 BUILD 工作（IF-03）；Station.completeBuild()、cancelBuild() | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-03` | Station.canBuild()、FacilitySpec.buildCost | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-04` | FacilitySpec.category（為準）→ Facility 子類別；FacilityCategory | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-05` | ManualFacility.operator（0..1）、isAssignable()；Station.assignOperator()、releaseOperator() | [`class-station-crisis`](class-station-crisis.md) |

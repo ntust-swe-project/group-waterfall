@@ -234,7 +234,7 @@ classDiagram
     Facility <|-- AutoFacility
     Facility <|-- FunctionFacility
     ManualFacility "0..1" --> "0..1" Colonist : 操作者
-    TaskDispatcher ..> Station : 建造請求、進食物資、建造／維修完成、取消建造、指派操作者；連接 repair_needed（IF-03）
+    TaskDispatcher ..> Station : 進食物資、建造／維修完成、取消建造、指派操作者；連接 repair_needed（IF-03）
     TaskDispatcher ..> Task
 
     CrisisManager "1" *-- "*" Wave
