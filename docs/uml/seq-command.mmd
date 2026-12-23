@@ -9,32 +9,30 @@ sequenceDiagram
     participant Colonist as Colonist
     participant EatTask as Task (EAT)
 
-    Player->>UI: 選擇有效建造目標與工作優先度（預設 3）
-    UI->>Dispatcher: 請求建立建造指令
-    Dispatcher->>Station: 查詢目標有效性與可用物資 A（IF-03）
-    Station-->>Dispatcher: 回傳目標及庫存資訊
-    alt 目標無效或可用物資少於成本
-        Dispatcher-->>UI: 拒絕建立指令及原因
-        UI-->>Player: 無法提交建造指令
-    else 目標有效且可用物資足夠
-        Dispatcher->>Station: 預留建造成本（IF-03）
-        alt 預留失敗（例如並行消耗使物資不足）
-            Station-->>Dispatcher: 預留失敗
-            Dispatcher-->>UI: 建造指令未成立
-        else 預留成功
-            Station-->>Dispatcher: F 不變，R 增加建造成本
+    Player->>UI: 選擇建造位置與工作優先度（預設 3）
+    UI->>Station: requestBuild(spec, position)，檢查位置並預留建造成本
+    alt 位置已被占用或可用物資不足
+        Station-->>UI: 回傳 null，沒有預留
+        UI-->>Player: 建造按鈕停用，無法下令
+    else 預留成功
+        Station-->>UI: 回傳未完成的設施，F 不變，R 增加建造成本
+        UI->>Dispatcher: submitPlayerTask(BUILD, "x,y", priority, colonistId)
+        alt 指令被拒絕（例如指定的殖民者已死亡）
+            Dispatcher-->>UI: 回傳 null
+            UI->>Station: cancelBuild()，釋放預留並移除設施
+        else 指令成立
             Dispatcher->>BuildTask: 建立任務，狀態為 PENDING_DELAY
-            Dispatcher-->>UI: 建造指令已建立，等待生效
+            Dispatcher-->>UI: 回傳 Task，等待生效
             par 指令延遲 1 秒（非阻塞）
                 Note over Dispatcher: 以真實秒數計時，未到期不分派這筆新指令
-                Dispatcher->>Dispatcher: 1 秒到期，立即重新檢查分派
+                Dispatcher->>Dispatcher: tick() 累計滿 1 秒（v1.2：同一幀由 GameSession.step() 接著呼叫 dispatch()）
             and 玩家持續操作 UI
                 Player->>UI: 可提交另一指令或查看受損設施
                 Station-->>UI: 提供受損清單與損壞程度（IF-05）
                 UI-->>Player: 持續提供操作與資訊查看
             end
 
-            Dispatcher->>BuildTask: 狀態設為 QUEUED
+            Dispatcher->>BuildTask: activate()，狀態設為 QUEUED
             Dispatcher->>Colonist: 取得存活、崩潰、專長及可工作狀態（IF-01）
             Colonist-->>Dispatcher: 回報最新狀態與工作效率
             Dispatcher->>Station: 取得建造工作與設施資訊（IF-03）
@@ -46,7 +44,8 @@ sequenceDiagram
                 Dispatcher-->>UI: 提供等待原因（UI-10）
                 Note over Dispatcher: 不阻塞其他可執行任務，暫不扣除建造預留
             else 有可工作的殖民者且建造任務可執行
-                Dispatcher->>Colonist: 指派 BuildTask（IF-02）
+                Dispatcher->>Colonist: 指派 BuildTask（IF-02），效率最高的閒置者優先
+                Note over Colonist,BuildTask: v1.2 尚未實作移動：分派後直接 start()，狀態 RUNNING
                 par 殖民者自行前往工作目標
                     Colonist->>BuildTask: 狀態設為 MOVING
                     Note over Colonist: 移動時間另計，抵達後開始執行
@@ -71,9 +70,9 @@ sequenceDiagram
                             Station-->>Dispatcher: F 不變，R 增 1，A 減 1
                             Dispatcher->>BuildTask: 暫停並保存目前 progress
                             Dispatcher->>Colonist: 中斷 BuildTask 並開始 EatTask（IF-02）
-                            Colonist->>EatTask: 狀態設為 RUNNING
+                            Dispatcher->>EatTask: start()，狀態設為 RUNNING
                             Note over Colonist: 進食持續 8 秒，完成前不增加飽食度
-                            Colonist-->>Dispatcher: 回報進食完成（IF-02）
+                            Dispatcher->>Dispatcher: tick() 累計進食滿 8 秒（v1.2 由分派器計時）
                             Dispatcher->>Station: 將進食預留轉為實際消耗（IF-03）
                             Station-->>Dispatcher: F 減 1，R 減 1
                             Dispatcher->>Colonist: 飽食度增加 12（上限 30）
@@ -93,8 +92,8 @@ sequenceDiagram
                 end
 
                 alt BuildTask 持續執行或恢復後，進度達 100%
-                    Colonist-->>Dispatcher: 回報建造已完成及最終進度（IF-02）
-                    Dispatcher->>Station: 回報完成並結算原建造預留（IF-03）
+                    Dispatcher->>Dispatcher: tick() 依效率累積 progress（基本工作量 10 秒）達 100%
+                    Dispatcher->>Station: completeBuild()，結算原建造預留（IF-03）
                     Station-->>Dispatcher: F 與 R 同步扣除建造成本，設施開始運作
                     Dispatcher->>BuildTask: 標記 COMPLETED
                 else BuildTask 仍暫停、等待或尚未完成
