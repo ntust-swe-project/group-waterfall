@@ -392,3 +392,49 @@ func test_ac_b_09() -> void:
 	var consumed := dispatcher.settleReservation(eat.id, TaskDispatcher.ReservationOutcome.CONSUME)
 	assert_bool(consumed).is_false()
 	_assert_supply(station, 2, 0)
+
+
+# 審查人施家瑋提供（PR #31）
+# 主迴圈是 updateVitals() → tick() → dispatch()：死亡後、dispatch() 之前的 tick() 也不能把飯吃完（FR-COL-24、FR-COL-27）。
+func test_dead_eater_does_not_finish_before_dispatch() -> void:
+	var station := Station.new(2)
+	var c := _make_colonist("A")
+	c.satiety = 8
+	var dispatcher := TaskDispatcher.new(station, [c])
+	var eat := _start_eating(dispatcher, c)
+	if eat == null:
+		return
+	dispatcher.tick(4.0)
+
+	c.hp = 0
+	dispatcher.tick(4.0)
+	assert_int(eat.status).is_not_equal(TaskStatus.COMPLETED)
+	assert_int(c.satiety).is_equal(8)
+	_assert_supply(station, 2, 1)
+
+	dispatcher.dispatch()
+	assert_int(eat.status).is_equal(TaskStatus.CANCELED)
+	_assert_supply(station, 2, 0)
+
+
+# 審查人施家瑋提供（PR #31）
+# 已預留的 EAT 被暫停後，可用量 0 時仍接著吃完，不再預留一次、也不取消（FR-COL-14）。
+func test_paused_eat_keeps_its_reservation() -> void:
+	var station := Station.new(1)
+	var c := _make_colonist("A")
+	c.satiety = 8
+	var dispatcher := TaskDispatcher.new(station, [c])
+	var eat := _start_eating(dispatcher, c)
+	if eat == null:
+		return
+	dispatcher.tick(4.0)
+	dispatcher.interruptAndSaveProgress(eat.id)
+	assert_int(eat.status).is_equal(TaskStatus.PAUSED)
+
+	dispatcher.dispatch()
+	_assert_running(c, eat)
+	_assert_supply(station, 1, 1)
+	dispatcher.tick(4.0)
+	assert_int(eat.status).is_equal(TaskStatus.COMPLETED)
+	assert_int(c.satiety).is_equal(20)
+	_assert_supply(station, 0, 0)

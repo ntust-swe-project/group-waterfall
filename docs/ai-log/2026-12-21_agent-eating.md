@@ -6,7 +6,7 @@
 - 人寫測試與骨架：`ea8bd07`（TC-IF-01；`ReservationOutcome` 與 `settleReservation()` 改回傳 bool 的骨架由 Claude 提供）
 - agent 寫的測試：session 1，commit 見 PR
 - agent 實作：session 2（全新 session），commit 見 PR
-- PR：待開啟
+- PR：#31（已合併）
 
 範圍：TC-COL-10、14、25，TC-CTL-05 情境四、五，TC-CTL-11 缺食部分，AC-B-01～07、09，TC-IF-01（步驟 1、2）。AC-B-10 為 UI，移到 B6；TC-IF-01 步驟 3（中斷再恢復）與 TC-CTL-06 重複，之後補。PR #30 審查意見（選效率最高的人、指定殖民者死亡改 WAITING、施家瑋提供的 3 個測試、農田操作者解除）留到 B5b。
 

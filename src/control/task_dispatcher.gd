@@ -47,6 +47,9 @@ const WAITING_REASON_NO_FACILITY: String = "目標設施不存在"
 ## Waiting reason when the target facility is not operating (FR-CTL-12,
 ## UI-10, FR-STN-15).
 const WAITING_REASON_FACILITY_NOT_OPERATING: String = "目標設施無法運作"
+## Waiting reason when the colonist the player asked for has died
+## (FR-CTL-10, FR-CTL-12, FR-COL-24, UI-10, SDS 4.1.2).
+const WAITING_REASON_REQUESTED_COLONIST_DEAD: String = "指定的殖民者已死亡"
 
 ## Delays within this many seconds of their end count as over, so that float
 ## sums such as 0.9 + 0.1 still reach 1.0. Not a rule value.
@@ -169,12 +172,15 @@ func checkSelfCare(colonistId: String) -> void:
 ## FR-COL-14, FR-COL-24). It does not move time on; call it after tick().
 ##
 ## 1. Work of colonists who died goes back to the queue with its progress;
-##    their EAT and REST tasks are canceled and the food an EAT task
-##    reserved is released (FR-COL-24, FR-COL-27).
-## 2. Every living colonist with no task in progress gets one: its own EAT
-##    or REST task first, the earlier one first, also when collapsed
-##    (FR-COL-14, FR-COL-22, FR-CTL-06); otherwise, if it
-##    canAcceptNormalWork(), the first normal task in dispatch order.
+##    work the player gave to them by name becomes WAITING instead and its
+##    facility loses its operator (FR-CTL-10, FR-CTL-12). Their EAT and REST
+##    tasks are canceled and the food an EAT task reserved is released
+##    (FR-COL-24, FR-COL-27).
+## 2. Idle colonists get work, task by task (SDS 4.1.2): EAT and REST tasks
+##    first, the earlier one first, each to its owner, also when collapsed
+##    (FR-COL-14, FR-COL-22, FR-CTL-06); then normal tasks in dispatch
+##    order, each to the most efficient idle colonist that
+##    canAcceptNormalWork() (FR-CTL-11).
 ## 3. Then running normal work is interrupted: by the colonist's own EAT or
 ##    REST task (FR-COL-14, FR-CTL-05), or by a normal task of strictly
 ##    higher priority (FR-CTL-05, FR-CTL-06). Idle colonists are served
@@ -220,8 +226,9 @@ func resumeTask(taskId: String) -> void:
 ## Cancels the task [param taskId] so it is never handed out again
 ## (FR-CTL-09). A colonist doing it lets go of it and has no current task
 ## from then on. Food an EAT task reserved is released, so satiety does not
-## change (FR-COL-27). Unknown, completed or already canceled tasks are left
-## as they are.
+## change (FR-COL-27). The facility of work with a requested colonist loses
+## that operator (FR-STN-06, FR-CTL-10). Unknown, completed or already
+## canceled tasks are left as they are.
 func cancelTask(taskId: String) -> void:
 	var task := _findTask(taskId)
 	if task == null or _hasEnded(task):
@@ -229,6 +236,7 @@ func cancelTask(taskId: String) -> void:
 	task.cancel()
 	settleReservation(task.id, ReservationOutcome.RELEASE)
 	_delayElapsed.erase(task.id)
+	_releaseRequestedOperator(task)
 	_requestedColonistIds.erase(task.id)
 	var holder := _holderOf(task)
 	if holder != null:
@@ -286,13 +294,14 @@ func _assign(task: Task, colonist: Colonist) -> void:
 	colonist.startTask(task)
 
 
-## Step 1 of dispatch() (FR-COL-24). The normal task a dead colonist was
-## doing goes back to QUEUED with no assignedColonistId and the same
-## progress; a player's choice of that colonist is dropped, so anyone may
-## take it. Unfinished EAT and REST tasks of dead colonists are canceled,
-## because the dead do not eat or rest, and the food an EAT task reserved is
-## released without raising satiety (FR-COL-27).
+## Step 1 of dispatch() (FR-COL-24). Work requested for a dead colonist waits
+## (see _holdTasksOfDeadRequestedColonists()). Any other normal task a dead
+## colonist was doing goes back to QUEUED with no assignedColonistId and the
+## same progress, so anyone may take it. Unfinished EAT and REST tasks of
+## dead colonists are canceled, because the dead do not eat or rest, and the
+## food an EAT task reserved is released without raising satiety (FR-COL-27).
 func _releaseTasksOfDeadColonists() -> void:
+	_holdTasksOfDeadRequestedColonists()
 	for colonist: Colonist in colonists:
 		if colonist == null or colonist.isAlive:
 			continue
@@ -301,7 +310,6 @@ func _releaseTasksOfDeadColonists() -> void:
 			colonist.pauseCurrentTask()
 			task.status = TaskStatus.QUEUED
 			task.assignedColonistId = ""
-			_requestedColonistIds.erase(task.id)
 		for selfCare in _tasks:
 			if (selfCare.isSelfCare() and selfCare.assignedColonistId == colonist.id
 					and not _hasEnded(selfCare)):
@@ -311,17 +319,93 @@ func _releaseTasksOfDeadColonists() -> void:
 			colonist.pauseCurrentTask()
 
 
-## Step 2 of dispatch(): one task for every living colonist with no task in
-## progress (FR-CTL-03, FR-CTL-11, FR-COL-14).
-func _assignIdleColonists() -> void:
-	for colonist: Colonist in colonists:
-		if colonist == null or not colonist.isAlive or _hasTaskInProgress(colonist):
+## Marks every unfinished task whose requested colonist is dead as WAITING,
+## also when its player delay is not over yet, and releases the operator of
+## its facility (FR-CTL-10, FR-CTL-12, FR-COL-24, FR-STN-06). The progress is
+## kept. The task stays bound to the dead colonist, so it goes to nobody else
+## and keeps waiting until it is canceled.
+func _holdTasksOfDeadRequestedColonists() -> void:
+	for task in _tasks:
+		if _hasEnded(task) or not _requestedColonistIds.has(task.id):
 			continue
-		var task := _takeSelfCareTask(colonist)
-		if task == null and colonist.canAcceptNormalWork():
-			task = _nextNormalTaskFor(colonist, MIN_PRIORITY - 1)
-		if task != null:
-			_assign(task, colonist)
+		var requested := _findColonist(_requestedColonistIds[task.id])
+		if requested == null or requested.isAlive:
+			continue
+		if requested.currentTask == task:
+			requested.pauseCurrentTask()
+		_delayElapsed.erase(task.id)
+		task.assignedColonistId = ""
+		task.markWaiting(WAITING_REASON_REQUESTED_COLONIST_DEAD)
+		_releaseRequestedOperator(task)
+
+
+## Releases the operator of the facility of [param task] when it is the
+## colonist requested for [param task] (FR-STN-06, FR-CTL-10). An operator
+## that came from another task is left alone, and tasks without a requested
+## colonist change nothing.
+func _releaseRequestedOperator(task: Task) -> void:
+	if not _requestedColonistIds.has(task.id):
+		return
+	var facility := _facilityOf(task.targetId) as ManualFacility
+	if facility == null or facility.operator == null:
+		return
+	if facility.operator.id == _requestedColonistIds[task.id]:
+		station.releaseOperator(facility)
+
+
+## Step 2 of dispatch(): goes through the tasks in order and picks an idle
+## colonist for each (SDS 4.1.2, FR-CTL-03, FR-CTL-06, FR-CTL-11,
+## FR-COL-14).
+func _assignIdleColonists() -> void:
+	_assignSelfCareToIdleOwners()
+	_assignNormalWorkToIdleColonists()
+
+
+## Gives waiting EAT and REST tasks to their owners that are idle, the
+## earlier task first across all colonists (FR-CTL-06). An EAT task whose
+## food cannot be reserved is CANCELED (FR-COL-14, FR-CTL-12).
+func _assignSelfCareToIdleOwners() -> void:
+	# _tasks is in creation order.
+	for task in _tasks:
+		if not task.isSelfCare() or not (task.status in _SELF_CARE_WAITING_STATUSES):
+			continue
+		var owner := _findColonist(task.assignedColonistId)
+		if not _isIdle(owner):
+			continue
+		if _hasFoodFor(task):
+			_assign(task, owner)
+		else:
+			task.cancel()
+
+
+## Gives normal tasks in dispatch order to the most efficient idle colonist
+## (SDS 4.1.2, FR-CTL-03, FR-CTL-11). An OPERATE task that someone could take
+## but whose target is not ready is marked WAITING and skipped (FR-CTL-12).
+func _assignNormalWorkToIdleColonists() -> void:
+	for task in _dispatchQueue():
+		if task.isSelfCare() or not (task.status in _DISPATCHABLE_STATUSES):
+			continue
+		var worker := _mostEfficientIdleColonistFor(task)
+		if worker != null and _isTargetReady(task):
+			_assign(task, worker)
+
+
+## Idle colonist that may take normal work and [param task] (FR-CTL-10) with
+## the highest efficiency for its kind (SDS 4.1.2, FR-CTL-11), the first in
+## [member colonists] on a tie. Null when there is none.
+func _mostEfficientIdleColonistFor(task: Task) -> Colonist:
+	var best: Colonist = null
+	var bestEfficiency := 0.0
+	for colonist: Colonist in colonists:
+		if not _isIdle(colonist) or not colonist.canAcceptNormalWork():
+			continue
+		if not _mayGoTo(task, colonist):
+			continue
+		var efficiency := colonist.calculateEfficiency(task.kind)
+		if best == null or efficiency > bestEfficiency:
+			best = colonist
+			bestEfficiency = efficiency
+	return best
 
 
 ## Step 3 of dispatch(). Every colonist doing normal work that has its own
@@ -443,21 +527,6 @@ func _advanceEating(task: Task, seconds: float) -> void:
 		task.cancel()
 
 
-## First normal task in dispatch order with priority above
-## [param abovePriority] that [param colonist] may take and that can be done
-## now (FR-CTL-03, FR-CTL-10, FR-CTL-12, FR-CTL-13), or null. OPERATE tasks
-## passed over because of their target are marked WAITING on the way.
-func _nextNormalTaskFor(colonist: Colonist, abovePriority: int) -> Task:
-	for task in _dispatchQueue():
-		if task.isSelfCare() or not (task.status in _DISPATCHABLE_STATUSES):
-			continue
-		if task.priority <= abovePriority or not _mayGoTo(task, colonist):
-			continue
-		if _isTargetReady(task):
-			return task
-	return null
-
-
 ## Every task, higher priority first, then the earlier one (FR-CTL-03).
 func _dispatchQueue() -> Array[Task]:
 	var queue := _tasks.duplicate()
@@ -536,8 +605,11 @@ func _hasUnfinishedTask(colonistId: String, kind: int) -> bool:
 	return false
 
 
-func _hasTaskInProgress(colonist: Colonist) -> bool:
-	return colonist.currentTask != null and not _hasEnded(colonist.currentTask)
+## True for a living colonist with no unfinished current task (FR-CTL-11).
+func _isIdle(colonist: Colonist) -> bool:
+	if colonist == null or not colonist.isAlive:
+		return false
+	return colonist.currentTask == null or _hasEnded(colonist.currentTask)
 
 
 ## Food that can still be reserved, F - R (FR-COL-13). 0 without a station.

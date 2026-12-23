@@ -69,6 +69,7 @@ func test_reservation_settlement() -> void:
 	_completed_eating_consumes()
 	_death_while_eating_releases()
 	_cancel_while_eating_releases()
+	_invalid_outcome_keeps_reservation()
 
 
 # 情境一：完成 → F = 1、R = 0、A = 1；飽食度 20。
@@ -86,6 +87,7 @@ func _completed_eating_consumes() -> void:
 	assert_int(eat.status).is_equal(TaskStatus.COMPLETED)
 	assert_int(c.satiety).is_equal(20)
 	_assert_supply(station, 1, 0)
+	assert_int(eat.reservedSupply).is_equal(0)
 
 	var settled := dispatcher.settleReservation(eat.id, TaskDispatcher.ReservationOutcome.CONSUME)
 	assert_bool(settled).is_false()
@@ -108,6 +110,7 @@ func _death_while_eating_releases() -> void:
 	assert_bool(c.isAlive).is_false()
 	dispatcher.dispatch()
 	_assert_supply(station, 2, 0)
+	assert_int(eat.reservedSupply).is_equal(0)
 	assert_int(c.satiety).is_equal(8)
 	# 死者未完成的 EAT 會被取消（既有 FR-COL-24 分派規則）
 	assert_int(eat.status).is_equal(TaskStatus.CANCELED)
@@ -137,6 +140,7 @@ func _cancel_while_eating_releases() -> void:
 	dispatcher.cancelTask(eat.id)
 	assert_int(eat.status).is_equal(TaskStatus.CANCELED)
 	_assert_supply(station, 2, 0)
+	assert_int(eat.reservedSupply).is_equal(0)
 	assert_int(c.satiety).is_equal(8)
 
 	dispatcher.tick(8.0)
@@ -146,3 +150,26 @@ func _cancel_while_eating_releases() -> void:
 	var settled := dispatcher.settleReservation(eat.id, TaskDispatcher.ReservationOutcome.RELEASE)
 	assert_bool(settled).is_false()
 	_assert_supply(station, 2, 0)
+
+
+# 情境四：不合法的 outcome（99）→ false，F、R 不變，預留還在；
+# 之後正常完成進食仍會消耗：F = 1、R = 0，飽食度 20。
+func _invalid_outcome_keeps_reservation() -> void:
+	var setup := _start_eating()
+	var station: Station = setup[0]
+	var c: Colonist = setup[1]
+	var dispatcher: TaskDispatcher = setup[2]
+	var eat: Task = setup[3]
+	if eat == null:
+		return
+
+	var settled := dispatcher.settleReservation(eat.id, 99)
+	assert_bool(settled).is_false()
+	_assert_supply(station, 2, 1)
+	assert_int(eat.reservedSupply).is_equal(1)
+
+	dispatcher.tick(8.0)
+	assert_int(eat.status).is_equal(TaskStatus.COMPLETED)
+	assert_int(c.satiety).is_equal(20)
+	_assert_supply(station, 1, 0)
+	assert_int(eat.reservedSupply).is_equal(0)
