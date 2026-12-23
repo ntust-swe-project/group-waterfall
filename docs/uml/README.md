@@ -1,6 +1,6 @@
 # UML 系統設計
 
-Waterfall 的**設計階段**產出。依據 SRS v1.0（tag `srs-v1.0`，閘門 1 已簽核），兩人簽核**閘門 2** 後定版為 UML v1.0（tag `uml-v1.0`）。
+Waterfall 的**設計階段**產出。依據 SRS v1.0（tag `srs-v1.0`，閘門 1 已簽核），兩人簽核**閘門 2** 後定版為 UML v1.0（tag `uml-v1.0`）。HW5 後同步為 v1.1（tag `uml-v1.1`）；v1.2 依期末實作更新太空站與危機類別圖、危機觸發循序圖與追溯表（2026-12-23）。
 
 ## 圖表清單
 
@@ -28,8 +28,11 @@ Waterfall 的**設計階段**產出。依據 SRS v1.0（tag `srs-v1.0`，閘門 
 | `Facility`（`ManualFacility`、`AutoFacility`、`FunctionFacility`） | 設施 | 施家瑋 |
 | `Station` | 太空站（完整度、受損清單） | 施家瑋 |
 | `SupplyStock` | 物資庫存（F／R／A） | 施家瑋 |
-| `CrisisManager`、`Crisis` | 危機排程與事件 | 施家瑋 |
+| `CrisisManager`、`Crisis`、`CrisisRandom`、`CrisisContext` | 危機排程與事件、亂數、事件需要的資料 | 施家瑋 |
 | `GameClock` | 天數與勝敗判定 | 施家瑋 |
+| `GameConfig` | 從設定檔讀取的數值 | 施家瑋 |
+| `FacilityCatalog` | 設施規格清單 | 施家瑋 |
+| `ColonistRoster` | 存活殖民者的名單與人數 | 施家瑋 |
 
 - **use case 圖**：Mermaid 沒有 use case 圖，以 `flowchart` 模擬：參與者寫成 `P["👤 玩家"]`，使用案例用圓角節點 `([...])`，系統邊界用 `subgraph`。
 - UML 只表達「有哪些類別、怎麼互動」，不決定 Godot 的 node、signal 或函式簽名；那些留到實作。

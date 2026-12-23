@@ -46,6 +46,9 @@ commit 時用 scope `ai-log`。
 | 80 | 2026-12-21 | 審查張晏碩的 PR #31（施家瑋） | 請 AI 審查 PR #31（B5a 進食與食物預留），依 `pr-review-comment` 的格式起草審查意見（開頭寫結論與簡短說明，之後只列建議），由施家瑋確認後以 Approve 送出 | 接受 | | 本機確認先紅後綠：`c2b8d58` 有 12 個測試失敗（含人寫的 TC-IF-01），agent 的實作 commit 只改 `task_dispatcher.gd`，PR 最新版本 107 個測試全過。手動 mutation：拿掉取消或死亡時的釋放、拿掉進食中斷一般工作都會被抓到；存活的有「死亡後、`dispatch()` 前先 `tick()` 仍會吃完」（主迴圈實際的順序）、「已預留且暫停的 EAT 再預留一次」、`reservedSupply` 歸零與 `outcome` 檢查，前兩個附上 AI 先驗證過的補測試。AI 另以探測測試發現閒置殖民者搶食物照 `colonists` 順序、不是建立先後（FR-CTL-06），只有呼叫順序特殊時才會發生，列為建議 | 0.5h |
 | 81 | 2026-12-22 | 核心模組 Colonist 的 coverage 與 mutation、工具進 repo（施家瑋） | 請 AI 對核心模組 `colonist.gd` 分別用人寫、agent 寫的測試量行 coverage 與 mutation score，並把 12/16 探路時 AI 寫的 `mini_coverage.py`、`mini_mutate.py` 整理後放進 `tools/` | 接受 | | 結果見 `docs/quality/colonist-coverage-mutation.md`：coverage 人寫 91.8%、agent 93.4%、全部 98.4%；mutation 186 個，人寫 72.6%、agent 45.2%、全部 82.3%（扣掉 AI 判斷、施家瑋確認的 12 個等價 mutant 為 77.6%、48.3%、87.9%）。AI 改了工具：補 `--remote-debug`（12/18 發現的卡住問題）、新增 `--split` 讓一次執行就能分開算人寫與 agent 的分數、`--shard` 平行執行，另寫 `merge_mutation.py`。AI 自己發現並修正的問題：平行執行時 `config_test`、`nfr_test` 寫同一個 `user://` 檔案，第一次 3 份基準測試就失敗，改成每份複本各用自己的 user 資料夾（只改暫存複本）；`0.000001` 被四捨五入回同一個值，產生一個和原程式相同的 mutant。13 個 timeout 逐一確認是無限迴圈才算被抓到。工具由施家瑋審過才進 repo | 0.5h |
 | 82 | 2026-12-22 | TC-IF-02～04 的測試與 alive_metrics 補充測試（施家瑋） | 施家瑋決定 TC-IF-03、04 交給 agent、TC-IF-02 先寫紅燈測試交給 B6 後，請 AI 寫三個 TC 的 agent 測試、寫 `alive_metrics_test` 補崩潰殖民者的說明（施家瑋親手寫），並更新線上 STS | 接受 | | PR #33：`tests/agent/integration/interfaces_test.gd` 3 個測試在 main 上直接通過，AI 故意改壞 5 處（換日順序、存活人數、結算的自動化數、失敗原因、天數）都會失敗；為了結果固定，用 `GameConfig.new()` 並拿掉當天的危機波次。PR #34：`station_dispatch_test.gd` 步驟 1、4 通過，步驟 2（OPERATE 不檢查可指派）、3（沒有程式連接 `repair_needed`）在 main 失敗，留給 B6；檔名改成和 STS 原本寫的不同，避免兩個 PR 改同一個檔案。施家瑋的測試第一次跑是紅的（死亡的殖民者漏設 `hp = 0`），AI 只指出原因、沒有改，由施家瑋自己補；之後 111 個全過，`ColonistRoster` 也排除崩潰的人時會失敗，commit 不加 AI 的 Co-Authored-By。AI 另發現 `GameClock` 公開 `secondsInDay` 與 `crisisManager.coefficient`，IF-06 規定不給 UI，寫進 PR #33 提醒 B6。線上 STS：TC-IF-02～04 撰寫者改為 Agent（Claude Code）、路徑改為實際位置，1.2 節補上崩潰殖民者的測試，改完匯出全文核對 | 0.25h |
+| 83 | 2026-12-23 | PR #35、#36 審查（施家瑋） | 請 AI 審查張晏碩的 PR #35（B5b 分派規則）與 PR #36（B6 主迴圈）：重跑測試、確認先紅後綠、用 mutation 與探測測試查證，並起草審查留言 | 接受 | | 施家瑋看過查證結果與草稿後才送出：#35 Approve，#36 Request changes。#35：117 個測試全過，另發現一忙一閒的殖民者搶最後一份食物時不照建立先後（`FR-CTL-06`）。#36：和 main 合併後 140 個測試全過，但重現兩個問題：被指定的操作者沒在操作時農田也有產出（`FR-STN-06`）；操作中的農田壞到 100% 時工作不會停、操作者卡住（`FR-CTL-12`）。修法與補測試由 AI 起草並在本機跑過，附在留言中，由張晏碩決定是否採用；統計時這些測試算 agent 起草 | 0.5h |
+| 84 | 2026-12-23 | PR #36 複審（施家瑋） | 請 AI 複審張晏碩修改後的 PR #36：核對 #83 的意見有沒有處理、重跑測試、確認先紅後綠、用 mutation 與隨機模擬查證，並起草複審留言 | 接受 | | 施家瑋看過查證結果與草稿後送出 Approve。兩個問題都已修好：146 個測試全過，3 個操作者測試在修正前確實失敗，手動 7 個 mutant 全被抓到，12 局隨機模擬只剩張晏碩列出的已知限制（休息或進食中被指定第二座農田時，兩座會同時產出）。留言只有建議：自動維修優先度 4 與已知限制寫進 SDS、改函式名稱與過時註解、更新張晏碩的 UML 圖 | 0.3h |
+| 85 | 2026-12-23 | UML v1.2：依實作更新（施家瑋） | 請 AI 比對 `src/` 與太空站與危機類別圖、危機觸發循序圖，依期末實作更新兩張圖、設計說明、追溯表與 `docs/uml/README.md`，並實際繪圖檢查 | 接受 | | 施家瑋審過 diff。類別圖補上實作時新增的類別（`GameConfig`、`FacilityCatalog`、`CrisisRandom`、`CrisisContext`、`CrisisCategory`、`ColonistRoster`、`GameSession`）與方法，循序圖的換日順序改成和程式一致。AI 用腳本比對類別圖和 `src/` 的類別與公開方法，沒有遺漏。施家瑋決定等 PR #36 合併後再開 PR，讓圖對應到合併後的程式。`UI-11` 的提醒還沒有實作，圖上已註明；張晏碩負責的圖沒有改 | 0.3h |
 
 ## 小計
 
@@ -53,7 +56,7 @@ commit 時用 scope `ai-log`。
 
 | 項目 | 數 |
 | --- | --- |
-| 紀錄筆數 | 36 |
-| 接受 ／ 修正後接受 ／ 部分接受 ／ 拒絕 | 21 ／ 11 ／ 2 ／ 2 |
+| 紀錄筆數 | 39 |
+| 接受 ／ 修正後接受 ／ 部分接受 ／ 拒絕 | 24 ／ 11 ／ 2 ／ 2 |
 | `API` 筆數 | 0 |
 | `INV` 筆數（含 `DUP`） | 0 |

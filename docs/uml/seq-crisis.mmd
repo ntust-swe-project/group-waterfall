@@ -4,6 +4,7 @@ sequenceDiagram
     participant GC as GameClock
     participant CM as CrisisManager
     participant W as Wave
+    participant CR as Crisis
     participant ST as Station
     participant F as Facility
     participant TD as TaskDispatcher
@@ -13,30 +14,37 @@ sequenceDiagram
     Note over GC,CM: 第 d 天開始
     GC->>CM: onNewDay(d)
     CM->>CM: 強度 = baseIntensity(d) × coefficient
-    CM->>CM: scheduleWave(d)：用 seed 決定事件與觸發秒數
+    CM->>CM: scheduleWave(d)：用 CrisisRandom 決定事件與觸發秒數
     CM-->>W: 建立並初始化當日 Wave（含危機事件）
     Note over CM,UI: 觸發前不通知介面（FR-CRI-03 無預警）
 
     loop 每一幀
         GC->>GC: tick(delta)
-        GC->>CM: tick(秒數)
-        opt 到達觸發秒數
-            CM->>W: trigger()
+        GC->>ST: isCommDown()：累計或歸零通訊中斷秒數
+        GC->>CM: tick(secondsInDay)
+        opt 到達觸發秒數，且當日波次尚未觸發
+            CM->>W: trigger(ctx, stopCheck)
             loop 波次中的每個危機事件
+                W->>CR: apply(ctx)
                 alt 隕石撞擊
-                    W->>ST: 隨機選 1 個已建成的設施
-                    ST->>F: takeDamage(嚴重度)（含相鄰設施）
+                    CR->>ST: getBuiltFacilities()，選 1 個
+                    CR->>ST: damageFacilities(目標和相鄰設施)
                 else 通訊干擾
-                    W->>ST: 選 1 座通訊設施
-                    ST->>F: takeDamage(嚴重度)
+                    CR->>ST: getCommFacilities()，選 1 座
+                    CR->>ST: damageFacilities(目標)
                 else 設備故障
-                    W->>ST: 隨機選 1 個運作中的設施
-                    ST->>F: takeDamage(嚴重度)
+                    CR->>ST: getOperatingFacilities()，選 1 個
+                    CR->>ST: damageFacilities(目標)
                 else 殖民者狀態惡化（IF-07）
-                    W->>C: receiveCrisis(等級 L, 30 秒)
+                    CR->>C: receiveCrisis(等級 L, 30 秒)
                     Note right of C: D = max(0, L − 耐受性)<br/>效果依 FR-COL-19、20<br/>前一次未結束時覆蓋，不疊加
+                else 沒有可選的目標
+                    CR-->>W: false
+                    W->>W: 換成第一種有目標的危機，再 apply(ctx)
                 end
-                opt 本次危機造成任一設施損壞程度增加
+                opt 本次危機要求設施受損
+                    ST->>ST: 總和超過上限時依比例縮小（FR-STN-18）
+                    ST->>F: takeDamage(損壞量)
                     ST->>ST: computeIntegrity()
                     loop 每個本次損壞程度增加的設施
                         ST->>ST: onFacilityDamaged(facility)
@@ -47,30 +55,33 @@ sequenceDiagram
                         end
                     end
                 end
-                W-->>UI: 危機發生的提醒（UI-11）
-                GC->>ST: 事件後讀取完整度、通訊中斷（IF-08）
-                GC->>C: 事件後讀取存活人數（IF-08）
-                break 本事件使完整度 < 25%、通訊中斷滿 120 秒或全員死亡
+                W-->>UI: 危機發生的提醒（UI-11，尚未實作）
+                W->>GC: stopCheck()，即 checkFailure()
+                GC->>ST: computeIntegrity()（IF-08）
+                GC->>C: 讀取存活人數（IF-08）
+                break 完整度 < 25%、通訊中斷滿 120 秒或全員死亡
                     GC->>GC: endGame(LOST, 失敗條件)
-                    GC->>CM: 封存遊戲結束當日的除錯資料（NFR-09）
-                    CM->>CM: writeDebugLog(d)
+                    GC->>CM: writeDebugLog(d)（NFR-09）
+                    GC-->>W: true
                     Note over GC: 當場結束，不再處理本波後續事件
                 end
             end
         end
-        GC->>ST: 每幀讀取完整度、通訊中斷（IF-08）
-        GC->>C: 每幀讀取存活人數（IF-08）
+        GC->>GC: checkFailure()
+        GC->>ST: computeIntegrity()（IF-08）
+        GC->>C: 讀取存活人數（IF-08）
         break 完整度 < 25%、通訊中斷滿 120 秒或全員死亡
             GC->>GC: endGame(LOST, 失敗條件)
-            GC->>CM: 封存遊戲結束當日的除錯資料（NFR-09）
-            CM->>CM: writeDebugLog(d)
+            GC->>CM: writeDebugLog(d)（NFR-09）
             Note over GC: 當場結束，不再執行後面的流程
         end
     end
 
     Note over GC,CM: 第 d 天結束
+    GC->>ST: collectProduction()：當天產出加進物資
     GC->>ST: dailyDecay()：每日受損 +10、達門檻波及相鄰 +5
-    opt dailyDecay() 造成任一設施的損壞程度變化
+    opt dailyDecay() 造成任一設施的損壞程度增加
+        ST->>F: takeDamage(損壞量)
         ST->>ST: computeIntegrity()
         loop 每個本次損壞程度增加的設施
             ST->>ST: onFacilityDamaged(facility)
@@ -81,23 +92,23 @@ sequenceDiagram
             end
         end
     end
-    GC->>ST: 讀取最新完整度、通訊中斷（IF-08）
+    GC->>GC: checkFailure()
+    GC->>ST: computeIntegrity()（IF-08）
     GC->>C: 讀取存活人數（IF-08）
     alt 換日損壞後觸發任一失敗條件
         GC->>GC: endGame(LOST, 失敗條件)
-        GC->>CM: 封存遊戲結束當日的除錯資料（NFR-09）
-        CM->>CM: writeDebugLog(d)
+        GC->>CM: writeDebugLog(d)（NFR-09）
         Note over GC: 當場失敗，不再評估隔天係數或開始下一日
     else 尚未觸發失敗
         GC->>CM: onDayEnd(d)
-        CM->>ST: 取得物資、完整度、自動化設施數（IF-08）
-        CM->>C: 取得殖民者狀態（IF-08）
-        CM->>CM: evaluateDevelopment()：係數限制在 0.7～1.3、比前一天最多變 0.1
         CM->>CM: writeDebugLog(d)：只寫進紀錄檔（NFR-09）
+        CM->>ST: 取得物資、完整度、自動化設施數（IF-08）
+        CM->>C: 取得存活人數（IF-08）
+        CM->>CM: evaluateDevelopment()：係數限制在 0.7～1.3、比前一天最多變 0.1
         alt d = 30（第 30 天結束）
-            GC->>GC: endGame(WON, 無失敗條件)
+            GC->>GC: endGame(WON)
             Note over GC: 完成結算，不會排程第 31 天
         else d < 30
-            Note over GC,CM: 隔天採用已計算的調整係數
+            GC->>CM: onNewDay(d + 1)：採用新的調整係數
         end
     end
