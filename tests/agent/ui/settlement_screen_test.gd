@@ -87,7 +87,9 @@ func test_restart_from_settlement() -> void:
 	var screen := _open()
 	if screen == null:
 		return
-	ScreenProbe.press((screen.get_node("%StationMap") as StationMap).cellAt(Vector2i(0, 0)))
+	var cell := (screen.get_node("%StationMap") as StationMap).cellAt(Vector2i(0, 0))
+	cell.button_pressed = true
+	ScreenProbe.press(cell)
 	screen.session.colonists[0].hp = 50
 	_lose_on_day_12(screen)
 
@@ -108,5 +110,6 @@ func test_restart_from_settlement() -> void:
 		assert_int(colonist.stress).is_equal(0)
 		assert_bool(colonist.isAlive).is_true()
 	assert_array(screen.session.dispatcher.getTasks()).is_empty()
+	assert_bool(cell.button_pressed).is_false()
 	assert_bool((screen.get_node("%CommandPanel") as CommandPanel).target == CommandPanel.NO_TARGET).is_true()
 	assert_str((screen.get_node("%StationMap") as StationMap).cellAt(Vector2i(0, 7)).text).is_empty()

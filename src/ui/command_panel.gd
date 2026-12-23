@@ -7,27 +7,146 @@
 class_name CommandPanel
 extends VBoxContainer
 
+## The player pressed a command button, whether or not a task came out of it.
+signal command_given
+
 ## No cell is picked.
 const NO_TARGET := Vector2i(-1, -1)
 
 var target: Vector2i = NO_TARGET
 
+var _station: Station = null
+var _dispatcher: TaskDispatcher = null
+# FacilitySpec -> its build button.
+var _buildButtons: Dictionary = {}
+
+@onready var _targetLabel: Label = %TargetLabel
+@onready var _priority: OptionButton = %PriorityPicker
+@onready var _colonist: OptionButton = %ColonistPicker
+@onready var _buildRow: HBoxContainer = %BuildButtons
+@onready var _repair: Button = %RepairButton
+@onready var _operate: Button = %OperateButton
+@onready var _message: Label = %CommandMessage
+
+
+func _ready() -> void:
+	for priority in range(TaskDispatcher.MIN_PRIORITY, TaskDispatcher.MAX_PRIORITY + 1):
+		_priority.add_item(str(priority), priority)
+	_repair.pressed.connect(_giveWork.bind(TaskKind.REPAIR))
+	_operate.pressed.connect(_giveWork.bind(TaskKind.OPERATE))
+
+
+## The targetId TaskDispatcher uses for the facility at [param cell].
+static func targetIdOf(cell: Vector2i) -> String:
+	return "%d,%d" % [cell.x, cell.y]
+
 
 ## Works with [param session] from now on, with no target picked.
-func open(_session: GameSession) -> void:
-	pass
+func open(session: GameSession) -> void:
+	_station = session.clock.station
+	_dispatcher = session.dispatcher
+	target = NO_TARGET
+	_message.text = ""
+	_colonist.clear()
+	_colonist.add_item("自動分派")
+	for colonist: Colonist in session.colonists:
+		_colonist.add_item("殖民者 " + colonist.id)
+		_colonist.set_item_metadata(-1, colonist.id)
+	for button: Button in _buildButtons.values():
+		_buildRow.remove_child(button)
+		button.queue_free()
+	_buildButtons.clear()
+	for spec in FacilityCatalog.all(session.clock.config):
+		var button := Button.new()
+		button.text = "建造%s（%d 物資）" % [UiText.facility(spec.name), spec.buildCost]
+		button.pressed.connect(_build.bind(spec))
+		_buildRow.add_child(button)
+		_buildButtons[spec] = button
+	_resetOptions()
 
 
 ## Picks [param cell] and sets the priority back to 3 (UI-06).
-func selectTarget(_cell: Vector2i) -> void:
-	pass
+func selectTarget(cell: Vector2i) -> void:
+	target = cell
+	_message.text = ""
+	_resetOptions()
+	refresh()
 
 
 ## The build button of the facility kind [param specName], or null.
-func buildButton(_specName: String) -> Button:
+func buildButton(specName: String) -> Button:
+	for spec: FacilitySpec in _buildButtons:
+		if spec.name == specName:
+			return _buildButtons[spec]
 	return null
 
 
 ## Updates the target text and which buttons can be pressed.
 func refresh() -> void:
-	pass
+	if target == NO_TARGET:
+		_targetLabel.text = "請先點選地圖上的格子"
+	else:
+		_targetLabel.text = "目標：" + UiText.place(_station, target)
+	for spec: FacilitySpec in _buildButtons:
+		(_buildButtons[spec] as Button).disabled = not _canBuild(spec)
+	_repair.disabled = not _canWork(TaskKind.REPAIR)
+	_operate.disabled = not _canWork(TaskKind.OPERATE)
+
+
+func _resetOptions() -> void:
+	_priority.select(_priority.get_item_index(Task.DEFAULT_PRIORITY))
+	_colonist.select(0)
+
+
+func _canBuild(spec: FacilitySpec) -> bool:
+	return (target != NO_TARGET and _station.getFacilityAt(target) == null
+		and _station.canBuild(spec))
+
+
+# REPAIR needs a damaged facility, OPERATE a manual one nobody operates; both
+# only while no such work is already under way there.
+func _canWork(kind: int) -> bool:
+	if target == NO_TARGET or _hasOpenTask(kind):
+		return false
+	var facility := _station.getFacilityAt(target)
+	if facility == null or not facility.built:
+		return false
+	if kind == TaskKind.REPAIR:
+		return facility.damage > 0
+	return facility is ManualFacility and (facility as ManualFacility).isAssignable()
+
+
+func _hasOpenTask(kind: int) -> bool:
+	var targetId := targetIdOf(target)
+	return _dispatcher.getTasks().any(func(task: Task) -> bool:
+		return (task.kind == kind and task.targetId == targetId
+			and task.status != TaskStatus.COMPLETED and task.status != TaskStatus.CANCELED))
+
+
+# requestBuild() refuses a taken cell, no target or too little supply itself.
+func _build(spec: FacilitySpec) -> void:
+	var facility := _station.requestBuild(spec, target)
+	if facility != null and _submit(TaskKind.BUILD) == null:
+		_station.cancelBuild(facility)
+	command_given.emit()
+
+
+func _giveWork(kind: int) -> void:
+	if not _canWork(kind):
+		return
+	_submit(kind)
+	command_given.emit()
+
+
+# Submits a task on the target with the picked options; null when refused.
+func _submit(kind: int) -> Task:
+	var chosen: Variant = _colonist.get_selected_metadata()
+	var colonistId: String = "" if chosen == null else chosen
+	var task := _dispatcher.submitPlayerTask(
+		kind, targetIdOf(target), _priority.get_selected_id(), colonistId)
+	if task == null:
+		_message.text = "無法下令，請換一個執行者或目標"
+	else:
+		_message.text = "已下令：%s %s，優先度 %d" % [
+			UiText.taskKind(kind), UiText.place(_station, target), task.priority]
+	return task

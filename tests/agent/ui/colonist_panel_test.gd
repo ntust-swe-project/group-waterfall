@@ -16,6 +16,8 @@ func test_colonist_panel() -> void:
 	# 步驟 1：選擇 A
 	assert_bool(ScreenProbe.press(panel.buttonOf("A"))).is_true()
 	assert_bool(detail.is_visible_in_tree()).is_true()
+	assert_bool(panel.buttonOf("A").button_pressed).is_true()
+	assert_bool(panel.buttonOf("B").button_pressed).is_false()
 
 	# 步驟 2：數值；生理、心理分開
 	assert_str(ScreenProbe.label(screen, "BodyLabel").text).is_equal("生理：HP 100、飽食度 30")

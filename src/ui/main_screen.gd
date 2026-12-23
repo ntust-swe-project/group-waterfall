@@ -8,26 +8,98 @@ extends Control
 
 var session: GameSession = null
 
+@onready var _game: Control = %Game
+@onready var _hud: Hud = %Hud
+@onready var _map: StationMap = %StationMap
+@onready var _commands: CommandPanel = %CommandPanel
+@onready var _colonists: ColonistPanel = %ColonistPanel
+@onready var _damageList: Label = %DamageList
+@onready var _tasks: TaskList = %TaskList
+@onready var _settlement: SettlementScreen = %SettlementScreen
+
+
+func _ready() -> void:
+	_map.cell_selected.connect(_commands.selectTarget)
+	_commands.command_given.connect(refresh)
+	_tasks.task_canceled.connect(refresh)
+	_settlement.restart_requested.connect(func() -> void: startNewGame(randi()))
+	startNewGame(randi())
+
+
+func _process(delta: float) -> void:
+	advance(delta)
+
 
 ## Starts a run and shows the main screen (FR-CORE-01, FR-CORE-15).
 ## [param seed] and [param config] go to GameSession.startNewGame().
-func startNewGame(_seed: int = 0, _config: GameConfig = null) -> void:
-	pass
+func startNewGame(seed: int = 0, config: GameConfig = null) -> void:
+	session = GameSession.new()
+	session.startNewGame(seed, config)
+	_map.clearSelection()
+	_commands.open(session)
+	_colonists.open(session.colonists)
+	_tasks.open(session.dispatcher, session.clock.station)
+	refresh()
 
 
 ## Moves the run on by [param delta] seconds and updates the screen.
-func advance(_delta: float) -> void:
-	pass
+func advance(delta: float) -> void:
+	if session.clock.state != GameState.PLAYING:
+		return
+	session.step(delta)
+	refresh()
 
 
 ## What the core flow gives the screen (IF-06). It has no remaining time
 ## (FR-CORE-04) and no pressure coefficient (FR-CRI-14): the panels never get
 ## the clock itself.
 func coreInfo() -> Dictionary:
-	return {}
+	var clock := session.clock
+	return {
+		"day": clock.day,
+		"state": clock.state,
+		"failReason": clock.failReason,
+		"settlement": clock.settlement,
+	}
 
 
 ## Shows the current state in every panel, or the settlement once the run has
 ## ended (FR-CORE-11, UI-07).
 func refresh() -> void:
-	pass
+	var info := coreInfo()
+	var ended: bool = info["state"] != GameState.PLAYING
+	_game.visible = not ended
+	_settlement.visible = ended
+	if ended:
+		_settlement.showResult(info)
+		return
+	var station := session.clock.station
+	_hud.showState(info["day"], station, _crisisText(info["day"]))
+	_map.showStation(station, session.dispatcher.getTasks())
+	_commands.refresh()
+	_colonists.refresh()
+	_damageList.text = _damageText(station)
+	_tasks.refresh()
+
+
+# The latest crises, while they still matter: on the day they happened, or as
+# long as a colonist still suffers from one (UI-11). Only waves that have
+# already fired are in history, so nothing is given away early (FR-CRI-03).
+func _crisisText(day: int) -> String:
+	var history := session.clock.crisisManager.history
+	if history.is_empty():
+		return ""
+	var wave: Wave = history.back()
+	var suffering := session.colonists.any(
+		func(c: Colonist) -> bool: return c.isAlive and c.currentCrisisImpact > 0)
+	if wave.day != day and not suffering:
+		return ""
+	return "危機發生：" + "、".join(wave.crises.map(UiText.crisis))
+
+
+# Every damaged facility with its damage (FR-STN-14, IF-05).
+func _damageText(station: Station) -> String:
+	var lines := station.getDamagedFacilities().map(func(f: Facility) -> String:
+		return "%s %s　損壞 %d%%%s" % [UiText.facility(f.spec.name), UiText.cell(f.position),
+			f.damage, "" if f.isOperating() else "（停止運作）"])
+	return "沒有受損的設施" if lines.is_empty() else "\n".join(lines)

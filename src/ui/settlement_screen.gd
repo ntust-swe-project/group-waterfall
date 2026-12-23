@@ -5,7 +5,24 @@ extends CenterContainer
 
 signal restart_requested
 
+@onready var _result: Label = %ResultLabel
+@onready var _reason: Label = %ReasonLabel
+@onready var _metrics: Label = %MetricsLabel
+@onready var _score: Label = %ScoreLabel
+
+
+func _ready() -> void:
+	(%RestartButton as Button).pressed.connect(restart_requested.emit)
+
 
 ## [param info] is MainScreen.coreInfo().
-func showResult(_info: Dictionary) -> void:
-	pass
+func showResult(info: Dictionary) -> void:
+	var settlement: Settlement = info["settlement"]
+	var won: bool = info["state"] == GameState.WON
+	_result.text = "%s　第 %d 天" % ["勝利" if won else "失敗", settlement.dayReached]
+	_reason.text = UiText.failReason(info["failReason"])
+	_reason.visible = not won
+	_metrics.text = "太空站規模 %d\n自動化設施 %d\n完整度 %s\n存活殖民者 %d" % [
+		settlement.builtCount, settlement.autoCount,
+		UiText.percent(settlement.integrity), settlement.aliveColonists]
+	_score.text = "總分 %d" % settlement.computeScore()

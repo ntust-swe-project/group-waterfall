@@ -174,3 +174,40 @@ func test_no_duplicate_command_on_one_target() -> void:
 	_button(screen, "OperateButton").pressed.emit()
 
 	assert_int(screen.session.dispatcher.getTasks().size()).is_equal(1)
+
+
+# 清單增加新工作時，已選取的工作維持選取
+func test_picked_task_stays_picked_when_list_changes() -> void:
+	var screen := _open()
+	if screen == null:
+		return
+	var items := screen.get_node("%TaskItems") as ItemList
+	for cell: Vector2i in [EMPTY, Vector2i(1, 0)]:
+		_pick(screen, cell)
+		ScreenProbe.press((screen.get_node("%CommandPanel") as CommandPanel).buildButton(FacilityCatalog.MANUAL_FARM))
+	assert_int(items.item_count).is_equal(2)
+	items.select(1)
+
+	# The first task leaves the list, so the picked one moves up to row 0.
+	screen.session.dispatcher.cancelTask(screen.session.dispatcher.getTasks()[0].id)
+	screen.refresh()
+
+	assert_int(items.item_count).is_equal(1)
+	assert_array(items.get_selected_items()).contains_exactly([0])
+
+
+# FR-COL-14：進食由殖民者自己決定，玩家不能從清單取消
+func test_self_care_cannot_be_canceled() -> void:
+	var screen := _open()
+	if screen == null:
+		return
+	screen.session.colonists[0].satiety = TaskDispatcher.EAT_SATIETY_THRESHOLD
+	screen.advance(0.1)
+	var items := screen.get_node("%TaskItems") as ItemList
+	assert_int(items.item_count).is_equal(1)
+	assert_str(items.get_item_text(0)).contains("進食")
+	items.select(0)
+	items.item_selected.emit(0)
+	assert_bool(_button(screen, "CancelButton").disabled).is_true()
+	_button(screen, "CancelButton").pressed.emit()
+	assert_int(items.item_count).is_equal(1)
