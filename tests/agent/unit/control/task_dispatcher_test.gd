@@ -742,3 +742,311 @@ func _running_task_of_dead_colonist_is_requeued() -> void:
 	dispatcher.dispatch()
 	_assert_running(b, task)
 	assert_float(task.progress).is_equal_approx(0.4, 0.0001)
+
+
+# 審查人施家瑋提供（PR #30）
+# FR-CTL-05 邊界：執行 3 時 4 生效 → 中斷
+func test_priority_one_higher_interrupts() -> void:
+	var c := _make_colonist("A")
+	var dispatcher := TaskDispatcher.new(Station.new(10), [c])
+	var low := dispatcher.submitPlayerTask(TaskKind.BUILD, "F1", 3)
+	dispatcher.tick(1.0); dispatcher.dispatch()
+	var high := dispatcher.submitPlayerTask(TaskKind.BUILD, "F2", 4)
+	dispatcher.tick(1.0); dispatcher.dispatch()
+	_assert_running(c, high)
+	assert_int(low.status).is_equal(TaskStatus.PAUSED)
+
+
+# 審查人施家瑋提供（PR #30）
+# FR-COL-22：崩潰中的殖民者不會因中斷拿到新的一般工作
+func test_collapsed_colonist_not_given_higher_work() -> void:
+	var c := _make_colonist("A")
+	var dispatcher := TaskDispatcher.new(Station.new(10), [c])
+	dispatcher.submitPlayerTask(TaskKind.BUILD, "F1", 2)
+	dispatcher.tick(1.0); dispatcher.dispatch()
+	c.stress = 50
+	var high := dispatcher.submitPlayerTask(TaskKind.BUILD, "F2", 5)
+	dispatcher.tick(1.0); dispatcher.dispatch()
+	assert_int(high.status).is_equal(TaskStatus.QUEUED)
+	assert_object(c.currentTask).is_not_same(high)
+
+
+# 審查人施家瑋提供（PR #30）
+# FR-CTL-05：同一次 dispatch() 可以中斷兩個人
+func test_two_interruptions_in_one_dispatch() -> void:
+	var a := _make_colonist("A"); var b := _make_colonist("B")
+	var dispatcher := TaskDispatcher.new(Station.new(10), [a, b])
+	var l1 := dispatcher.submitPlayerTask(TaskKind.BUILD, "F1", 2)
+	var l2 := dispatcher.submitPlayerTask(TaskKind.BUILD, "F2", 2)
+	dispatcher.tick(1.0); dispatcher.dispatch()
+	var h1 := dispatcher.submitPlayerTask(TaskKind.BUILD, "F3", 5)
+	var h2 := dispatcher.submitPlayerTask(TaskKind.BUILD, "F4", 5)
+	dispatcher.tick(1.0); dispatcher.dispatch()
+	_assert_running(a, h1)
+	_assert_running(b, h2)
+	assert_int(l1.status).is_equal(TaskStatus.PAUSED)
+	assert_int(l2.status).is_equal(TaskStatus.PAUSED)
+
+
+# ---------------------------------------------------------------------------
+# Follow-ups of the PR #30 and #31 reviews: paused REST, choosing the
+# colonist, self-care order across colonists, and requested colonists.
+# FR-CTL-06, FR-CTL-07, FR-CTL-10, FR-CTL-11, FR-COL-24, FR-COL-25,
+# FR-STN-06, SDS 4.1.2. Written before the new dispatch rules are
+# implemented, so the tests of new rules fail on the current TaskDispatcher.
+#
+# Agreed design used here, on top of the ones above:
+# - dispatch() goes through the tasks in order and picks a colonist for each:
+#   EAT and REST by creationOrder, to their idle owner; normal work by
+#   priority, then creationOrder, to the idle colonist who can work with the
+#   highest calculateEfficiency(task.kind), the first in colonists on a tie.
+# - Work requested for a colonist who died, also before the work started,
+#   becomes WAITING with
+#   TaskDispatcher.WAITING_REASON_REQUESTED_COLONIST_DEAD, goes to nobody
+#   else, and its farm has no operator any more.
+# - cancelTask() on OPERATE work with a requested colonist releases the
+#   operator of the farm.
+# ---------------------------------------------------------------------------
+
+
+## Expected waiting reason of work whose requested colonist died.
+const REASON_REQUESTED_COLONIST_DEAD: String = "指定的殖民者已死亡"
+
+
+## Number of tasks of [param kind] the dispatcher holds.
+func _count_of_kind(dispatcher: TaskDispatcher, kind: int) -> int:
+	var count := 0
+	for task in dispatcher.getTasks():
+		if task.kind == kind:
+			count += 1
+	return count
+
+
+# FR-CTL-07、FR-COL-25
+# 休息被 interruptAndSaveProgress() 暫停後，下一次 dispatch() 接著休息；
+# 重複檢查也不會多一項 REST。
+func test_paused_rest_is_resumed() -> void:
+	var station := Station.new(10)
+	var c := _make_colonist("A")
+	c.stress = 38
+	var dispatcher := TaskDispatcher.new(station, [c])
+
+	dispatcher.checkSelfCare("A")
+	var rest := _find_task(dispatcher, TaskKind.REST, "A")
+	if not _all_present([rest]):
+		return
+	dispatcher.dispatch()
+	_assert_running(c, rest)
+
+	dispatcher.interruptAndSaveProgress(rest.id)
+	assert_int(rest.status).is_equal(TaskStatus.PAUSED)
+	assert_object(c.currentTask).is_null()
+
+	dispatcher.dispatch()
+	_assert_running(c, rest)
+	assert_int(_count_of_kind(dispatcher, TaskKind.REST)).is_equal(1)
+	dispatcher.checkSelfCare("A")
+	assert_int(_count_of_kind(dispatcher, TaskKind.REST)).is_equal(1)
+
+
+# SDS 4.1.2 步驟 4 / FR-CTL-11
+func test_most_efficient_idle_colonist_is_chosen() -> void:
+	_higher_skill_is_chosen()
+	_same_efficiency_takes_first_in_array()
+	_efficiency_counts_not_only_skill()
+
+
+# 情境一：甲建造專長 0、乙建造專長 2 → 由乙執行。甲排在前面，
+# 所以「照 colonists 順序拿工作」的分派會把工作給甲。
+func _higher_skill_is_chosen() -> void:
+	var station := Station.new(10)
+	var a := _make_colonist("A")
+	var b := _make_colonist("B")
+	b.buildSkill = 2
+	var dispatcher := TaskDispatcher.new(station, [a, b])
+
+	var task := dispatcher.submitPlayerTask(TaskKind.BUILD, "F1")
+	if not _all_present([task]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(b, task)
+	assert_object(a.currentTask).is_null()
+
+
+# 情境二：專長相同 → 由 colonists 陣列中較前面的人執行。
+# 陣列是 [B, A]，所以比的是陣列位置，不是 id。
+func _same_efficiency_takes_first_in_array() -> void:
+	var station := Station.new(10)
+	var a := _make_colonist("A")
+	var b := _make_colonist("B")
+	a.buildSkill = 1
+	b.buildSkill = 1
+	var dispatcher := TaskDispatcher.new(station, [b, a])
+
+	var task := dispatcher.submitPlayerTask(TaskKind.BUILD, "F1")
+	if not _all_present([task]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(b, task)
+	assert_object(a.currentTask).is_null()
+
+
+# 情境三：乙專長 2 但飽食度 4（0.8 × 1.2 = 0.96）、甲專長 0（1.0）→ 由甲執行。
+# 乙排在前面，所以只看順序或只看專長的分派都會把工作給乙。
+func _efficiency_counts_not_only_skill() -> void:
+	var station := Station.new(10)
+	var a := _make_colonist("A")
+	var b := _make_colonist("B")
+	b.buildSkill = 2
+	b.satiety = 4
+	var dispatcher := TaskDispatcher.new(station, [b, a])
+	assert_float(a.calculateEfficiency(TaskKind.BUILD)).is_equal_approx(1.0, 0.0001)
+	assert_float(b.calculateEfficiency(TaskKind.BUILD)).is_equal_approx(0.96, 0.0001)
+
+	var task := dispatcher.submitPlayerTask(TaskKind.BUILD, "F1")
+	if not _all_present([task]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(a, task)
+	assert_object(b.currentTask).is_null()
+
+
+# FR-CTL-06
+# 只有 1 份食物，colonists 是 [A, B]，B 的 EAT 先建立 → B 在吃，A 的 EAT 取消。
+func test_self_care_across_colonists_by_creation_order() -> void:
+	var station := Station.new(1)
+	var a := _make_colonist("A")
+	var b := _make_colonist("B")
+	a.satiety = 8
+	b.satiety = 8
+	var dispatcher := TaskDispatcher.new(station, [a, b])
+
+	dispatcher.checkSelfCare("B")
+	dispatcher.checkSelfCare("A")
+	var eatA := _find_task(dispatcher, TaskKind.EAT, "A")
+	var eatB := _find_task(dispatcher, TaskKind.EAT, "B")
+	if not _all_present([eatA, eatB]):
+		return
+	assert_int(eatB.creationOrder).is_less(eatA.creationOrder)
+
+	dispatcher.dispatch()
+	_assert_running(b, eatB)
+	assert_int(eatB.reservedSupply).is_equal(1)
+	assert_int(eatA.status).is_equal(TaskStatus.CANCELED)
+	assert_int(eatA.reservedSupply).is_equal(0)
+	assert_object(a.currentTask).is_null()
+
+
+# SDS 4.1.2 第 8 點 / FR-CTL-10、FR-COL-24
+# 指定的殖民者死亡 → 工作 WAITING 並有原因，不交給別人，農田沒有操作者。
+func test_requested_colonist_dead_task_waits() -> void:
+	# 常數還不存在時，直接寫 TaskDispatcher.<常數> 會讓整個檔案無法解析，
+	# 所以從常數表讀取。
+	var constants := (TaskDispatcher as GDScript).get_script_constant_map()
+	assert_str(str(constants.get("WAITING_REASON_REQUESTED_COLONIST_DEAD", ""))) \
+			.is_equal(REASON_REQUESTED_COLONIST_DEAD)
+
+	_requested_colonist_dies_while_working()
+	_requested_colonist_dies_during_delay()
+
+
+# 情境一：甲執行中死亡 → WAITING，閒置的乙不接手。
+# 再 dispatch() 一次結果相同（農田可用也不會退回排隊）。
+func _requested_colonist_dies_while_working() -> void:
+	var station := Station.new(10)
+	var farm := _place_farm(station, Vector2i(0, 0)) as ManualFacility
+	var a := _make_colonist("A")
+	var b := _make_colonist("B")
+	var dispatcher := TaskDispatcher.new(station, [a, b])
+
+	var task := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target_of(Vector2i(0, 0)), 3, "A")
+	if not _all_present([task]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(a, task)
+	assert_object(farm.operator).is_same(a)
+
+	a.hp = 0
+	assert_bool(a.isAlive).is_false()
+	assert_bool(b.canAcceptNormalWork()).is_true()
+	for i in 2:
+		dispatcher.dispatch()
+		assert_int(task.status).is_equal(TaskStatus.WAITING)
+		assert_str(task.waitingReason).is_equal(REASON_REQUESTED_COLONIST_DEAD)
+		assert_object(b.currentTask).is_null()
+		assert_object(farm.operator).is_null()
+
+
+# 情境二：指令延遲還沒過（0.5 秒）甲就死亡 → 下一次 dispatch() 就變 WAITING，
+# 閒置的乙不接手；延遲時間過後再 dispatch() 結果相同。
+func _requested_colonist_dies_during_delay() -> void:
+	var station := Station.new(10)
+	var farm := _place_farm(station, Vector2i(0, 0)) as ManualFacility
+	var a := _make_colonist("A")
+	var b := _make_colonist("B")
+	var dispatcher := TaskDispatcher.new(station, [a, b])
+
+	var task := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target_of(Vector2i(0, 0)), 3, "A")
+	if not _all_present([task]):
+		return
+	dispatcher.tick(0.5)
+	assert_int(task.status).is_equal(TaskStatus.PENDING_DELAY)
+	assert_object(farm.operator).is_same(a)
+
+	a.hp = 0
+	assert_bool(a.isAlive).is_false()
+	assert_bool(b.canAcceptNormalWork()).is_true()
+	for i in 2:
+		dispatcher.dispatch()
+		assert_int(task.status).is_equal(TaskStatus.WAITING)
+		assert_str(task.waitingReason).is_equal(REASON_REQUESTED_COLONIST_DEAD)
+		assert_object(b.currentTask).is_null()
+		assert_object(farm.operator).is_null()
+		dispatcher.tick(1.0)
+
+
+# FR-STN-06、FR-CTL-10
+func test_operator_released_on_cancel() -> void:
+	_cancel_before_dispatch_releases_operator()
+	_cancel_while_operating_releases_operator()
+
+
+# 情境一：指定甲操作農田後、分派前取消 → 農田沒有操作者
+func _cancel_before_dispatch_releases_operator() -> void:
+	var station := Station.new(10)
+	var farm := _place_farm(station, Vector2i(0, 0)) as ManualFacility
+	var a := _make_colonist("A")
+	var dispatcher := TaskDispatcher.new(station, [a])
+
+	var task := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target_of(Vector2i(0, 0)), 3, "A")
+	if not _all_present([task]):
+		return
+	assert_object(farm.operator).is_same(a)
+
+	dispatcher.cancelTask(task.id)
+	assert_int(task.status).is_equal(TaskStatus.CANCELED)
+	assert_object(farm.operator).is_null()
+
+
+# 情境二：甲操作中取消 → 農田沒有操作者
+func _cancel_while_operating_releases_operator() -> void:
+	var station := Station.new(10)
+	var farm := _place_farm(station, Vector2i(0, 0)) as ManualFacility
+	var a := _make_colonist("A")
+	var dispatcher := TaskDispatcher.new(station, [a])
+
+	var task := dispatcher.submitPlayerTask(TaskKind.OPERATE, _target_of(Vector2i(0, 0)), 3, "A")
+	if not _all_present([task]):
+		return
+	dispatcher.tick(1.0)
+	dispatcher.dispatch()
+	_assert_running(a, task)
+	assert_object(farm.operator).is_same(a)
+
+	dispatcher.cancelTask(task.id)
+	assert_int(task.status).is_equal(TaskStatus.CANCELED)
+	assert_object(farm.operator).is_null()
