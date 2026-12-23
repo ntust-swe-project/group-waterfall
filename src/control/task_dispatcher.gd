@@ -141,7 +141,7 @@ func tick(delta: float) -> void:
 		var waited: float = _delayElapsed.get(task.id, 0.0) + step
 		if waited >= instructionDelaySeconds - _TIME_EPSILON:
 			_delayElapsed.erase(task.id)
-			task.status = TaskStatus.QUEUED
+			task.activate()
 		else:
 			_delayElapsed[task.id] = waited
 
@@ -323,12 +323,11 @@ func settleReservation(taskId: String, outcome: int) -> bool:
 
 ## Creates a task with the next creationOrder and a unique id, and keeps it.
 func _addTask(kind: int, priority: int, status: int) -> Task:
-	var task := Task.new(kind)
+	var task := Task.new(kind, status)
 	task.creationOrder = _nextCreationOrder
 	task.id = "task-%d" % _nextCreationOrder
 	_nextCreationOrder += 1
 	task.priority = priority
-	task.status = status
 	_tasks.append(task)
 	return task
 
@@ -355,8 +354,7 @@ func _assign(task: Task, colonist: Colonist) -> void:
 	if task.status == TaskStatus.PAUSED:
 		task.resume()
 	else:
-		task.status = TaskStatus.RUNNING
-		task.waitingReason = ""
+		task.start()
 	colonist.startTask(task)
 
 
@@ -375,7 +373,7 @@ func _releaseTasksOfDeadColonists() -> void:
 		var task := colonist.currentTask
 		if task != null and not task.isSelfCare() and task.status in _ACTIVE_STATUSES:
 			colonist.pauseCurrentTask()
-			task.status = TaskStatus.QUEUED
+			task.requeue()
 			task.assignedColonistId = ""
 		for selfCare in _tasks:
 			if (selfCare.isSelfCare() and selfCare.assignedColonistId == colonist.id
@@ -471,7 +469,7 @@ func _releaseOperatorOf(task: Task) -> void:
 ## normal tasks for idle colonists (SDS 4.1.2, FR-CTL-03, FR-CTL-06,
 ## FR-CTL-11, FR-COL-14).
 func _assignIdleColonists() -> void:
-	_assignSelfCareToIdleOwners()
+	_assignSelfCareToOwners()
 	_assignNormalWorkToIdleColonists()
 
 
@@ -481,7 +479,7 @@ func _assignIdleColonists() -> void:
 ## (FR-COL-14, FR-CTL-05, FR-CTL-07). An owner who is eating or resting
 ## finishes that first. An EAT task whose food cannot be reserved is CANCELED
 ## and interrupts nothing (FR-COL-14, FR-CTL-12).
-func _assignSelfCareToIdleOwners() -> void:
+func _assignSelfCareToOwners() -> void:
 	# _tasks is in creation order.
 	for task in _tasks:
 		if not task.isSelfCare() or not (task.status in _SELF_CARE_WAITING_STATUSES):
@@ -690,9 +688,7 @@ func _isTargetReady(task: Task, worker: Colonist) -> bool:
 	if reason != "":
 		task.markWaiting(reason)
 		return false
-	if task.status == TaskStatus.WAITING:
-		task.status = TaskStatus.QUEUED
-		task.waitingReason = ""
+	task.stopWaiting()
 	return true
 
 
