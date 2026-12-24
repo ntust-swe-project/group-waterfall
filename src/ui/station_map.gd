@@ -30,6 +30,11 @@ func cellAt(cell: Vector2i) -> Button:
 	return get_child(cell.y * Station.MAP_SIZE.x + cell.x) as Button
 
 
+## The picture in [param cell], or null when it is off the map.
+func iconAt(_cell: Vector2i) -> FacilityIcon:
+	return null
+
+
 ## Shows the facilities of [param station]. [param tasks] gives the building
 ## progress of unfinished ones.
 func showStation(station: Station, tasks: Array[Task]) -> void:

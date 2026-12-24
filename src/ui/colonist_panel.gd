@@ -4,6 +4,10 @@
 class_name ColonistPanel
 extends VBoxContainer
 
+const BAR_HP := "hp"
+const BAR_SATIETY := "satiety"
+const BAR_STRESS := "stress"
+
 const _ENTRY_WIDTH := 220.0
 
 var _colonists: Array = []
@@ -38,6 +42,12 @@ func buttonOf(colonistId: String) -> Button:
 func alertOf(colonistId: String) -> String:
 	var index := _indexOf(colonistId)
 	return "" if index < 0 else (_entries.get_child(index).get_child(1) as Label).text
+
+
+## The bar of the colonist [param colonistId] for [param stat]: BAR_HP,
+## BAR_SATIETY or BAR_STRESS. Null when there is no such bar.
+func barOf(_colonistId: String, _stat: String) -> StatBar:
+	return null
 
 
 ## Updates the alerts and the details; the picked colonist's button stays down.

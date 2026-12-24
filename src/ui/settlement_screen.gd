@@ -26,3 +26,19 @@ func showResult(info: Dictionary) -> void:
 		settlement.builtCount, settlement.autoCount,
 		UiText.percent(settlement.integrity), settlement.aliveColonists]
 	_score.text = "總分 %d" % settlement.computeScore()
+
+
+## Moves the opening animation on by [param delta] seconds. The labels hold the
+## final text all the time; only how they appear is animated.
+func advance(_delta: float) -> void:
+	pass
+
+
+## True until the opening animation has ended.
+func isAnimating() -> bool:
+	return false
+
+
+## The score the player sees right now; it counts up to the final one.
+func shownScore() -> int:
+	return -1
