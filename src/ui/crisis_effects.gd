@@ -122,7 +122,7 @@ func _draw() -> void:
 	for effect in _effects:
 		var part := effect.age / _SECONDS
 		if effect.kind == Kind.COLONIST:
-			_drawColonistHit(_layer.spriteOf(effect.colonistId).get_global_rect(), part)
+			_drawColonistHit(_layer.spriteOf(effect.colonistId).drawnRect(), part)
 			continue
 		var rect := _map.cellAt(effect.cell).get_global_rect()
 		rect.position -= global_position

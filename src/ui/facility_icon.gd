@@ -14,6 +14,8 @@ const _ART_HEIGHT := 58.0
 ## Seconds between two frames of a moving picture. A full map has 64 of them,
 ## and drawing them all in every frame is too slow (NFR-01).
 const _FRAME_SECONDS := 1.0 / 12.0
+## Space between the wall of the facility and the border of its cell.
+const _WALL := 6.0
 
 ## FacilitySpec.name of the facility drawn, or "" for an empty cell.
 var kind: String = ""
@@ -84,12 +86,14 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if kind == "":
-		draw_style_box(_emptyTile(), Rect2(Vector2.ZERO, size))
+		# A small mark: something can be built here.
+		for arm: Vector2 in [Vector2(5, 0), Vector2(0, 5)]:
+			draw_line(size / 2.0 - arm, size / 2.0 + arm, Color(Palette.TEXT_DIM, 0.45), 1.5)
 		return
-	draw_style_box(_builtTile(_stateColor()), Rect2(Vector2.ZERO, size))
+	draw_style_box(_builtTile(_stateColor()), Rect2(Vector2.ZERO, size).grow(-_WALL))
 	var ground := groundY()
-	var artScale := clampf((ground - 6.0) / _ART_HEIGHT, 0.3, 1.05)
-	draw_set_transform(Vector2(size.x * 0.40, ground), 0.0, Vector2(artScale, artScale))
+	var artScale := clampf((ground - _WALL - 5.0) / _ART_HEIGHT, 0.3, 1.0)
+	draw_set_transform(Vector2(size.x * 0.42, ground), 0.0, Vector2(artScale, artScale))
 	match kind:
 		FacilityCatalog.MANUAL_FARM:
 			_drawManualFarm()
@@ -103,7 +107,7 @@ func _draw() -> void:
 		_drawDamage()
 	draw_set_transform(Vector2.ZERO)
 	if bar != Bar.NONE:
-		StatBar.drawBar(self, Rect2(8, textTop + lineHeight + 1.0, size.x - 16.0, lineHeight - 2.0),
+		StatBar.drawBar(self, Rect2(11, textTop + lineHeight + 1.0, size.x - 22.0, lineHeight - 2.0),
 			barRatio, Color(_stateColor(), 0.55))
 
 
@@ -205,10 +209,6 @@ func _drawDamage() -> void:
 		var phase := fmod(_time * 0.35 + i / 4.0, 1.0)
 		draw_circle(Vector2(12.0 + 7.0 * sin(phase * 5.0 + i), -26.0 - 28.0 * phase), 4.0 + 6.0 * phase,
 			Color(0.35, 0.35, 0.40, 0.65 * (1.0 - phase)))
-
-
-static func _emptyTile() -> StyleBoxFlat:
-	return _tile(Palette.TILE, Palette.TILE_BORDER, 1)
 
 
 static func _builtTile(border: Color) -> StyleBoxFlat:
