@@ -141,7 +141,10 @@ func _drawPlants(ground: float, count: int, spacing: float, height: float) -> vo
 
 
 func _drawManualFarm() -> void:
-	draw_circle(Vector2(0, -8), 38.0, _tint(Palette.GLASS))
+	var dome := PackedVector2Array()
+	for i in 25:
+		dome.append(Vector2(0, -8) + Vector2.from_angle(PI + PI * i / 24.0) * 38.0)
+	draw_colored_polygon(dome, _tint(Palette.GLASS))
 	draw_arc(Vector2(0, -8), 38.0, PI, TAU, 24, _tint(Color(Palette.GLASS, 0.8)), 2.0, true)
 	draw_line(Vector2(0, -46), Vector2(0, -36), _tint(Color(Palette.GLASS, 0.6)), 1.5)
 	draw_rect(Rect2(-36, -10, 72, 10), _tint(Palette.SOIL))

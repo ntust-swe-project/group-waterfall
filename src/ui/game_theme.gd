@@ -49,6 +49,13 @@ static func _addButtons(theme: Theme) -> void:
 		theme.set_color("font_color", type, Palette.TEXT)
 		theme.set_color("font_disabled_color", type, Palette.TEXT_DIM)
 
+	# The title screen shows its choice by the focus, so hovering looks normal.
+	theme.set_type_variation("TitleButton", "Button")
+	var plain := box(Palette.PANEL, Palette.PANEL_BORDER, 2, 8, margin)
+	theme.set_stylebox("normal", "TitleButton", plain)
+	theme.set_stylebox("hover", "TitleButton", plain)
+	theme.set_stylebox("focus", "TitleButton", box(Color(Palette.ACCENT, 0.12), Palette.ACCENT, 4, 8, margin))
+
 
 static func _addLists(theme: Theme) -> void:
 	var selected := box(Color(0.16, 0.42, 0.60, 0.8), Palette.ACCENT, 1, 4, Vector2(4, 2))
@@ -72,6 +79,8 @@ static func _addLabels(theme: Theme) -> void:
 	theme.set_font_size("font_size", "HudValue", 32)
 	theme.set_stylebox("normal", "HudValue",
 		box(Palette.PANEL, Palette.PANEL_BORDER, 1, 8, Vector2(18, 0)))
+	theme.set_type_variation("KeyCap", "Label")
+	theme.set_stylebox("normal", "KeyCap", box(Palette.PANEL, Palette.TEXT, 2, 6, Vector2(12, 2)))
 	for alert: Array in [["DangerAlert", Palette.DANGER], ["WarningAlert", Palette.WARNING]]:
 		var color: Color = alert[1]
 		theme.set_type_variation(alert[0], "Label")
