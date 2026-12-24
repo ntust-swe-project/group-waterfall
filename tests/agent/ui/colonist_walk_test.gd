@@ -135,7 +135,8 @@ func test_the_dead_and_a_new_run_do_not_walk() -> void:
 	screen.refresh()
 	assert_vector(_layer(screen).spriteOf("A").offset).is_equal(Vector2.ZERO)
 
-	_order(screen, FARM, "OperateButton", 2)
+	screen.session.clock.station.getFacilityAt(COMM).takeDamage(90)
+	_order(screen, COMM, "RepairButton", 2)
 	assert_vector(_layer(screen).spriteOf("B").offset).is_not_equal(Vector2.ZERO)
 	ScreenProbe.start_quiet(screen)
 	for id: String in ["A", "B", "C"]:

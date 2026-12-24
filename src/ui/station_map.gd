@@ -1,15 +1,23 @@
 ## The station map (FR-STN-01): one button for every cell of Station.MAP_SIZE,
-## each with a FacilityIcon behind its text.
+## each with a FacilityIcon behind its text. The cells touch and share one
+## floor, so the map looks like a station; the cell under the mouse gets a
+## frame.
 class_name StationMap
 extends GridContainer
 
 ## The player picked the cell at [param cell].
 signal cell_selected(cell: Vector2i)
 
-const _CELL_SIZE := Vector2(112, 108)
+const _CELL_SIZE := Vector2(115, 111)
+## Corridors run along every second border between cells, so every cell has
+## one at a side and one above or below it.
+const _CELLS_PER_BLOCK := 2
+const _CORRIDOR_WIDTH := 12.0
+const _LIGHT_SPACING := 23.0
+const _PLATE_SIZE := Vector2(92, 55.5)
 const _FONT_SIZE := 16
 ## Space below the last line of text.
-const _TEXT_BOTTOM := 3.0
+const _TEXT_BOTTOM := 9.0
 ## The most lines of text a cell can have: name, damage, operator.
 const _MAX_LINES := 3
 
@@ -24,6 +32,8 @@ func _ready() -> void:
 	_lineHeight = ThemeDB.fallback_font.get_height(_FONT_SIZE)
 	for lines in _MAX_LINES + 1:
 		_cellThemes.append(_newCellTheme(_textTop(lines)))
+	add_theme_constant_override("h_separation", 0)
+	add_theme_constant_override("v_separation", 0)
 	columns = Station.MAP_SIZE.x
 	for y in Station.MAP_SIZE.y:
 		for x in Station.MAP_SIZE.x:
@@ -41,6 +51,41 @@ func cellAt(cell: Vector2i) -> Button:
 func iconAt(cell: Vector2i) -> FacilityIcon:
 	var button := cellAt(cell)
 	return null if button == null else button.get_child(0) as FacilityIcon
+
+
+## Where the corridors nearest to [param point] cross: x is the one that runs
+## up and down, y the one that runs left and right.
+func nearestCorridors(point: Vector2) -> Vector2:
+	var block := _CELL_SIZE * _CELLS_PER_BLOCK
+	return ((point / block).round() * block).clamp(Vector2.ZERO, _CELL_SIZE * Vector2(Station.MAP_SIZE))
+
+
+# The floor under all cells. It never changes, so it is drawn only once.
+func _draw() -> void:
+	var whole := _CELL_SIZE * Vector2(Station.MAP_SIZE)
+	var hull := Rect2(Vector2.ZERO, whole).grow(_CORRIDOR_WIDTH / 2.0)
+	draw_style_box(GameTheme.box(Palette.FLOOR, Palette.METAL_DARK, 3, 10, Vector2.ZERO), hull)
+	# Plates laid like bricks, so that their seams do not show the cells.
+	var row := 0
+	while row * _PLATE_SIZE.y < whole.y:
+		var y := row * _PLATE_SIZE.y
+		draw_line(Vector2(0, y), Vector2(whole.x, y), Palette.FLOOR_SEAM, 1.0)
+		var x := _PLATE_SIZE.x * (0.5 if row % 2 == 0 else 1.0)
+		while x < whole.x:
+			draw_line(Vector2(x, y), Vector2(x, y + _PLATE_SIZE.y), Palette.FLOOR_SEAM, 1.0)
+			x += _PLATE_SIZE.x
+		row += 1
+	var block := _CELL_SIZE * _CELLS_PER_BLOCK
+	for i in Station.MAP_SIZE.y / _CELLS_PER_BLOCK + 1:
+		_drawCorridor(Vector2(0, i * block.y), Vector2(whole.x, i * block.y))
+	for i in Station.MAP_SIZE.x / _CELLS_PER_BLOCK + 1:
+		_drawCorridor(Vector2(i * block.x, 0), Vector2(i * block.x, whole.y))
+
+
+func _drawCorridor(from: Vector2, to: Vector2) -> void:
+	draw_line(from, to, Palette.CORRIDOR, _CORRIDOR_WIDTH)
+	for i in int(from.distance_to(to) / _LIGHT_SPACING):
+		draw_circle(from.move_toward(to, (i + 0.5) * _LIGHT_SPACING), 1.3, Color(Palette.ACCENT, 0.45))
 
 
 ## Shows the facilities of [param station]. [param tasks] gives the building

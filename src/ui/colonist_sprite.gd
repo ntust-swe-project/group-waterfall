@@ -5,6 +5,8 @@ extends Control
 enum Pose { IDLE, BUILD, REPAIR, OPERATE, EAT, REST, COLLAPSED, DEAD }
 
 const SIZE := Vector2(40, 46)
+## Where the feet are in the picture.
+const FEET := Vector2(20, 46)
 
 const _WORK_POSES := {
 	TaskKind.BUILD: Pose.BUILD,
@@ -43,6 +45,11 @@ static func poseOf(colonist: Colonist) -> int:
 	return _WORK_POSES.get(task.kind, Pose.IDLE)
 
 
+## Where the picture is on the screen, also while it walks.
+func drawnRect() -> Rect2:
+	return Rect2(global_position + offset, size)
+
+
 func _process(delta: float) -> void:
 	_time += RealTime.seconds(delta)
 	queue_redraw()
@@ -50,8 +57,12 @@ func _process(delta: float) -> void:
 
 # (0, 0) is the middle of the ground and up is negative.
 func _draw() -> void:
-	var feet := Vector2(SIZE.x / 2.0, SIZE.y)
+	var feet := FEET + offset
 	draw_set_transform(feet)
+	if offset != Vector2.ZERO:
+		_drawWalking()
+		draw_set_transform(Vector2.ZERO)
+		return
 	match pose:
 		Pose.DEAD:
 			draw_set_transform(feet + Vector2(-16, -8), PI / 2.0)
@@ -89,10 +100,17 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-# [param bend] lowers the body: breathing, or sitting down.
-func _drawBody(color: Color, bend: float) -> void:
+func _drawWalking() -> void:
+	var stride := 7.0 * sin(_time * 16.0)
+	_drawBody(_color, 0.0, stride)
+	_drawArms(Vector2(-9.0 + stride, -11), Vector2(9.0 - stride, -11))
+
+
+# [param bend] lowers the body: breathing, or sitting down. [param stride]
+# moves the feet apart.
+func _drawBody(color: Color, bend: float, stride: float = 0.0) -> void:
 	for side: float in [-1.0, 1.0]:
-		draw_line(Vector2(side * 4.0, -10.0 + bend), Vector2(side * (4.0 + bend * 0.8), -1.0), color.darkened(0.35), 5.0)
+		draw_line(Vector2(side * 4.0, -10.0 + bend), Vector2(side * (4.0 + bend * 0.8 + stride), -1.0), color.darkened(0.35), 5.0)
 	draw_rect(Rect2(-10, -23 + bend, 20, 11), Palette.METAL_DARK)
 	draw_rect(Rect2(-7, -24 + bend, 14, 15), color)
 	var head := Vector2(0, -31 + bend)
