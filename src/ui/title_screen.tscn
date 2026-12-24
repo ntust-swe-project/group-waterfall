@@ -31,9 +31,9 @@ script = ExtResource("3")
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 120.0
-offset_top = 90.0
+offset_top = 230.0
 offset_right = 880.0
-offset_bottom = 640.0
+offset_bottom = 780.0
 theme_override_constants/separation = 18
 
 [node name="TitleLabel" type="Label" parent="Menu"]

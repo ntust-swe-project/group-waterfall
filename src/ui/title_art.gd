@@ -3,7 +3,7 @@
 class_name TitleArt
 extends Control
 
-const _PLANET := Vector2(1405, 400)
+const _PLANET := Vector2(1405, 540)
 const _PLANET_RADIUS := 290.0
 const _PLANET_LIGHT := Color(0.96, 0.66, 0.46)
 const _PLANET_DARK := Color(0.13, 0.06, 0.20)
@@ -13,7 +13,7 @@ const _RING_FLATNESS := 0.26
 
 # Each rock: start x and y, size, speed.
 const _ROCKS: Array[Vector4] = [
-	Vector4(980, 90, 26, 5.0), Vector4(1130, 690, 15, 8.0), Vector4(1790, 640, 20, 6.0)]
+	Vector4(980, 230, 26, 5.0), Vector4(1130, 830, 15, 8.0), Vector4(1790, 780, 20, 6.0)]
 
 var _time := 0.0
 
