@@ -67,7 +67,7 @@ func _cancelPicked() -> void:
 func _rowText(task: Task) -> String:
 	var parts := PackedStringArray([UiText.taskKind(task.kind)])
 	if not task.isSelfCare():
-		parts[0] += " " + UiText.place(_station, _cellOf(task))
+		parts[0] += " " + UiText.place(_station, CommandPanel.cellOfTargetId(task.targetId))
 		parts.append("優先度 %d" % task.priority)
 	if task.assignedColonistId != "":
 		parts.append("殖民者 " + task.assignedColonistId)
@@ -78,8 +78,3 @@ func _rowText(task: Task) -> String:
 		status += " " + UiText.percent(task.progress * 100.0)
 	parts.append(status)
 	return "｜".join(parts)
-
-
-func _cellOf(task: Task) -> Vector2i:
-	var parts := task.targetId.split(",")
-	return Vector2i(parts[0].to_int(), parts[1].to_int()) if parts.size() == 2 else CommandPanel.NO_TARGET

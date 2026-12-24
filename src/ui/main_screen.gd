@@ -8,6 +8,9 @@ extends Control
 
 var session: GameSession = null
 
+# How many waves of the run have had their effects.
+var _playedWaves := 0
+
 @onready var _game: Control = %Game
 @onready var _hud: Hud = %Hud
 @onready var _map: StationMap = %StationMap
@@ -15,10 +18,13 @@ var session: GameSession = null
 @onready var _colonists: ColonistPanel = %ColonistPanel
 @onready var _damageList: Label = %DamageList
 @onready var _tasks: TaskList = %TaskList
+@onready var _layer: ColonistLayer = %ColonistLayer
+@onready var _effects: CrisisEffects = %CrisisEffects
 @onready var _settlement: SettlementScreen = %SettlementScreen
 
 
 func _ready() -> void:
+	theme = GameTheme.build()
 	_map.cell_selected.connect(_commands.selectTarget)
 	_commands.command_given.connect(refresh)
 	_tasks.task_canceled.connect(refresh)
@@ -39,6 +45,9 @@ func startNewGame(seed: int = 0, config: GameConfig = null) -> void:
 	_commands.open(session)
 	_colonists.open(session.colonists)
 	_tasks.open(session.dispatcher, session.clock.station)
+	_layer.open(session.colonists, _map, %CrewQuarters)
+	_effects.open(_map, _layer, _game)
+	_playedWaves = 0
 	refresh()
 
 
@@ -80,6 +89,16 @@ func refresh() -> void:
 	_colonists.refresh()
 	_damageList.text = _damageText(station)
 	_tasks.refresh()
+	_layer.refresh()
+	_playNewCrises()
+
+
+# Only waves that have already fired are in history (FR-CRI-03).
+func _playNewCrises() -> void:
+	var history := session.clock.crisisManager.history
+	while _playedWaves < history.size():
+		_effects.play(history[_playedWaves])
+		_playedWaves += 1
 
 
 # The latest crises, while they still matter: on the day they happened, or as
