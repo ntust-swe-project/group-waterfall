@@ -98,11 +98,16 @@ unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("3")
 
-[node name="CrewQuarters" type="Control" parent="Game/Rows/Columns/MapColumn"]
+[node name="CrewQuarters" type="PanelContainer" parent="Game/Rows/Columns/MapColumn"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 mouse_filter = 2
+
+[node name="QuartersCaption" type="Label" parent="Game/Rows/Columns/MapColumn/CrewQuarters"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "居住艙"
 
 [node name="SidePanel" type="PanelContainer" parent="Game/Rows/Columns"]
 layout_mode = 2
@@ -254,36 +259,54 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("7")
 
-[node name="Rows" type="VBoxContainer" parent="SettlementScreen"]
+[node name="Card" type="PanelContainer" parent="SettlementScreen"]
+custom_minimum_size = Vector2(820, 0)
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_type_variation = &"Card"
 
-[node name="ResultLabel" type="Label" parent="SettlementScreen/Rows"]
+[node name="Rows" type="VBoxContainer" parent="SettlementScreen/Card"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="ResultLabel" type="Label" parent="SettlementScreen/Card/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 56
 horizontal_alignment = 1
 
-[node name="ReasonLabel" type="Label" parent="SettlementScreen/Rows"]
+[node name="ReasonLabel" type="Label" parent="SettlementScreen/Card/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
 horizontal_alignment = 1
 
-[node name="MetricsLabel" type="Label" parent="SettlementScreen/Rows"]
+[node name="MetricsLabel" type="Label" parent="SettlementScreen/Card/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
+visible_characters_behavior = 1
 theme_override_font_sizes/font_size = 32
 horizontal_alignment = 1
 
-[node name="ScoreLabel" type="Label" parent="SettlementScreen/Rows"]
+[node name="ScoreLabel" type="Label" parent="SettlementScreen/Card/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 40
+theme_override_font_sizes/font_size = 48
 horizontal_alignment = 1
 
-[node name="RestartButton" type="Button" parent="SettlementScreen/Rows"]
+[node name="ScoreCounter" type="Label" parent="SettlementScreen/Card/Rows/ScoreLabel"]
 unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 48
+horizontal_alignment = 1
+
+[node name="RestartButton" type="Button" parent="SettlementScreen/Card/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
+size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 32
 text = "再玩一場"

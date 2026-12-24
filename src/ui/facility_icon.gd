@@ -11,6 +11,9 @@ enum Bar { NONE, BUILD, DAMAGE }
 const _SMOKE_DAMAGE := 50
 ## Height of the pictures below at scale 1.
 const _ART_HEIGHT := 58.0
+## Seconds between two frames of a moving picture. A full map has 64 of them,
+## and drawing them all in every frame is too slow (NFR-01).
+const _FRAME_SECONDS := 1.0 / 12.0
 
 ## FacilitySpec.name of the facility drawn, or "" for an empty cell.
 var kind: String = ""
@@ -28,6 +31,8 @@ var lineHeight: float = 0.0
 var _built := true
 var _damage := 0
 var _time := 0.0
+# Starts at random, so that the pictures do not all redraw in the same frame.
+var _sinceDrawn := randf() * _FRAME_SECONDS
 
 
 func _init() -> void:
@@ -64,9 +69,17 @@ static func _worksNow(facility: Facility) -> bool:
 	return facility.isOperating() if facility is FunctionFacility else facility.produce() > 0
 
 
+## How far below the top of the cell the picture stands.
+func groundY() -> float:
+	return textTop + 4.0
+
+
 func _process(delta: float) -> void:
-	_time += delta
-	queue_redraw()
+	_time += RealTime.seconds(delta)
+	_sinceDrawn += RealTime.seconds(delta)
+	if _sinceDrawn >= _FRAME_SECONDS:
+		_sinceDrawn = fmod(_sinceDrawn, _FRAME_SECONDS)
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -74,7 +87,7 @@ func _draw() -> void:
 		draw_style_box(_emptyTile(), Rect2(Vector2.ZERO, size))
 		return
 	draw_style_box(_builtTile(_stateColor()), Rect2(Vector2.ZERO, size))
-	var ground := textTop + 4.0
+	var ground := groundY()
 	var artScale := clampf((ground - 6.0) / _ART_HEIGHT, 0.3, 1.05)
 	draw_set_transform(Vector2(size.x * 0.40, ground), 0.0, Vector2(artScale, artScale))
 	match kind:

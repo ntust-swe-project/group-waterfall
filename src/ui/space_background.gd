@@ -15,6 +15,8 @@ const _FRAME_SECONDS := 0.1
 var _stars: Array[Vector4] = []
 var _time := 0.0
 var _sinceDrawn := 0.0
+# A white light made from a gradient, shared by everything that glows.
+static var _glow: GradientTexture2D = null
 
 
 func _ready() -> void:
@@ -27,8 +29,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_time += delta
-	_sinceDrawn += delta
+	_time += RealTime.seconds(delta)
+	_sinceDrawn += RealTime.seconds(delta)
 	if _sinceDrawn >= _FRAME_SECONDS:
 		_sinceDrawn = 0.0
 		queue_redraw()
@@ -38,18 +40,27 @@ func _draw() -> void:
 	draw_polygon(
 		PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]),
 		PackedColorArray([Palette.SPACE_TOP, Palette.SPACE_TOP, Palette.SPACE_BOTTOM, Palette.SPACE_BOTTOM]))
-	_drawGlow(Vector2(0.78, 0.25) * size, 620.0, Color(0.30, 0.22, 0.62, 0.030))
-	_drawGlow(Vector2(0.25, 0.75) * size, 560.0, Color(0.10, 0.42, 0.62, 0.028))
+	drawGlow(self, Vector2(0.78, 0.25) * size, 760.0, Color(0.30, 0.22, 0.62, 0.34))
+	drawGlow(self, Vector2(0.25, 0.75) * size, 700.0, Color(0.10, 0.42, 0.62, 0.30))
 	for star in _stars:
 		var alpha := 0.55 + 0.35 * sin(_time * 0.9 + star.w)
 		draw_circle(Vector2(star.x, star.y) * size, star.z, Color(0.86, 0.92, 1.0, alpha))
 	_drawPlanet(Vector2(0.5 * size.x, size.y + 1180.0), 1330.0)
 
 
-# A soft round light: many faint circles on top of each other.
-func _drawGlow(center: Vector2, radius: float, color: Color) -> void:
-	for i in 12:
-		draw_circle(center, radius * (1.0 - i / 12.0), color)
+## Draws a soft round light on [param canvas], strongest in the middle.
+static func drawGlow(canvas: CanvasItem, center: Vector2, radius: float, color: Color) -> void:
+	if _glow == null:
+		_glow = GradientTexture2D.new()
+		_glow.fill = GradientTexture2D.FILL_RADIAL
+		_glow.fill_from = Vector2(0.5, 0.5)
+		_glow.fill_to = Vector2(1.0, 0.5)
+		_glow.width = 256
+		_glow.height = 256
+		_glow.gradient = Gradient.new()
+		_glow.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.35), Color(1, 1, 1, 0)])
+		_glow.gradient.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	canvas.draw_texture_rect(_glow, Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, color)
 
 
 func _drawPlanet(center: Vector2, radius: float) -> void:

@@ -11,6 +11,8 @@ static func build() -> Theme:
 	theme.default_font_size = FONT_SIZE
 	theme.set_color("font_color", "Label", Palette.TEXT)
 	theme.set_stylebox("panel", "PanelContainer", box(Palette.PANEL, Palette.PANEL_BORDER, 1, 8, Vector2(12, 8)))
+	theme.set_type_variation("Card", "PanelContainer")
+	theme.set_stylebox("panel", "Card", box(Palette.PANEL, Palette.PANEL_BORDER, 2, 14, Vector2(56, 36)))
 	_addButtons(theme)
 	_addLists(theme)
 	_addLabels(theme)

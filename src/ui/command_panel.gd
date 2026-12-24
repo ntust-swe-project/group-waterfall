@@ -41,6 +41,12 @@ static func targetIdOf(cell: Vector2i) -> String:
 	return "%d,%d" % [cell.x, cell.y]
 
 
+## The cell [param targetId] stands for, or NO_TARGET when it is not a cell.
+static func cellOfTargetId(targetId: String) -> Vector2i:
+	var parts := targetId.split(",")
+	return Vector2i(parts[0].to_int(), parts[1].to_int()) if parts.size() == 2 else NO_TARGET
+
+
 ## Works with [param session] from now on, with no target picked.
 func open(session: GameSession) -> void:
 	_station = session.clock.station
