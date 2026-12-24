@@ -58,6 +58,8 @@ func test_target_then_priority() -> void:
 
 	# 步驟 3：改成 4 送出；再選別的目標會回到 3
 	_pick(screen, FARM)
+	# 農田沒有損壞，不能維修（張晏碩審查 PR #40 的建議）
+	assert_bool(_button(screen, "RepairButton").disabled).is_true()
 	ScreenProbe.choose(picker, 3)
 	assert_bool(ScreenProbe.press(_button(screen, "OperateButton"))).is_true()
 	assert_int(dispatcher.getTasks()[1].kind).is_equal(TaskKind.OPERATE)
