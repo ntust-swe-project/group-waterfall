@@ -53,6 +53,11 @@ func refresh() -> void:
 		sprite.position = feet - global_position - Vector2(ColonistSprite.SIZE.x / 2.0, ColonistSprite.SIZE.y)
 
 
+## Lets everyone walk for [param _delta] seconds.
+func advance(_delta: float) -> void:
+	pass
+
+
 ## The picture of the colonist [param colonistId], or null.
 func spriteOf(colonistId: String) -> ColonistSprite:
 	return _sprites.get(colonistId)

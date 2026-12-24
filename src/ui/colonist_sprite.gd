@@ -16,6 +16,8 @@ const _WORK_POSES := {
 
 var colonistId: String = ""
 var pose: int = Pose.IDLE
+## Where it is drawn, seen from its position: not zero while it walks there.
+var offset := Vector2.ZERO
 
 var _color := Color.WHITE
 var _time := 0.0
