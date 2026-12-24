@@ -1,0 +1,78 @@
+## The look of every button, list and panel, built from Palette so that the
+## colors are defined only once.
+class_name GameTheme
+extends RefCounted
+
+const FONT_SIZE := 24
+
+
+static func build() -> Theme:
+	var theme := Theme.new()
+	theme.default_font_size = FONT_SIZE
+	theme.set_color("font_color", "Label", Palette.TEXT)
+	theme.set_stylebox("panel", "PanelContainer", box(Palette.PANEL, Palette.PANEL_BORDER, 1, 8, Vector2(12, 8)))
+	_addButtons(theme)
+	_addLists(theme)
+	_addLabels(theme)
+	return theme
+
+
+## A flat box with a border and round corners. [param margin] is the space
+## between the box and what is in it.
+static func box(fill: Color, border: Color, width: int, radius: int, margin: Vector2) -> StyleBoxFlat:
+	var result := StyleBoxFlat.new()
+	result.bg_color = fill
+	result.border_color = border
+	result.set_border_width_all(width)
+	result.set_corner_radius_all(radius)
+	result.content_margin_left = margin.x
+	result.content_margin_right = margin.x
+	result.content_margin_top = margin.y
+	result.content_margin_bottom = margin.y
+	return result
+
+
+static func _addButtons(theme: Theme) -> void:
+	var margin := Vector2(10, 5)
+	var styles := {
+		"normal": box(Color(0.12, 0.24, 0.37), Color(0.30, 0.55, 0.74), 1, 6, margin),
+		"hover": box(Color(0.17, 0.33, 0.49), Palette.ACCENT, 1, 6, margin),
+		"pressed": box(Color(0.16, 0.42, 0.60), Color.WHITE, 2, 6, margin),
+		"disabled": box(Color(0.07, 0.10, 0.17, 0.8), Color(0.17, 0.23, 0.33), 1, 6, margin),
+		"focus": StyleBoxEmpty.new(),
+	}
+	for type: String in ["Button", "OptionButton"]:
+		for state: String in styles:
+			theme.set_stylebox(state, type, styles[state])
+		theme.set_color("font_color", type, Palette.TEXT)
+		theme.set_color("font_disabled_color", type, Palette.TEXT_DIM)
+
+
+static func _addLists(theme: Theme) -> void:
+	var selected := box(Color(0.16, 0.42, 0.60, 0.8), Palette.ACCENT, 1, 4, Vector2(4, 2))
+	theme.set_stylebox("panel", "ItemList",
+		box(Color(0.02, 0.04, 0.09, 0.7), Color(0.17, 0.26, 0.38), 1, 6, Vector2(6, 4)))
+	theme.set_stylebox("focus", "ItemList", StyleBoxEmpty.new())
+	theme.set_stylebox("selected", "ItemList", selected)
+	theme.set_stylebox("selected_focus", "ItemList", selected)
+	theme.set_color("font_color", "ItemList", Palette.TEXT)
+	theme.set_color("guide_color", "ItemList", Color(0.17, 0.26, 0.38, 0.6))
+	theme.set_stylebox("panel", "PopupMenu",
+		box(Color(0.07, 0.12, 0.21), Palette.PANEL_BORDER, 1, 6, Vector2(8, 6)))
+
+
+# Label kinds, picked with theme_type_variation in the scene.
+static func _addLabels(theme: Theme) -> void:
+	theme.set_type_variation("Caption", "Label")
+	theme.set_color("font_color", "Caption", Palette.ACCENT)
+	theme.set_font_size("font_size", "Caption", 26)
+	theme.set_type_variation("HudValue", "Label")
+	theme.set_font_size("font_size", "HudValue", 32)
+	theme.set_stylebox("normal", "HudValue",
+		box(Palette.PANEL, Palette.PANEL_BORDER, 1, 8, Vector2(18, 0)))
+	for alert: Array in [["DangerAlert", Palette.DANGER], ["WarningAlert", Palette.WARNING]]:
+		var color: Color = alert[1]
+		theme.set_type_variation(alert[0], "Label")
+		theme.set_color("font_color", alert[0], color)
+		theme.set_stylebox("normal", alert[0],
+			box(Color(color, 0.16), Color(color, 0.8), 1, 6, Vector2(14, 0)))

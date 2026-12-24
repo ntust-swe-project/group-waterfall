@@ -19,6 +19,7 @@ var session: GameSession = null
 
 
 func _ready() -> void:
+	theme = GameTheme.build()
 	_map.cell_selected.connect(_commands.selectTarget)
 	_commands.command_given.connect(refresh)
 	_tasks.task_canceled.connect(refresh)

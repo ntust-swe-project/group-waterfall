@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://src/ui/main_screen.gd" id="1"]
 [ext_resource type="Script" path="res://src/ui/hud.gd" id="2"]
@@ -9,99 +9,22 @@
 [ext_resource type="Script" path="res://src/ui/settlement_screen.gd" id="7"]
 [ext_resource type="Script" path="res://src/ui/colonist_layer.gd" id="8"]
 [ext_resource type="Script" path="res://src/ui/crisis_effects.gd" id="9"]
-
-[sub_resource type="StyleBoxFlat" id="normal"]
-content_margin_left = 10.0
-content_margin_top = 6.0
-content_margin_right = 10.0
-content_margin_bottom = 6.0
-bg_color = Color(0.24, 0.29, 0.38, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.4, 0.47, 0.58, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="hover"]
-content_margin_left = 10.0
-content_margin_top = 6.0
-content_margin_right = 10.0
-content_margin_bottom = 6.0
-bg_color = Color(0.31, 0.37, 0.48, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.6, 0.68, 0.8, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="pressed"]
-content_margin_left = 10.0
-content_margin_top = 6.0
-content_margin_right = 10.0
-content_margin_bottom = 6.0
-bg_color = Color(0.33, 0.42, 0.58, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(1, 1, 1, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="disabled"]
-content_margin_left = 10.0
-content_margin_top = 6.0
-content_margin_right = 10.0
-content_margin_bottom = 6.0
-bg_color = Color(0.14, 0.17, 0.22, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.2, 0.24, 0.3, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="Theme" id="theme"]
-default_font_size = 24
-Button/colors/font_disabled_color = Color(0.5, 0.54, 0.6, 1)
-Button/styles/disabled = SubResource("disabled")
-Button/styles/hover = SubResource("hover")
-Button/styles/normal = SubResource("normal")
-Button/styles/pressed = SubResource("pressed")
-OptionButton/styles/disabled = SubResource("disabled")
-OptionButton/styles/hover = SubResource("hover")
-OptionButton/styles/normal = SubResource("normal")
-OptionButton/styles/pressed = SubResource("pressed")
-ItemList/colors/font_color = Color(0.88, 0.9, 0.94, 1)
+[ext_resource type="Script" path="res://src/ui/space_background.gd" id="10"]
 
 [node name="MainScreen" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme = SubResource("theme")
 script = ExtResource("1")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.09, 0.11, 0.15, 1)
+script = ExtResource("10")
 
 [node name="Game" type="MarginContainer" parent="."]
 unique_name_in_owner = true
@@ -110,13 +33,13 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 16
+theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_bottom = 10
 
 [node name="Rows" type="VBoxContainer" parent="Game"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="Hud" type="VBoxContainer" parent="Game/Rows"]
 unique_name_in_owner = true
@@ -125,33 +48,33 @@ script = ExtResource("2")
 
 [node name="Status" type="HBoxContainer" parent="Game/Rows/Hud"]
 layout_mode = 2
-theme_override_constants/separation = 64
+theme_override_constants/separation = 24
 
 [node name="DayLabel" type="Label" parent="Game/Rows/Hud/Status"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
+theme_type_variation = &"HudValue"
 
 [node name="IntegrityLabel" type="Label" parent="Game/Rows/Hud/Status"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
+theme_type_variation = &"HudValue"
 
 [node name="SupplyLabel" type="Label" parent="Game/Rows/Hud/Status"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
+theme_type_variation = &"HudValue"
 
 [node name="Alerts" type="HBoxContainer" parent="Game/Rows/Hud"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-theme_override_constants/separation = 48
+theme_override_constants/separation = 24
 
 [node name="CommAlert" type="Label" parent="Game/Rows/Hud/Alerts"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.4, 0.35, 1)
+theme_type_variation = &"DangerAlert"
 text = "通訊中斷"
 
 [node name="CrisisAlert" type="Label" parent="Game/Rows/Hud/Alerts"]
@@ -159,7 +82,7 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.75, 0.3, 1)
+theme_type_variation = &"WarningAlert"
 text_overrun_behavior = 3
 
 [node name="Columns" type="HBoxContainer" parent="Game/Rows"]
@@ -177,134 +100,134 @@ script = ExtResource("3")
 
 [node name="CrewQuarters" type="Control" parent="Game/Rows/Columns/MapColumn"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Side" type="VBoxContainer" parent="Game/Rows/Columns"]
+[node name="SidePanel" type="PanelContainer" parent="Game/Rows/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
 
-[node name="CommandPanel" type="VBoxContainer" parent="Game/Rows/Columns/Side"]
+[node name="Side" type="VBoxContainer" parent="Game/Rows/Columns/SidePanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CommandPanel" type="VBoxContainer" parent="Game/Rows/Columns/SidePanel/Side"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 script = ExtResource("4")
 
-[node name="TargetLabel" type="Label" parent="Game/Rows/Columns/Side/CommandPanel"]
+[node name="TargetLabel" type="Label" parent="Game/Rows/Columns/SidePanel/Side/CommandPanel"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_type_variation = &"Caption"
 
-[node name="Options" type="HBoxContainer" parent="Game/Rows/Columns/Side/CommandPanel"]
+[node name="Options" type="HBoxContainer" parent="Game/Rows/Columns/SidePanel/Side/CommandPanel"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="PriorityCaption" type="Label" parent="Game/Rows/Columns/Side/CommandPanel/Options"]
+[node name="PriorityCaption" type="Label" parent="Game/Rows/Columns/SidePanel/Side/CommandPanel/Options"]
 layout_mode = 2
 text = "優先度（5 最高）"
 
-[node name="PriorityPicker" type="OptionButton" parent="Game/Rows/Columns/Side/CommandPanel/Options"]
+[node name="PriorityPicker" type="OptionButton" parent="Game/Rows/Columns/SidePanel/Side/CommandPanel/Options"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="ColonistCaption" type="Label" parent="Game/Rows/Columns/Side/CommandPanel/Options"]
+[node name="ColonistCaption" type="Label" parent="Game/Rows/Columns/SidePanel/Side/CommandPanel/Options"]
 layout_mode = 2
 text = "執行者"
 
-[node name="ColonistPicker" type="OptionButton" parent="Game/Rows/Columns/Side/CommandPanel/Options"]
+[node name="ColonistPicker" type="OptionButton" parent="Game/Rows/Columns/SidePanel/Side/CommandPanel/Options"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="BuildButtons" type="HBoxContainer" parent="Game/Rows/Columns/Side/CommandPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="WorkButtons" type="HBoxContainer" parent="Game/Rows/Columns/Side/CommandPanel"]
-layout_mode = 2
-
-[node name="RepairButton" type="Button" parent="Game/Rows/Columns/Side/CommandPanel/WorkButtons"]
+[node name="RepairButton" type="Button" parent="Game/Rows/Columns/SidePanel/Side/CommandPanel/Options"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "維修"
 
-[node name="OperateButton" type="Button" parent="Game/Rows/Columns/Side/CommandPanel/WorkButtons"]
+[node name="OperateButton" type="Button" parent="Game/Rows/Columns/SidePanel/Side/CommandPanel/Options"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "派人操作"
 
-[node name="CommandMessage" type="Label" parent="Game/Rows/Columns/Side/CommandPanel"]
+[node name="BuildButtons" type="HBoxContainer" parent="Game/Rows/Columns/SidePanel/Side/CommandPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="CommandMessage" type="Label" parent="Game/Rows/Columns/SidePanel/Side/CommandPanel"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 
-[node name="ColonistPanel" type="VBoxContainer" parent="Game/Rows/Columns/Side"]
+[node name="ColonistPanel" type="VBoxContainer" parent="Game/Rows/Columns/SidePanel/Side"]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("5")
 
-[node name="ColonistCaption" type="Label" parent="Game/Rows/Columns/Side/ColonistPanel"]
+[node name="ColonistCaption" type="Label" parent="Game/Rows/Columns/SidePanel/Side/ColonistPanel"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_type_variation = &"Caption"
 text = "殖民者（點選看詳細資訊）"
 
-[node name="ColonistButtons" type="HBoxContainer" parent="Game/Rows/Columns/Side/ColonistPanel"]
+[node name="ColonistButtons" type="HBoxContainer" parent="Game/Rows/Columns/SidePanel/Side/ColonistPanel"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="ColonistDetail" type="VBoxContainer" parent="Game/Rows/Columns/Side/ColonistPanel"]
+[node name="ColonistDetail" type="VBoxContainer" parent="Game/Rows/Columns/SidePanel/Side/ColonistPanel"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="BodyLabel" type="Label" parent="Game/Rows/Columns/Side/ColonistPanel/ColonistDetail"]
+[node name="BodyLabel" type="Label" parent="Game/Rows/Columns/SidePanel/Side/ColonistPanel/ColonistDetail"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="MindLabel" type="Label" parent="Game/Rows/Columns/Side/ColonistPanel/ColonistDetail"]
+[node name="MindLabel" type="Label" parent="Game/Rows/Columns/SidePanel/Side/ColonistPanel/ColonistDetail"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="SkillLabel" type="Label" parent="Game/Rows/Columns/Side/ColonistPanel/ColonistDetail"]
+[node name="SkillLabel" type="Label" parent="Game/Rows/Columns/SidePanel/Side/ColonistPanel/ColonistDetail"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="DamageCaption" type="Label" parent="Game/Rows/Columns/Side"]
+[node name="DamageCaption" type="Label" parent="Game/Rows/Columns/SidePanel/Side"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_type_variation = &"Caption"
 text = "受損設施"
 
-[node name="DamageScroll" type="ScrollContainer" parent="Game/Rows/Columns/Side"]
+[node name="DamageScroll" type="ScrollContainer" parent="Game/Rows/Columns/SidePanel/Side"]
 custom_minimum_size = Vector2(0, 110)
 layout_mode = 2
 
-[node name="DamageList" type="Label" parent="Game/Rows/Columns/Side/DamageScroll"]
+[node name="DamageList" type="Label" parent="Game/Rows/Columns/SidePanel/Side/DamageScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="TaskList" type="VBoxContainer" parent="Game/Rows/Columns/Side"]
+[node name="TaskList" type="VBoxContainer" parent="Game/Rows/Columns/SidePanel/Side"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("6")
 
-[node name="TaskHeader" type="HBoxContainer" parent="Game/Rows/Columns/Side/TaskList"]
+[node name="TaskHeader" type="HBoxContainer" parent="Game/Rows/Columns/SidePanel/Side/TaskList"]
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="TaskCaption" type="Label" parent="Game/Rows/Columns/Side/TaskList/TaskHeader"]
+[node name="TaskCaption" type="Label" parent="Game/Rows/Columns/SidePanel/Side/TaskList/TaskHeader"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_type_variation = &"Caption"
 text = "工作清單"
 
-[node name="CancelButton" type="Button" parent="Game/Rows/Columns/Side/TaskList/TaskHeader"]
+[node name="CancelButton" type="Button" parent="Game/Rows/Columns/SidePanel/Side/TaskList/TaskHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "取消選取的工作"
 
-[node name="TaskItems" type="ItemList" parent="Game/Rows/Columns/Side/TaskList"]
+[node name="TaskItems" type="ItemList" parent="Game/Rows/Columns/SidePanel/Side/TaskList"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 160)
 layout_mode = 2
