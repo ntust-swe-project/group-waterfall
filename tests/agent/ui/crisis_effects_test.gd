@@ -34,19 +34,20 @@ func _crisis(crisis: Crisis, severity: int) -> Crisis:
 	return crisis
 
 
-## Everything that changes how [param root] and its children look.
-func _look(root: Node) -> Dictionary:
-	var result := {}
+## Everything that changes how [param root] and its children look, in the order
+## of the tree. Names are left out: a new game makes new nodes.
+func _look(root: Node) -> Array:
+	var result := []
 	var nodes := root.find_children("*", "CanvasItem", true, false)
 	nodes.append(root)
 	for node: CanvasItem in nodes:
-		var look := [node.visible, node.modulate, node.self_modulate]
+		var look := [node.get_class(), node.visible, node.modulate, node.self_modulate]
 		if node is Control:
 			var control := node as Control
 			look.append_array([control.position, control.size, control.scale, control.rotation])
 		if node is Label:
 			look.append((node as Label).text)
-		result[root.get_path_to(node)] = look
+		result.append(look)
 	return result
 
 
@@ -58,12 +59,14 @@ func test_nothing_changes_before_a_crisis() -> void:
 	await await_idle_frame()
 	await await_idle_frame()
 	ScreenProbe.start_quiet(screen)
+	await await_idle_frame()
 	screen.advance(19.9)
 	_effects(screen).advance(0.1)
 	var without := _look(screen)
 
 	ScreenProbe.start_quiet(screen)
 	var wave := _schedule(screen, [_crisis(MeteorStrike.new(), 20), _crisis(CommInterference.new(), 20)])
+	await await_idle_frame()
 	screen.advance(19.9)
 	_effects(screen).advance(0.1)
 
@@ -73,9 +76,10 @@ func test_nothing_changes_before_a_crisis() -> void:
 	assert_array(_effects(screen).hitColonists()).is_empty()
 	var with_wave := _look(screen)
 	assert_int(with_wave.size()).is_equal(without.size())
-	for path: NodePath in without:
-		assert_array(with_wave.get(path, [])).override_failure_message(
-			"%s looks different before the crisis" % path).is_equal(without[path])
+	assert_int(without.size()).is_greater(100)
+	for i in mini(with_wave.size(), without.size()):
+		assert_array(with_wave[i]).override_failure_message(
+			"looks different before the crisis: %s, without one: %s" % [with_wave[i], without[i]]).is_equal(without[i])
 
 	# 對照：觸發後才有
 	screen.advance(0.1)
@@ -167,3 +171,21 @@ func test_shake_ends_at_the_original_place() -> void:
 		assert_float(game.position.length()).is_less_equal(12.0)
 	assert_bool(_effects(screen).isActive()).is_false()
 	assert_vector(game.position).is_equal(Vector2.ZERO)
+
+
+# NFR-01：用 --time-scale 加速時，特效仍以真實時間播放，不會一閃而過
+func test_effects_keep_their_speed_when_the_game_is_sped_up() -> void:
+	var screen := _open()
+	if screen == null:
+		return
+	_schedule(screen, [_crisis(MeteorStrike.new(), 20)])
+	screen.advance(20.0)
+	var before := Engine.time_scale
+	Engine.time_scale = 50.0
+	# Godot hands _process() the scaled time: 0.02 real seconds here.
+	_effects(screen)._process(1.0)
+	_effects(screen)._process(1.0)
+	var active := _effects(screen).isActive()
+	Engine.time_scale = before
+
+	assert_bool(active).is_true()
