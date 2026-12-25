@@ -23,6 +23,7 @@ static func all(config: GameConfig = null) -> Array[FacilitySpec]:
 		FacilitySpec.new(MANUAL_FARM, FacilityCategory.MANUAL_PRODUCTION, c.manualFarmCost, _dailyOutput(c.manualFarmCost, c)),
 		FacilitySpec.new(AUTO_FARM, FacilityCategory.AUTO_PRODUCTION, c.autoFarmCost, _dailyOutput(c.autoFarmCost, c)),
 		FacilitySpec.new(COMM, FacilityCategory.FUNCTION, c.commCost, 0),
+		FacilitySpec.new(RECYCLER, FacilityCategory.FUNCTION, c.recyclerCost, 0),
 	]
 
 

@@ -101,6 +101,8 @@ func _draw() -> void:
 			_drawAutoFarm()
 		FacilityCatalog.COMM:
 			_drawComm()
+		FacilityCatalog.RECYCLER:
+			_drawRecycler()
 	if not _built:
 		_drawScaffold()
 	if _damage > 0:
@@ -188,6 +190,30 @@ func _drawComm() -> void:
 			var phase := fmod(_time * 0.6 + i / 3.0, 1.0)
 			draw_arc(tip, 5.0 + 18.0 * phase, -PI * 0.5, 0.0, 10,
 				Color(Palette.ACCENT, 1.0 - phase), 2.0, true)
+
+
+# A press with a hopper; the ring of arrows turns while it works.
+func _drawRecycler() -> void:
+	draw_rect(Rect2(-34, -36, 68, 36), _tint(Palette.METAL_DARK))
+	draw_rect(Rect2(-34, -36, 68, 5), _tint(Palette.METAL))
+	draw_colored_polygon(PackedVector2Array([Vector2(-30, -54), Vector2(4, -54), Vector2(-5, -36), Vector2(-21, -36)]),
+		_tint(Palette.METAL))
+	if isWorking:
+		for i in 3:
+			var fall := fmod(_time * 0.7 + i / 3.0, 1.0)
+			draw_rect(Rect2(-17.0 + 5.0 * i, -62.0 + 12.0 * fall, 5, 5), _tint(Color(Palette.SOIL.lightened(0.25), 1.0 - fall)))
+	var center := Vector2(0, -16)
+	draw_circle(center, 14.0, _tint(Color(0.05, 0.09, 0.15)))
+	var turn := _time * 1.5
+	for i in 3:
+		var from := turn + TAU * i / 3.0
+		var tip := from + 1.45
+		draw_arc(center, 9.0, from, tip, 10, _tint(Palette.GOOD), 3.0, true)
+		draw_colored_polygon(PackedVector2Array([
+			center + Vector2.from_angle(tip) * 5.0, center + Vector2.from_angle(tip) * 13.0,
+			center + Vector2.from_angle(tip + 0.5) * 9.0]), _tint(Palette.GOOD))
+	for x: float in [22.0, 28.0]:
+		draw_circle(Vector2(x, -26), 2.0, _tint(Palette.ACCENT if x < 25.0 else Palette.WARNING))
 
 
 func _drawScaffold() -> void:

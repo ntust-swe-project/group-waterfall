@@ -24,6 +24,8 @@ var _stock: SupplyStock
 var _facilities: Array[Facility] = []
 ## Build reservations kept by the station until completeBuild() or cancelBuild().
 var _buildReservations: Dictionary = {}
+## Waste from production that no recycler has cleared yet (FR-STN-25).
+var _waste: int = 0
 
 
 ## Creates a station with [param initial_supply] units (FR-STN-21: 10 at the
@@ -59,27 +61,50 @@ func getSupply() -> Dictionary:
 ## manual farm with no operator, a stopped facility or a function facility
 ## (FR-STN-06, 15). Unbuilt facilities give nothing. GameClock calls this at
 ## each day end, before dailyDecay().
+##
+## Every facility that produced also leaves config.wastePerFacility waste
+## (FR-STN-25); then every operating recycler clears up to
+## config.recyclePerDay of it (FR-STN-26).
 func collectProduction() -> int:
 	var amount := 0
+	var recycled := 0
 	for facility in getBuiltFacilities():
-		amount += facility.produce()
+		var output := facility.produce()
+		amount += output
+		if output > 0:
+			_waste += config.wastePerFacility
+		if facility.spec.name == FacilityCatalog.RECYCLER and facility.isOperating():
+			recycled += config.recyclePerDay
+	_waste = maxi(0, _waste - recycled)
 	_stock.add(amount)
 	return amount
 
 
 ## Units of waste on the station (FR-STN-25).
 func getWaste() -> int:
-	return 0
+	return _waste
 
 
-## How many facilities the waste damages at the end of a day (FR-STN-27).
+## How many facilities the waste there is now damages at a day end: one for
+## every config.wastePerHit units, at most all built ones (FR-STN-27).
 func wasteHits() -> int:
-	return 0
+	return mini(_waste / maxi(1, config.wastePerHit), getBuiltFacilities().size())
 
 
-## Waste damages the least damaged facilities (FR-STN-27).
+## Waste damages wasteHits() facilities by config.wasteDamage, the least
+## damaged ones first and the oldest first among equals (FR-STN-27). It goes
+## through damageFacilities(), so one day of it stays within the cap of
+## FR-STN-18. GameClock calls this at each day end, after dailyDecay(), so new
+## damage does not decay in the same night.
 func applyWasteDamage() -> void:
-	pass
+	var built := getBuiltFacilities()
+	var order := range(built.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		return built[a].damage < built[b].damage or (built[a].damage == built[b].damage and a < b))
+	var damages := {}
+	for i in wasteHits():
+		damages[built[order[i]]] = config.wasteDamage
+	damageFacilities(damages)
 
 
 ## True when available supply covers [param spec]'s build cost (FR-STN-03,

@@ -64,7 +64,7 @@ func open(session: GameSession) -> void:
 	_buildButtons.clear()
 	for spec in FacilityCatalog.all(session.clock.config):
 		var button := Button.new()
-		button.text = "建造%s（%d 物資）" % [UiText.facility(spec.name), spec.buildCost]
+		button.text = "%s（%d）" % [UiText.facility(spec.name), spec.buildCost]
 		button.pressed.connect(_build.bind(spec))
 		_buildRow.add_child(button)
 		_buildButtons[spec] = button

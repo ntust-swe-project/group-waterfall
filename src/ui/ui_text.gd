@@ -6,6 +6,7 @@ const _FACILITY_NAMES := {
 	FacilityCatalog.MANUAL_FARM: "人工農田",
 	FacilityCatalog.AUTO_FARM: "自動化農田",
 	FacilityCatalog.COMM: "通訊設施",
+	FacilityCatalog.RECYCLER: "回收站",
 }
 const _TASK_KINDS := {
 	TaskKind.BUILD: "建造",
@@ -69,6 +70,8 @@ static func crisis(happened: Crisis) -> String:
 		return "殖民者狀態惡化" + ("" if victim == null else "（%s）" % victim.id)
 	var text := ""
 	var hit: Facility = null
+	if happened is SolarStorm:
+		return "太陽風暴（%d 座設施）" % (happened as SolarStorm).targets.size()
 	if happened is MeteorStrike:
 		text = "隕石撞擊"
 		hit = (happened as MeteorStrike).target

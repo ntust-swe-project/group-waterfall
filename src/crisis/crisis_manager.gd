@@ -61,10 +61,12 @@ func _init(p_seed: int = 0, p_config: GameConfig = null) -> void:
 	random = CrisisRandom.new(p_seed)
 
 
-## One new instance of each of the 4 crisis kinds (FR-CRI-05), in this order:
-## MeteorStrike, CommInterference, EquipmentFailure, ColonistDeterioration.
+## One new instance of each of the 5 crisis kinds (FR-CRI-05), in this order:
+## MeteorStrike, CommInterference, EquipmentFailure, ColonistDeterioration,
+## SolarStorm.
 static func allCrisisTypes() -> Array[Crisis]:
-	return [MeteorStrike.new(), CommInterference.new(), EquipmentFailure.new(), ColonistDeterioration.new()]
+	return [MeteorStrike.new(), CommInterference.new(), EquipmentFailure.new(), ColonistDeterioration.new(),
+		SolarStorm.new()]
 
 
 ## Base intensity of [param day], rising linearly every day; the last day is
@@ -78,7 +80,7 @@ func baseIntensity(day: int) -> float:
 	return config.day1BaseIntensity * (1.0 + (config.intensityRatio - 1.0) * (d - 1) / float(last - 1))
 
 
-## Picks one crisis kind with random.nextIndex(4), in the order of
+## Picks one crisis kind with random.nextIndex(), in the order of
 ## allCrisisTypes(), and returns a new instance (FR-CRI-05).
 func pickCrisis() -> Crisis:
 	var kinds := allCrisisTypes()

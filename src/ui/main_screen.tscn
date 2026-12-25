@@ -173,6 +173,10 @@ text = "派人操作"
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="BuildCaption" type="Label" parent="Game/Rows/Columns/SidePanel/Side/CommandPanel/BuildButtons"]
+layout_mode = 2
+text = "建造（物資）"
+
 [node name="CommandMessage" type="Label" parent="Game/Rows/Columns/SidePanel/Side/CommandPanel"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
