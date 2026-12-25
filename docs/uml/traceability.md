@@ -99,6 +99,7 @@
 | `UI-12` | 主畫面 Hud：Station.getWaste()、wasteHits() | [`class-station-crisis`](class-station-crisis.md) |
 | `UI-13` | GameSession.names（由 ColonistNames.pick() 抽出） | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-28`、`UI-14` | Station.quarters、Station.requestBuild()；畫面上的位置由 `src/ui/colonist_layer.gd` 處理，不在類別圖中 | [`class-station-crisis`](class-station-crisis.md) |
+| `UI-15` | 暫停時 `src/ui/main_screen.gd` 不呼叫 GameSession.step()，選單在 `src/ui/pause_menu.gd`；重來一局用 GameClock.startNewGame() | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-29` | GameClock.startNewGame()、GameConfig.randomStart；Station.quarters | [`class-station-crisis`](class-station-crisis.md) |
 | `UI-09`、`UI-11` | use case「查看殖民者及當前危機提醒」 | [`usecase`](usecase.md) |
 | `UI-10` | use case「查看一般工作等待原因」；指令循序圖的 WAITING 分支 | [`usecase`](usecase.md)、[`seq-command`](seq-command.md) |
@@ -114,5 +115,5 @@
 ## 檢查結果
 
 - A 負責的 `FR-CORE`、`FR-STN`、`FR-CRI` 共 60 條需求（SRS v1.1 草稿加入 7 條），都至少對應到一個 UML 元素。
-- B 負責的 `FR-COL` 28 條、`FR-CTL` 14 條、`UI` 14 條（`UI-12`～`UI-14` 為 SRS v1.1 草稿加入），依上表都對應到 B 的圖（待張晏碩確認）。
+- B 負責的 `FR-COL` 28 條、`FR-CTL` 14 條、`UI` 15 條（`UI-12`～`UI-15` 為 SRS v1.1 草稿加入），依上表都對應到 B 的圖（待張晏碩確認）。
 - A 的兩張圖沒有出現 SRS 沒要求的功能；圖上的設計決定（例如設施分類用繼承、換日時先算連鎖損壞）都寫在各圖的「設計說明」。
