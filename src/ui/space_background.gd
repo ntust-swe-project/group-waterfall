@@ -11,6 +11,9 @@ const _STARS := 240
 ## Seconds between two frames of the twinkling; it is slow, so this is enough.
 const _FRAME_SECONDS := 0.1
 
+## False on the title screen, whose picture has its own planet.
+@export var hasPlanet := true
+
 # Each star: x and y (0～1 of the size), radius, twinkle phase.
 var _stars: Array[Vector4] = []
 var _time := 0.0
@@ -45,7 +48,8 @@ func _draw() -> void:
 	for star in _stars:
 		var alpha := 0.55 + 0.35 * sin(_time * 0.9 + star.w)
 		draw_circle(Vector2(star.x, star.y) * size, star.z, Color(0.86, 0.92, 1.0, alpha))
-	_drawPlanet(Vector2(0.5 * size.x, size.y + 1180.0), 1330.0)
+	if hasPlanet:
+		_drawPlanet(Vector2(0.5 * size.x, size.y + 1180.0), 1330.0)
 
 
 ## Draws a soft round light on [param canvas], strongest in the middle.

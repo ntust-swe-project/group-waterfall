@@ -18,6 +18,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("2")
+hasPlanet = false
 
 [node name="Art" type="Control" parent="."]
 layout_mode = 1
@@ -30,17 +31,23 @@ script = ExtResource("3")
 [node name="Menu" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 120.0
-offset_top = 230.0
-offset_right = 880.0
-offset_bottom = 780.0
-theme_override_constants/separation = 18
+offset_left = 110.0
+offset_top = 240.0
+offset_right = 810.0
+offset_bottom = 800.0
+theme_override_constants/separation = 16
+
+[node name="EnglishLabel" type="Label" parent="Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TitleEnglish"
+text = "SPACE CRISIS"
 
 [node name="TitleLabel" type="Label" parent="Menu"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 120
-text = "太空站殖民地"
+theme_type_variation = &"TitleName"
+text = "太空危機"
 
 [node name="GoalLabel" type="Label" parent="Menu"]
 unique_name_in_owner = true
@@ -49,79 +56,24 @@ theme_type_variation = &"Caption"
 theme_override_font_sizes/font_size = 36
 
 [node name="Space" type="Control" parent="Menu"]
-custom_minimum_size = Vector2(0, 14)
+custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 mouse_filter = 2
 
 [node name="StartButton" type="Button" parent="Menu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 124)
+custom_minimum_size = Vector2(440, 96)
 layout_mode = 2
+size_flags_horizontal = 0
 theme_type_variation = &"TitleButton"
-
-[node name="StartRows" type="VBoxContainer" parent="Menu/StartButton"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 32.0
-mouse_filter = 2
-theme_override_constants/separation = 0
-alignment = 1
-
-[node name="StartLabel" type="Label" parent="Menu/StartButton/StartRows"]
-layout_mode = 2
 theme_override_font_sizes/font_size = 40
 text = "開始遊戲"
 
-[node name="StartHint" type="Label" parent="Menu/StartButton/StartRows"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.78, 0.88, 1)
-text = "安排工作的先後順序，照顧三位殖民者和太空站"
-
 [node name="QuitButton" type="Button" parent="Menu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 68)
+custom_minimum_size = Vector2(440, 76)
 layout_mode = 2
 size_flags_horizontal = 0
 theme_type_variation = &"TitleButton"
 theme_override_font_sizes/font_size = 30
-text = "離開"
-
-[node name="Keys" type="HBoxContainer" parent="Menu"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Up" type="Label" parent="Menu/Keys"]
-layout_mode = 2
-theme_type_variation = &"KeyCap"
-text = "↑"
-
-[node name="Down" type="Label" parent="Menu/Keys"]
-layout_mode = 2
-theme_type_variation = &"KeyCap"
-text = "↓"
-
-[node name="ChooseLabel" type="Label" parent="Menu/Keys"]
-custom_minimum_size = Vector2(90, 0)
-layout_mode = 2
-text = "選擇"
-
-[node name="Enter" type="Label" parent="Menu/Keys"]
-layout_mode = 2
-theme_type_variation = &"KeyCap"
-text = "Enter"
-
-[node name="ConfirmLabel" type="Label" parent="Menu/Keys"]
-custom_minimum_size = Vector2(90, 0)
-layout_mode = 2
-text = "確定"
-
-[node name="Esc" type="Label" parent="Menu/Keys"]
-layout_mode = 2
-theme_type_variation = &"KeyCap"
-text = "Esc"
-
-[node name="QuitLabel" type="Label" parent="Menu/Keys"]
-layout_mode = 2
 text = "離開"

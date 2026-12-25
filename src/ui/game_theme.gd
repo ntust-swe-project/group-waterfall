@@ -79,11 +79,33 @@ static func _addLabels(theme: Theme) -> void:
 	theme.set_font_size("font_size", "HudValue", 32)
 	theme.set_stylebox("normal", "HudValue",
 		box(Palette.PANEL, Palette.PANEL_BORDER, 1, 8, Vector2(18, 0)))
-	theme.set_type_variation("KeyCap", "Label")
-	theme.set_stylebox("normal", "KeyCap", box(Palette.PANEL, Palette.TEXT, 2, 6, Vector2(12, 2)))
+	_addTitle(theme)
 	for alert: Array in [["DangerAlert", Palette.DANGER], ["WarningAlert", Palette.WARNING]]:
 		var color: Color = alert[1]
 		theme.set_type_variation(alert[0], "Label")
 		theme.set_color("font_color", alert[0], color)
 		theme.set_stylebox("normal", alert[0],
 			box(Color(color, 0.16), Color(color, 0.8), 1, 6, Vector2(14, 0)))
+
+
+# The name of the game: heavy letters with a deep shadow, and wide letters
+# above it. The fonts come from the system, so there is no font file (OOS-08).
+static func _addTitle(theme: Theme) -> void:
+	var heavy := SystemFont.new()
+	heavy.font_names = PackedStringArray(["Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", "PingFang TC"])
+	heavy.font_weight = 900
+	theme.set_type_variation("TitleName", "Label")
+	theme.set_font("font", "TitleName", heavy)
+	theme.set_font_size("font_size", "TitleName", 156)
+	theme.set_color("font_color", "TitleName", Color(0.97, 0.98, 1.0))
+	theme.set_color("font_shadow_color", "TitleName", Color(0.09, 0.33, 0.56))
+	theme.set_constant("shadow_offset_x", "TitleName", 7)
+	theme.set_constant("shadow_offset_y", "TitleName", 8)
+	theme.set_constant("line_spacing", "TitleName", 0)
+	var wide := FontVariation.new()
+	wide.base_font = heavy
+	wide.spacing_glyph = 14
+	theme.set_type_variation("TitleEnglish", "Label")
+	theme.set_font("font", "TitleEnglish", wide)
+	theme.set_font_size("font_size", "TitleEnglish", 34)
+	theme.set_color("font_color", "TitleEnglish", Palette.WARNING)
