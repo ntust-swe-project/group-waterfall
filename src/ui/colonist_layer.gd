@@ -13,10 +13,8 @@ extends Control
 ## from one colonist in a cell to the next.
 const _CELL_RIGHT := 8.0
 const _CELL_SPACING := 26.0
-## Walking speed in pixels per second; a longer walk is faster, so that none
-## takes more than _LONGEST_WALK seconds.
-const _WALK_SPEED := 700.0
-const _LONGEST_WALK := 1.0
+## Speed on the way to work or to the quarters, in pixels per second.
+const _WALK_SPEED := 2.0 * _STROLL_SPEED
 ## Idle colonists: their speed, how long they stand still between two walks,
 ## and how many cells away the next place is at most.
 const _STROLL_SPEED := 70.0
@@ -224,10 +222,7 @@ func _walkFrom(from: Vector2, to: Vector2) -> Walk:
 	if start.y != end.y:
 		walk.points.append_array([Vector2(end.x, start.y), end])
 	walk.points.append_array([Vector2(to.x, end.y), to])
-	var length := 0.0
-	for i in walk.points.size() - 1:
-		length += walk.points[i].distance_to(walk.points[i + 1])
-	walk.speed = maxf(_WALK_SPEED, length / _LONGEST_WALK)
+	walk.speed = _WALK_SPEED
 	return walk
 
 

@@ -104,7 +104,7 @@ func _draw() -> void:
 
 
 func _drawWalking() -> void:
-	var stride := 5.0 * sin(_time * 7.0) if isStrolling else 7.0 * sin(_time * 16.0)
+	var stride := 5.0 * sin(_time * 7.0) if isStrolling else 7.0 * sin(_time * 14.0)
 	_drawBody(suitColor, 0.0, stride)
 	_drawArms(Vector2(-9.0 + stride, -11), Vector2(9.0 - stride, -11))
 
