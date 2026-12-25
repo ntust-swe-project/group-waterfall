@@ -20,6 +20,8 @@ var colonistId: String = ""
 var pose: int = Pose.IDLE
 ## Where it is drawn, seen from its position: not zero while it walks there.
 var offset := Vector2.ZERO
+## True while it has no hurry: it takes slower steps.
+var isStrolling := false
 
 ## The color tells the player who it is (UI-13).
 var suitColor := Color.WHITE
@@ -102,7 +104,7 @@ func _draw() -> void:
 
 
 func _drawWalking() -> void:
-	var stride := 7.0 * sin(_time * 16.0)
+	var stride := 5.0 * sin(_time * 7.0) if isStrolling else 7.0 * sin(_time * 16.0)
 	_drawBody(suitColor, 0.0, stride)
 	_drawArms(Vector2(-9.0 + stride, -11), Vector2(9.0 - stride, -11))
 

@@ -115,7 +115,8 @@ func _resetOptions() -> void:
 
 
 func _canBuild(spec: FacilitySpec) -> bool:
-	return (target != NO_TARGET and _station.getFacilityAt(target) == null
+	return (target != NO_TARGET and target != Station.QUARTERS
+		and _station.getFacilityAt(target) == null
 		and _station.canBuild(spec))
 
 

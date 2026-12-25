@@ -64,6 +64,13 @@ static func pictureOf(spec: FacilitySpec) -> FacilityIcon:
 	return icon
 
 
+## Draws the crew quarters from now on (FR-STN-28).
+func showQuarters() -> void:
+	if kind != QUARTERS:
+		kind = QUARTERS
+		queue_redraw()
+
+
 ## Draws [param facility] from now on; null draws an empty cell.
 ## [param buildProgress] is 0～1 and only matters before it is built.
 func showFacility(facility: Facility, buildProgress: float) -> void:
@@ -124,6 +131,8 @@ func _draw() -> void:
 			_drawComm()
 		FacilityCatalog.RECYCLER:
 			_drawRecycler()
+		QUARTERS:
+			_drawQuarters()
 	if not _built:
 		_drawScaffold()
 	if _damage > 0:
@@ -135,6 +144,8 @@ func _draw() -> void:
 
 
 func _stateColor() -> Color:
+	if kind == QUARTERS:
+		return Palette.STRESS
 	if not _built:
 		return Palette.ACCENT
 	if _damage >= Facility.MAX_DAMAGE:
@@ -235,6 +246,21 @@ func _drawRecycler() -> void:
 			center + Vector2.from_angle(tip + 0.5) * 9.0]), _tint(Palette.GOOD))
 	for x: float in [22.0, 28.0]:
 		draw_circle(Vector2(x, -26), 2.0, _tint(Palette.ACCENT if x < 25.0 else Palette.WARNING))
+
+
+# A bunk bed in a warm room.
+func _drawQuarters() -> void:
+	draw_rect(Rect2(-38, -56, 76, 56), Color(0.24, 0.19, 0.27))
+	draw_rect(Rect2(-38, -56, 76, 4), Palette.METAL)
+	draw_circle(Vector2(22, -42), 7.0, Palette.METAL_DARK)
+	draw_circle(Vector2(22, -42), 5.0, Color(1.0, 0.86, 0.55))
+	for x: float in [-35.0, 10.0]:
+		draw_rect(Rect2(x, -50, 3, 50), Palette.METAL)
+	for bunk: float in [-28.0, -6.0]:
+		draw_rect(Rect2(-35, bunk, 48, 3), Palette.METAL_DARK)
+		draw_rect(Rect2(-32, bunk - 6, 42, 6), Color(0.86, 0.88, 0.95))
+		draw_rect(Rect2(-20, bunk - 7, 30, 7), Palette.STRESS.darkened(0.15))
+		draw_rect(Rect2(-31, bunk - 10, 10, 5), Color.WHITE)
 
 
 func _drawScaffold() -> void:

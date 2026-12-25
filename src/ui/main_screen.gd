@@ -45,7 +45,7 @@ func startNewGame(seed: int = 0, config: GameConfig = null) -> void:
 	_commands.open(session)
 	_colonists.open(session.colonists, session.names)
 	_tasks.open(session.dispatcher, session.clock.station, session.names)
-	_layer.open(session.colonists, _map, %CrewQuarters)
+	_layer.open(session.colonists, _map)
 	_effects.open(_map, _layer, _game)
 	_playedWaves = 0
 	refresh()

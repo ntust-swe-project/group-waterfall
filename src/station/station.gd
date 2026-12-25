@@ -347,7 +347,7 @@ func _afterDamage(raised: Array[Facility]) -> void:
 # True when [param position] is on the map and no facility is there (FR-STN-01, 02).
 func _isFree(position: Vector2i) -> bool:
 	var onMap := position.x >= 0 and position.y >= 0 and position.x < MAP_SIZE.x and position.y < MAP_SIZE.y
-	return onMap and getFacilityAt(position) == null
+	return onMap and position != QUARTERS and getFacilityAt(position) == null
 
 
 # Creates the Facility subclass for spec.category and adds it, not built yet.

@@ -55,6 +55,29 @@ func iconAt(cell: Vector2i) -> FacilityIcon:
 	return null if button == null else button.get_child(0) as FacilityIcon
 
 
+## The cell that [param point] of the map is in.
+func cellAtPoint(point: Vector2) -> Vector2i:
+	return Vector2i((point / _CELL_SIZE).floor())
+
+
+## Where [param cell] is on the map.
+func rectOf(cell: Vector2i) -> Rect2:
+	return Rect2(Vector2(cell) * _CELL_SIZE, _CELL_SIZE)
+
+
+## True when nothing stands in [param cell]: no facility, built or not, and
+## not the crew quarters.
+func isEmptyAt(cell: Vector2i) -> bool:
+	var icon := iconAt(cell)
+	return icon != null and icon.kind == ""
+
+
+## True when [param point] is on a corridor.
+func isCorridor(point: Vector2) -> bool:
+	var away := (point - nearestCorridors(point)).abs()
+	return minf(away.x, away.y) <= _CORRIDOR_WIDTH / 2.0
+
+
 ## Where the corridors nearest to [param point] cross: x is the one that runs
 ## up and down, y the one that runs left and right.
 func nearestCorridors(point: Vector2) -> Vector2:
@@ -96,6 +119,9 @@ func showStation(station: Station, tasks: Array[Task]) -> void:
 	for y in Station.MAP_SIZE.y:
 		for x in Station.MAP_SIZE.x:
 			var cell := Vector2i(x, y)
+			if cell == Station.QUARTERS:
+				iconAt(cell).showQuarters()
+				continue
 			var facility := station.getFacilityAt(cell)
 			var button := cellAt(cell)
 			var text := _cellText(facility)
