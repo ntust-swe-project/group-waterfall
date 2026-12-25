@@ -78,6 +78,9 @@ classDiagram
         +consumeSupply(reservation) bool
         +getSupply() Dictionary
         +collectProduction() int
+        +getWaste() int
+        +wasteHits() int
+        +applyWasteDamage()
         +getAutoCount() int
         +getBuiltFacilities() List~Facility~
         +getOperatingFacilities() List~Facility~
@@ -203,6 +206,9 @@ classDiagram
     class EquipmentFailure {
         -Facility target
     }
+    class SolarStorm {
+        -List~Facility~ targets
+    }
     class ColonistDeterioration {
         -int level
         -float durationSeconds
@@ -223,7 +229,7 @@ classDiagram
     GameClock --> GameState
     GameClock --> FailReason
     GameClock ..> Settlement : 遊戲結束時建立
-    GameClock --> Station : 開局時建立；換日時 collectProduction()、dailyDecay()；讀取完整度、通訊中斷（IF-08）
+    GameClock --> Station : 開局時建立；換日時 collectProduction()、dailyDecay()、applyWasteDamage()；讀取完整度、通訊中斷（IF-08）
     GameClock --> CrisisManager : 開局時建立；onNewDay()、tick()、onDayEnd()、writeDebugLog()
     GameClock ..> ColonistRoster : 讀取存活人數（IF-08）
     GameClock ..> FacilityCatalog : 取得開局設施的規格
@@ -257,9 +263,11 @@ classDiagram
     Crisis <|-- CommInterference
     Crisis <|-- EquipmentFailure
     Crisis <|-- ColonistDeterioration
+    Crisis <|-- SolarStorm
     MeteorStrike ..> Station : 1 個已建成設施和相鄰設施受損
     CommInterference ..> Station : 1 座通訊設施受損
     EquipmentFailure ..> Station : 1 個運作中的設施受損
+    SolarStorm ..> Station : 所有運作中、不需操作的設施受損
     ColonistDeterioration ..> ColonistRoster : 取得存活的殖民者
     ColonistDeterioration ..> Colonist : 等級 L、30 秒（IF-07）
 ```
@@ -269,7 +277,7 @@ classDiagram
 只寫 SRS 沒有規定、畫圖時才決定的事：
 
 - **設施的分類用繼承表示**：`ManualFacility`、`AutoFacility`、`FunctionFacility` 對應 D-STN-1 的人工生產、自動化生產、功能設施。只有 `ManualFacility` 有 `operator` 和 `isAssignable()`，對應 `IF-03` 的「可指派狀態只有人工生產設施有」。人工農田和自動化農田是同一種產出、不同類別的兩個 `FacilitySpec`。**類別以 `spec.category` 為準**（HW5 SDS 決定）：`Station.requestBuild()` 依 `spec.category` 建立對應的子類別，只在建立時判斷一次，所以兩者一定一致；新增設施時只要在 `FacilityCatalog` 加一筆規格並指定類別，不用改 `Station`。
-- **設施規格與設施分開**：`FacilitySpec` 記名稱、類別、建造成本、每天產出，對應 `NFR-07` 數值要集中在設定檔、不改程式碼就能調整。3 種設施的規格由 `FacilityCatalog` 依 `GameConfig` 建立：人工農田成本 4、自動化農田 8、通訊設施 6；每日產出 = 無條件進位（成本 ÷ 回本天數 10），通訊設施為 0（`FR-STN-08`、`10`、`11`）。設施的名稱與類別寫在 `FacilityCatalog`，不在設定檔。
+- **設施規格與設施分開**：`FacilitySpec` 記名稱、類別、建造成本、每天產出，對應 `NFR-07` 數值要集中在設定檔、不改程式碼就能調整。4 種設施的規格由 `FacilityCatalog` 依 `GameConfig` 建立：人工農田成本 4、自動化農田 8、通訊設施 6、回收站 6；每日產出 = 無條件進位（成本 ÷ 回本天數 10），通訊設施為 0（`FR-STN-08`、`10`、`11`）。設施的名稱與類別寫在 `FacilityCatalog`，不在設定檔。
 - **數值集中在 `GameConfig`**（2026-12-19 決定）：`GameConfig.fromFile()` 讀 `res://config/game_config.json`；檔案不存在或不是 JSON 物件時全部用預設值，未知欄位發警告後略過。圖上只列一部分欄位，也只畫 `GameClock` 的關聯；`Station`、`CrisisManager`、`FacilityCatalog`、`Settlement` 都用同一份 `GameConfig`。殖民者與分派器的數值目前仍是各類別的常數，還沒搬進 `GameConfig`。
 - **地圖與開局**（2026-12-18 決定）：地圖 8×8（`Station.MAP_SIZE`），相鄰指上下左右 4 格。`GameClock.startNewGame()` 建立 `Station` 與 `CrisisManager`，並用 `placeBuilt()` 在 (2, 3) 放人工農田、(5, 4) 放通訊設施；`placeBuilt()` 不花物資，只給開局與測試用（`FR-STN-19`、`21`）。
 - **每日產出由 `Station.collectProduction()` 收**（2026-12-20 補，PR #26）：換日時 `GameClock` 先呼叫它，把每座已建成設施的 `produce()` 加進物資，再呼叫 `dailyDecay()`，所以當天還在運作的設施，即使當晚因連鎖損壞停止，也算得到當天的產出（`FR-STN-09`、`15`）。`Facility.produce()` 在運作中回傳 `outputPerDay`；`ManualFacility` 另外要有操作者，`FunctionFacility` 固定為 0（`FR-STN-06`、`07`）。

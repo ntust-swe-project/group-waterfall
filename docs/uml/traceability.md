@@ -31,7 +31,7 @@
 | `FR-STN-05` | ManualFacility.operator（0..1）、isAssignable()；Station.assignOperator()、releaseOperator() | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-06` | ManualFacility.produce()：沒有操作者時為 0 | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-07` | AutoFacility（沿用 Facility.produce()，不需要操作者） | [`class-station-crisis`](class-station-crisis.md) |
-| `FR-STN-08` | FacilityCatalog.all()（人工農田、自動化農田、通訊設施） | [`class-station-crisis`](class-station-crisis.md) |
+| `FR-STN-08` | FacilityCatalog.all()（人工農田、自動化農田、通訊設施、回收站） | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-09` | Facility.produce()、Station.collectProduction() → SupplyStock.add() | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-10` | FacilitySpec.buildCost、outputPerDay；GameConfig.paybackDays | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-11` | FacilitySpec.buildCost ← FacilityCatalog、GameConfig | [`class-station-crisis`](class-station-crisis.md) |
@@ -48,11 +48,14 @@
 | `FR-STN-22` | Station.requestBuild()、completeBuild()、cancelBuild() → SupplyStock.reserve()、consume()、release()；SupplyReservation | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-23` | TaskDispatcher.requestRepair()（不重複建立）；Station.onFacilityDamaged() 發出 repair_needed | [`class-station-crisis`](class-station-crisis.md)、[`seq-crisis`](seq-crisis.md) |
 | `FR-STN-24` | Station *-- SupplyStock（唯一一份）；外部只經 Station 的物資方法存取 | [`class-station-crisis`](class-station-crisis.md) |
+| `FR-STN-25` | Station.collectProduction()、getWaste()；GameConfig.wastePerFacility | [`class-station-crisis`](class-station-crisis.md) |
+| `FR-STN-26` | FacilityCatalog 的回收站（FunctionFacility）；Station.collectProduction()；GameConfig.recyclePerDay | [`class-station-crisis`](class-station-crisis.md) |
+| `FR-STN-27` | Station.wasteHits()、applyWasteDamage() → damageFacilities()；GameClock 換日時呼叫 | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-CRI-01` | CrisisManager.scheduleWave()、Wave *-- 1..* Crisis | [`class-station-crisis`](class-station-crisis.md)、[`seq-crisis`](seq-crisis.md) |
 | `FR-CRI-02` | Wave.triggerSecond ← CrisisRandom.nextFloat() | [`class-station-crisis`](class-station-crisis.md)、[`seq-crisis`](seq-crisis.md) |
 | `FR-CRI-03` | 觸發前不通知使用者介面 | [`seq-crisis`](seq-crisis.md) |
 | `FR-CRI-04` | CrisisManager.baseIntensity(day) | [`class-station-crisis`](class-station-crisis.md)、[`seq-crisis`](seq-crisis.md) |
-| `FR-CRI-05` | Crisis 的 4 個子類別、CrisisCategory；CrisisManager.pickCrisis() | [`class-station-crisis`](class-station-crisis.md) |
+| `FR-CRI-05` | Crisis 的 5 個子類別、CrisisCategory；CrisisManager.pickCrisis() | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-CRI-06` | MeteorStrike ..> Station：getBuiltFacilities()、Facility.neighbors()、damageFacilities() | [`class-station-crisis`](class-station-crisis.md)、[`seq-crisis`](seq-crisis.md) |
 | `FR-CRI-07` | CommInterference ..> Station：getCommFacilities()、damageFacilities() | [`class-station-crisis`](class-station-crisis.md)、[`seq-crisis`](seq-crisis.md) |
 | `FR-CRI-08` | EquipmentFailure ..> Station：getOperatingFacilities()、damageFacilities() | [`class-station-crisis`](class-station-crisis.md)、[`seq-crisis`](seq-crisis.md) |
@@ -62,6 +65,7 @@
 | `FR-CRI-12` | evaluateDevelopment()：限制在 0.7～1.3 | [`seq-crisis`](seq-crisis.md) |
 | `FR-CRI-13` | evaluateDevelopment()：每天最多變 0.1 | [`seq-crisis`](seq-crisis.md) |
 | `FR-CRI-14` | writeDebugLog() 只寫檔；UI-11 不含係數 | [`class-station-crisis`](class-station-crisis.md)、[`seq-crisis`](seq-crisis.md) |
+| `FR-CRI-15` | SolarStorm ..> Station：getOperatingFacilities()、damageFacilities() | [`class-station-crisis`](class-station-crisis.md) |
 | `IF-03` | TaskDispatcher ..> Station（建造請求、進食物資、建造／維修完成、取消建造、指派操作者）；Station 的 repair_needed signal 連到 TaskDispatcher.requestRepair() | [`class-station-crisis`](class-station-crisis.md)、[`seq-crisis`](seq-crisis.md) |
 | `IF-05` | Station → 使用者介面 | [`class-station-crisis`](class-station-crisis.md) |
 | `IF-06` | GameClock、Settlement → 使用者介面 | [`class-station-crisis`](class-station-crisis.md) |
@@ -91,6 +95,7 @@
 | `UI-06` | use case「下達建造／維修／操作設施工作指令」；指令循序圖第 1 步（選目標與優先度，預設 3） | [`usecase`](usecase.md)、[`seq-command`](seq-command.md) |
 | `UI-07` | use case「查看勝敗結算、指標與總分」 | [`usecase`](usecase.md) |
 | `UI-08` | use case「查看物資總量、預留量與可用量」 | [`usecase`](usecase.md) |
+| `UI-12` | 主畫面 Hud：Station.getWaste()、wasteHits() | [`class-station-crisis`](class-station-crisis.md) |
 | `UI-09`、`UI-11` | use case「查看殖民者及當前危機提醒」 | [`usecase`](usecase.md) |
 | `UI-10` | use case「查看一般工作等待原因」；指令循序圖的 WAITING 分支 | [`usecase`](usecase.md)、[`seq-command`](seq-command.md) |
 | `IF-01`、`IF-02` | TaskDispatcher --> Colonist（assigns） | [`class-colonist-control`](class-colonist-control.md)、[`seq-command`](seq-command.md) |
@@ -104,6 +109,6 @@
 
 ## 檢查結果
 
-- A 負責的 `FR-CORE`、`FR-STN`、`FR-CRI` 共 53 條需求，都至少對應到一個 UML 元素。
-- B 負責的 `FR-COL` 28 條、`FR-CTL` 14 條、`UI` 11 條，依上表都對應到 B 的圖（待張晏碩確認）。
+- A 負責的 `FR-CORE`、`FR-STN`、`FR-CRI` 共 57 條需求（SRS v1.1 草稿加入 4 條），都至少對應到一個 UML 元素。
+- B 負責的 `FR-COL` 28 條、`FR-CTL` 14 條、`UI` 12 條（`UI-12` 為 SRS v1.1 草稿加入），依上表都對應到 B 的圖（待張晏碩確認）。
 - A 的兩張圖沒有出現 SRS 沒要求的功能；圖上的設計決定（例如設施分類用繼承、換日時先算連鎖損壞）都寫在各圖的「設計說明」。
