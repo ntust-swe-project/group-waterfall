@@ -45,7 +45,8 @@ func test_the_game_opens_with_the_title() -> void:
 # 封面有名稱、目標（VISION §7：撐過第 30 天）、開始和離開
 func test_title_shows_name_goal_and_choices() -> void:
 	var screen := await _open()
-	assert_str((screen.get_node("%TitleLabel") as Label).text).is_equal("太空危機")
+	assert_str((screen.get_node("%TitleLabel") as Label).text).is_equal("孤星前哨")
+	assert_str("\n".join(ScreenProbe.texts(screen))).not_contains("CRISIS")
 	assert_str((screen.get_node("%GoalLabel") as Label).text).contains(
 		"%d 天" % GameConfig.new().lastDay)
 	var texts := "\n".join(ScreenProbe.texts(screen))

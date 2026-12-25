@@ -3,7 +3,7 @@
 # they fail at first.
 extends GdUnitTestSuite
 
-const MENU_BUTTONS := ["ResumeButton", "HomeButton", "AgainButton", "QuitButton"]
+const MENU_BUTTONS := ["ResumeButton", "SettingsButton", "HomeButton", "AgainButton", "QuitButton"]
 
 
 func _open() -> MainScreen:
@@ -30,7 +30,7 @@ func _pressEscape(screen: MainScreen) -> void:
 	screen.get_viewport().push_input(event)
 
 
-# 暫停按鈕在右上角；選單的四個按鈕都只有圖案，名稱在滑鼠停留時顯示
+# 暫停按鈕在右上角；選單的五個按鈕都只有圖案，名稱在滑鼠停留時顯示
 func test_the_menu_has_pictures_only() -> void:
 	var screen := await _open()
 	for node_name: String in MENU_BUTTONS:
@@ -50,7 +50,7 @@ func test_the_menu_has_pictures_only() -> void:
 		var button := _button(screen, node_name)
 		assert_bool(button.is_visible_in_tree()).is_true()
 		names[button.tooltip_text] = true
-	assert_array(names.keys()).is_equal(["繼續", "回主選單", "重來一局", "退出遊戲"])
+	assert_array(names.keys()).is_equal(["繼續", "設定", "回主選單", "重來一局", "退出遊戲"])
 	assert_array(Array(ScreenProbe.texts(screen)).filter(
 		func(text: String) -> bool: return text != "")).is_empty()
 
