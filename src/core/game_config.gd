@@ -31,6 +31,7 @@ var paybackDays: int = 10
 var manualFarmCost: int = 4
 var autoFarmCost: int = 8
 var commCost: int = 6
+var recyclerCost: int = 6
 ## Integrity lost per point of damage, k in max(0, 100 − k × sum) (FR-STN-13).
 var integrityLossPerDamage: float = 0.2
 ## Most integrity one crisis event may take, in percentage points (FR-STN-18).
@@ -39,6 +40,14 @@ var maxDropPerEvent: float = 20.0
 var dailyDecay: int = 10
 var chainThreshold: int = 50
 var chainDamage: int = 5
+## Waste one facility leaves on a day it produced (FR-STN-25).
+var wastePerFacility: int = 1
+## Waste one recycler clears a day (FR-STN-26).
+var recyclePerDay: int = 5
+## Every this many units of waste damage one facility a day, by wasteDamage
+## (FR-STN-27).
+var wastePerHit: int = 10
+var wasteDamage: int = 10
 
 # Crisis (SRS 3.3).
 var intensityRatio: float = 5.0

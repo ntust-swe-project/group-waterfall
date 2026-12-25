@@ -67,6 +67,21 @@ func collectProduction() -> int:
 	return amount
 
 
+## Units of waste on the station (FR-STN-25).
+func getWaste() -> int:
+	return 0
+
+
+## How many facilities the waste damages at the end of a day (FR-STN-27).
+func wasteHits() -> int:
+	return 0
+
+
+## Waste damages the least damaged facilities (FR-STN-27).
+func applyWasteDamage() -> void:
+	pass
+
+
 ## True when available supply covers [param spec]'s build cost (FR-STN-03,
 ## FR-STN-24). Used by the UI to enable the build button (TC-UI-05).
 ##

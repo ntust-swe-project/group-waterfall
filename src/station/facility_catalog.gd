@@ -6,6 +6,7 @@ extends RefCounted
 const MANUAL_FARM := "manual_farm"
 const AUTO_FARM := "auto_farm"
 const COMM := "comm"
+const RECYCLER := "recycler"
 
 ## Build costs come from the config file; a production facility's daily
 ## output is ceil(build cost ÷ payback days), so it pays back its cost within

@@ -65,6 +65,11 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HudValue"
 
+[node name="WasteLabel" type="Label" parent="Game/Rows/Hud/Status"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudValue"
+
 [node name="Alerts" type="HBoxContainer" parent="Game/Rows/Hud"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
@@ -76,6 +81,12 @@ visible = false
 layout_mode = 2
 theme_type_variation = &"DangerAlert"
 text = "通訊中斷"
+
+[node name="WasteAlert" type="Label" parent="Game/Rows/Hud/Alerts"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"WarningAlert"
 
 [node name="CrisisAlert" type="Label" parent="Game/Rows/Hud/Alerts"]
 unique_name_in_owner = true
