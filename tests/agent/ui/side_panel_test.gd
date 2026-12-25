@@ -75,3 +75,50 @@ func test_portrait_follows_the_colonist() -> void:
 	screen.session.colonists[1].hp = 0
 	screen.refresh()
 	assert_int(portrait.pose).is_equal(ColonistSprite.Pose.DEAD)
+
+
+# 施家瑋 2026-12-25：地圖上不寫設施名字；只有損壞和無人操作才寫字
+func test_map_only_writes_problems() -> void:
+	var screen := _open()
+	if screen == null:
+		return
+	var station := screen.session.clock.station
+	var map := screen.get_node("%StationMap") as StationMap
+	var comm := Vector2i(5, 4)
+	assert_str(map.cellAt(comm).text).is_empty()
+	station.getFacilityAt(comm).takeDamage(30)
+	station.getFacilityAt(Vector2i(2, 3)).takeDamage(40)
+	ScreenProbe.press(map.cellAt(EMPTY))
+	ScreenProbe.press((screen.get_node("%CommandPanel") as CommandPanel).buildButton(FacilityCatalog.COMM))
+	assert_str(map.cellAt(comm).text).is_equal("損壞 30%")
+	assert_str(map.cellAt(Vector2i(2, 3)).text).is_equal("損壞 40%\n無人操作")
+	assert_str(map.cellAt(EMPTY).text).is_empty()
+
+
+# 施家瑋 2026-12-25：下令成功不寫「已下令」；下令失敗仍要說明
+func test_a_command_leaves_no_message() -> void:
+	var screen := _open()
+	if screen == null:
+		return
+	ScreenProbe.press((screen.get_node("%StationMap") as StationMap).cellAt(EMPTY))
+	var commands := screen.get_node("%CommandPanel") as CommandPanel
+	assert_bool(ScreenProbe.press(commands.buildButton(FacilityCatalog.COMM))).is_true()
+	assert_int(screen.session.dispatcher.getTasks().size()).is_equal(1)
+	assert_str(ScreenProbe.label(screen, "CommandMessage").text).is_empty()
+
+
+# FR-CTL-15、FR-CTL-10：自動操作中的農田，玩家仍可以指定別人操作
+func test_player_can_replace_the_automatic_operator() -> void:
+	var screen := _open()
+	if screen == null:
+		return
+	var farm := screen.session.clock.station.getFacilityAt(Vector2i(2, 3)) as ManualFacility
+	screen.session.dispatcher.requestOperators()
+	screen.session.dispatcher.dispatch()
+	screen.refresh()
+	assert_object(farm.operator).is_same(screen.session.colonists[2])
+	ScreenProbe.press((screen.get_node("%StationMap") as StationMap).cellAt(farm.position))
+	ScreenProbe.choose(screen.get_node("%ColonistPicker") as OptionButton, 1)
+	assert_bool(ScreenProbe.press(screen.get_node("%OperateButton") as Button)).is_true()
+	assert_object(farm.operator).is_same(screen.session.colonists[0])
+	assert_bool((screen.get_node("%OperateButton") as Button).disabled).is_true()

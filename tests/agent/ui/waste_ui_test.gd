@@ -58,7 +58,7 @@ func test_build_a_recycler() -> void:
 	for i in 400:
 		screen.advance(0.1)
 	assert_bool(screen.session.clock.station.getFacilityAt(EMPTY).isOperating()).is_true()
-	assert_str((screen.get_node("%StationMap") as StationMap).cellAt(EMPTY).text).contains("回收站")
+	assert_str((screen.get_node("%StationMap") as StationMap).iconAt(EMPTY).kind).is_equal(FacilityCatalog.RECYCLER)
 
 
 # UI-11、FR-CRI-15：太陽風暴的提醒寫出影響，每座受損的設施都有特效

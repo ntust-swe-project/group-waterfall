@@ -66,8 +66,8 @@ func test_manual_farm_does_not_name_its_operator() -> void:
 	if screen == null:
 		return
 	var cell := (screen.get_node("%StationMap") as StationMap).cellAt(FARM)
-	assert_str(cell.text).is_equal("人工農田\n無人操作")
+	assert_str(cell.text).is_equal("無人操作")
 	var farm := screen.session.clock.station.getFacilityAt(FARM)
 	assert_bool(screen.session.clock.station.assignOperator(farm, screen.session.colonists[1])).is_true()
 	screen.refresh()
-	assert_str(cell.text).is_equal("人工農田")
+	assert_str(cell.text).is_empty()

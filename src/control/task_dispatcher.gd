@@ -51,6 +51,9 @@ const REPAIR_WORK_SECONDS: float = 10.0
 ## default priority (FR-CTL-05) and a broken communication facility is
 ## repaired even when everyone is busy.
 const AUTO_REPAIR_PRIORITY: int = 4
+## Priority of the automatic OPERATE task of a farm nobody operates: the
+## lowest, so that every other work comes first (FR-CTL-15).
+const AUTO_OPERATE_PRIORITY: int = MIN_PRIORITY
 ## Kinds of work the player may order (FR-CTL-09).
 const PLAYER_TASK_KINDS: Array[int] = [TaskKind.BUILD, TaskKind.REPAIR, TaskKind.OPERATE]
 ## How a food reservation is settled (FR-COL-27): CONSUME when eating
@@ -207,6 +210,14 @@ func checkSelfCare(colonistId: String) -> void:
 	if (colonist.stress >= REST_STRESS_THRESHOLD
 			and not _hasUnfinishedTask(colonistId, TaskKind.REST)):
 		_addSelfCareTask(TaskKind.REST, colonistId)
+
+
+func requestOperators() -> void:
+	pass
+
+
+func isAutoOperated(_targetId: String) -> bool:
+	return false
 
 
 ## Hands out tasks (FR-CTL-03, FR-CTL-05, FR-CTL-06, FR-CTL-11～13,
