@@ -13,7 +13,10 @@ static func start_quiet(screen: MainScreen, config: GameConfig = null) -> bool:
 	var layer := screen.get_node("%ColonistLayer") as ColonistLayer
 	layer.set_process(false)
 	layer.random.seed = 3
-	screen.startNewGame(1, config if config != null else GameConfig.new())
+	var used := config if config != null else GameConfig.new()
+	# The tests know where the first facilities stand.
+	used.randomStart = false
+	screen.startNewGame(1, used)
 	if screen.session == null:
 		return false
 	screen.session.clock.crisisManager.currentWave = null

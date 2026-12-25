@@ -25,6 +25,9 @@ var scoreColonistWeight: int = 10
 # Station (SRS 3.2).
 ## Opening supply (FR-STN-21).
 var startSupply: int = 10
+## True: the first facilities and the crew quarters stand somewhere else in
+## every run (FR-STN-29). False: always at the same cells.
+var randomStart: bool = true
 ## A production facility pays back its build cost within this many days
 ## (FR-STN-10): daily output = ceil(build cost ÷ payback days).
 var paybackDays: int = 10

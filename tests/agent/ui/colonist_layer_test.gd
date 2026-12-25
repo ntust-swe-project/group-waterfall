@@ -59,7 +59,7 @@ func test_idle_colonists_are_on_the_map() -> void:
 				if _map(screen).cellAt(Vector2i(x, y)).get_global_rect().has_point(_center(sprite)):
 					cells[Vector2i(x, y)] = id
 	assert_int(cells.size()).is_equal(3)
-	for taken: Vector2i in [FARM, COMM, Station.QUARTERS]:
+	for taken: Vector2i in [FARM, COMM, Station.DEFAULT_QUARTERS]:
 		assert_bool(cells.has(taken)).is_false()
 
 

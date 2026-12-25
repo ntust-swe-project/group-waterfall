@@ -105,3 +105,12 @@ func test_a_command_leaves_no_message() -> void:
 	assert_bool(ScreenProbe.press(commands.buildButton(FacilityCatalog.COMM))).is_true()
 	assert_int(screen.session.dispatcher.getTasks().size()).is_equal(1)
 	assert_str(ScreenProbe.label(screen, "CommandMessage").text).is_empty()
+
+
+# 施家瑋 2026-12-25：殖民者標題旁不寫操作提示
+func test_crew_title_has_no_hint() -> void:
+	var screen := _open()
+	if screen == null:
+		return
+	for text in ScreenProbe.texts(screen):
+		assert_str(text).not_contains("點選看")

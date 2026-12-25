@@ -43,7 +43,7 @@ static func cell(position: Vector2i) -> String:
 ## A facility or the crew quarters with its cell, or just the cell when
 ## nothing stands there.
 static func place(station: Station, position: Vector2i) -> String:
-	if position == Station.QUARTERS:
+	if position == station.quarters:
 		return "居住艙 " + cell(position)
 	var found := station.getFacilityAt(position)
 	return cell(position) if found == null else facility(found.spec.name) + " " + cell(position)

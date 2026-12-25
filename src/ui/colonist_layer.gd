@@ -235,7 +235,7 @@ func _workCell(colonist: Colonist, pose: int) -> Vector2i:
 	if pose in [ColonistSprite.Pose.BUILD, ColonistSprite.Pose.REPAIR, ColonistSprite.Pose.OPERATE]:
 		return CommandPanel.cellOfTargetId(colonist.currentTask.targetId)
 	if pose in [ColonistSprite.Pose.REST, ColonistSprite.Pose.COLLAPSED]:
-		return Station.QUARTERS
+		return _map.quarters
 	return CommandPanel.NO_TARGET
 
 

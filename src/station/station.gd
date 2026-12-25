@@ -11,12 +11,15 @@ signal repair_needed(facility: Facility)
 
 ## Size of the only map (FR-STN-01).
 const MAP_SIZE := Vector2i(8, 8)
-## The cell of the crew quarters (FR-STN-28). It is part of the map from the
-## start and no Facility: free, never damaged and not counted anywhere.
-const QUARTERS := Vector2i(4, 3)
+## Where the crew quarters are unless the run picks another cell.
+const DEFAULT_QUARTERS := Vector2i(4, 3)
 
 ## Integrity in percent, 0～100 (FR-STN-12). Updated by computeIntegrity().
 var integrity: float = 100.0
+
+## The cell of the crew quarters (FR-STN-28). It is part of the map from the
+## start and no Facility: free, never damaged and not counted anywhere.
+var quarters: Vector2i = DEFAULT_QUARTERS
 
 ## Rule values (NFR-07): integrity loss per damage, the per-event cap and
 ## chain damage. Set by _init().
@@ -347,7 +350,7 @@ func _afterDamage(raised: Array[Facility]) -> void:
 # True when [param position] is on the map and no facility is there (FR-STN-01, 02).
 func _isFree(position: Vector2i) -> bool:
 	var onMap := position.x >= 0 and position.y >= 0 and position.x < MAP_SIZE.x and position.y < MAP_SIZE.y
-	return onMap and position != QUARTERS and getFacilityAt(position) == null
+	return onMap and position != quarters and getFacilityAt(position) == null
 
 
 # Creates the Facility subclass for spec.category and adds it, not built yet.

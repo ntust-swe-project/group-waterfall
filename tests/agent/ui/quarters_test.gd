@@ -43,22 +43,23 @@ func test_quarters_take_a_cell_but_are_no_facility() -> void:
 	var session := GameSession.new()
 	session.startNewGame(1, GameConfig.new())
 	var station := session.clock.station
+	station.quarters = Station.DEFAULT_QUARTERS
 	var spec := FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM)
-	assert_object(station.requestBuild(spec, Station.QUARTERS)).is_null()
+	assert_object(station.requestBuild(spec, Station.DEFAULT_QUARTERS)).is_null()
 	assert_dict(station.getSupply()).is_equal({"total": 10, "reserved": 0, "available": 10})
-	assert_object(station.getFacilityAt(Station.QUARTERS)).is_null()
+	assert_object(station.getFacilityAt(Station.DEFAULT_QUARTERS)).is_null()
 	assert_int(station.getBuiltFacilities().size()).is_equal(2)
 	# 旁邊的格子照常可以蓋
-	assert_object(station.requestBuild(spec, Station.QUARTERS + Vector2i.LEFT)).is_not_null()
+	assert_object(station.requestBuild(spec, Station.DEFAULT_QUARTERS + Vector2i.LEFT)).is_not_null()
 
 
 # TC-UI-08（UI-14）：看得到居住艙的圖案，選到時寫出名稱，不能在上面建造
 func test_quarters_are_shown_on_the_map() -> void:
 	var screen := await _open()
-	assert_str(_map(screen).iconAt(Station.QUARTERS).kind).is_equal(FacilityIcon.QUARTERS)
-	assert_str(_map(screen).cellAt(Station.QUARTERS).text).is_empty()
+	assert_str(_map(screen).iconAt(Station.DEFAULT_QUARTERS).kind).is_equal(FacilityIcon.QUARTERS)
+	assert_str(_map(screen).cellAt(Station.DEFAULT_QUARTERS).text).is_empty()
 	assert_object(screen.get_node_or_null("%CrewQuarters")).is_null()
-	ScreenProbe.press(_map(screen).cellAt(Station.QUARTERS))
+	ScreenProbe.press(_map(screen).cellAt(Station.DEFAULT_QUARTERS))
 	assert_str(ScreenProbe.label(screen, "TargetLabel").text).contains("居住艙")
 	for spec in FacilityCatalog.all():
 		assert_bool((screen.get_node("%CommandPanel") as CommandPanel).buildButton(spec.name).disabled).is_true()
@@ -83,7 +84,7 @@ func test_idle_colonists_stroll() -> void:
 			before[id] = now
 			assert_bool(area.has_point(now)).is_true()
 			if _layer(screen).spriteOf(id).offset == Vector2.ZERO:
-				assert_bool(_cellAt(screen, id) in [FARM, COMM, Station.QUARTERS]).is_false()
+				assert_bool(_cellAt(screen, id) in [FARM, COMM, Station.DEFAULT_QUARTERS]).is_false()
 	for id in IDS:
 		assert_float(moved[id]).is_greater(200.0)
 
@@ -98,8 +99,8 @@ func test_resting_colonists_are_in_the_quarters() -> void:
 	var places := {}
 	for id in IDS:
 		assert_int(_layer(screen).spriteOf(id).pose).is_equal(ColonistSprite.Pose.REST)
-		assert_bool(_layer(screen).cellOf(id) == Station.QUARTERS).is_true()
-		assert_bool(_cellAt(screen, id) == Station.QUARTERS).is_true()
+		assert_bool(_layer(screen).cellOf(id) == Station.DEFAULT_QUARTERS).is_true()
+		assert_bool(_cellAt(screen, id) == Station.DEFAULT_QUARTERS).is_true()
 		places[_feet(screen, id)] = true
 	assert_int(places.size()).is_equal(3)
 
@@ -110,7 +111,7 @@ func test_resting_colonists_are_in_the_quarters() -> void:
 	for i in 400:
 		_layer(screen).advance(0.05)
 		screen.refresh()
-	assert_bool(_cellAt(screen, "A") == Station.QUARTERS).is_false()
+	assert_bool(_cellAt(screen, "A") == Station.DEFAULT_QUARTERS).is_false()
 
 
 # UI-14：心理崩潰的人也在居住艙；死亡的人留在原地
@@ -121,7 +122,7 @@ func test_collapsed_and_dead_colonists() -> void:
 	screen.session.colonists[1].hp = 0
 	screen.advance(0.1)
 	_layer(screen).advance(1.1)
-	assert_bool(_layer(screen).cellOf("A") == Station.QUARTERS).is_true()
+	assert_bool(_layer(screen).cellOf("A") == Station.DEFAULT_QUARTERS).is_true()
 	assert_vector(_feet(screen, "B")).is_equal_approx(place, Vector2.ONE)
 	for i in 100:
 		_layer(screen).advance(0.05)
@@ -140,3 +141,23 @@ func test_idle_colonist_leaves_a_new_facility() -> void:
 		screen.refresh()
 		if _layer(screen).spriteOf("A").offset == Vector2.ZERO:
 			assert_bool(_cellAt(screen, "A") == cell).is_false()
+
+
+# FR-STN-29：再玩一場換了位置時，地圖只留一個居住艙，休息的人走到新的位置
+func test_the_map_follows_a_random_start() -> void:
+	var screen := await _open()
+	var places := {}
+	for run in 6:
+		screen.startNewGame(run, GameConfig.new())
+		var quarters := screen.session.clock.station.quarters
+		places[quarters] = true
+		var found: Array[Vector2i] = []
+		for y in Station.MAP_SIZE.y:
+			for x in Station.MAP_SIZE.x:
+				if _map(screen).iconAt(Vector2i(x, y)).kind == FacilityIcon.QUARTERS:
+					found.append(Vector2i(x, y))
+		assert_array(found).is_equal([quarters])
+		screen.session.colonists[0].stress = TaskDispatcher.REST_STRESS_THRESHOLD
+		screen.advance(0.1)
+		assert_bool(_layer(screen).cellOf("A") == quarters).is_true()
+	assert_int(places.size()).is_greater(1)

@@ -23,6 +23,9 @@ const _GROUND_SPACE := 10.0
 ## The most lines of text a cell can have: damage, no operator.
 const _MAX_LINES := 2
 
+## The cell of the crew quarters of the station shown.
+var quarters: Vector2i = Station.DEFAULT_QUARTERS
+
 var _group := ButtonGroup.new()
 var _lineHeight := 0.0
 # One Theme for every number of lines: it moves the text to the bottom of the
@@ -116,10 +119,11 @@ func _drawCorridor(from: Vector2, to: Vector2) -> void:
 ## Shows the facilities of [param station]. [param tasks] gives the building
 ## progress of unfinished ones.
 func showStation(station: Station, tasks: Array[Task]) -> void:
+	quarters = station.quarters
 	for y in Station.MAP_SIZE.y:
 		for x in Station.MAP_SIZE.x:
 			var cell := Vector2i(x, y)
-			if cell == Station.QUARTERS:
+			if cell == station.quarters:
 				iconAt(cell).showQuarters()
 				continue
 			var facility := station.getFacilityAt(cell)
