@@ -7,8 +7,8 @@ extends GdUnitTestSuite
 const FARM := Vector2i(2, 3)
 const COMM := Vector2i(5, 4)
 ## No walk takes longer than this.
-const LONGEST := 1.0
-const STEP := 0.02
+const LONGEST := 15.0
+const STEP := 0.05
 
 
 func _open() -> MainScreen:
@@ -55,7 +55,7 @@ func _feet(screen: MainScreen, id: String) -> Vector2:
 	return sprite.global_position + sprite.offset + Vector2(sprite.size.x / 2.0, sprite.size.y)
 
 
-# 從閒晃的地方走到工作格：從原地出發、一步一步靠近、1 秒內走到
+# 從閒晃的地方走到工作格：從原地出發、一步一步靠近，最後走到
 func test_colonist_walks_to_its_work() -> void:
 	var screen := await _open()
 	var start := _feet(screen, "A")
@@ -69,7 +69,7 @@ func test_colonist_walks_to_its_work() -> void:
 	for i in ceili(LONGEST / STEP) + 1:
 		_layer(screen).advance(STEP)
 		var now := _feet(screen, "A")
-		assert_float(now.distance_to(before)).is_less(60.0)
+		assert_float(now.distance_to(before)).is_less(20.0)
 		moves += 1 if now != before else 0
 		before = now
 	assert_int(moves).is_greater(10)
@@ -164,3 +164,28 @@ func test_the_floor_has_no_gaps() -> void:
 	var cell := _map(screen).cellAt(Vector2i(3, 3)).get_global_rect()
 	assert_float(_map(screen).cellAt(Vector2i(4, 3)).get_global_rect().position.x).is_equal_approx(cell.end.x, 0.01)
 	assert_float(_map(screen).cellAt(Vector2i(3, 4)).get_global_rect().position.y).is_equal_approx(cell.end.y, 0.01)
+
+
+# 施家瑋 2026-12-25：前往任務的速度是閒晃的 2 倍
+func test_walking_to_work_is_twice_as_fast_as_strolling() -> void:
+	var screen := await _open()
+	for i in 200:
+		if _layer(screen).spriteOf("A").offset.length() > 60.0:
+			break
+		_layer(screen).advance(STEP)
+	var strolling := _walked(screen, "A")
+	assert_float(strolling).is_greater(10.0)
+
+	_order(screen, FARM, "OperateButton", 1)
+	assert_float(_layer(screen).spriteOf("A").offset.length()).is_greater(100.0)
+	assert_float(_walked(screen, "A") / strolling).is_equal_approx(2.0, 0.1)
+
+
+## How far [param id] walks in half a second, corners included.
+func _walked(screen: MainScreen, id: String) -> float:
+	var result := 0.0
+	for i in 50:
+		var before := _feet(screen, id)
+		_layer(screen).advance(0.01)
+		result += _feet(screen, id).distance_to(before)
+	return result
