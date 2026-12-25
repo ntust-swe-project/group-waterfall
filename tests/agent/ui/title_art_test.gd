@@ -99,15 +99,20 @@ func test_rocks_pass_below_the_menu() -> void:
 	var rects: Array[Rect2] = []
 	for node: Node in menu.find_children("*", "Control", false, false):
 		if (node as Control).visible:
-			rects.append((node as Control).get_global_rect())
+			# Other fonts, such as those of the CI, make the menu up to 30 px longer.
+			rects.append((node as Control).get_global_rect().grow_side(SIDE_BOTTOM, 30.0))
 	assert_int(rects.size()).is_greater(5)
 	var behind: Array[String] = []
-	for frame in FRAMES:
-		art._process(FRAME)
-		for rock in art.rocks:
-			for rect in rects:
-				if rect.grow(rock.z).has_point(Vector2(rock.x, rock.y)):
-					behind.append("%s behind %s" % [rock, rect])
+	# Fixed seeds: one run may have no large rock on the highest way.
+	for run in 20:
+		art.random.seed = run
+		art.rocks.clear()
+		for frame in FRAMES:
+			art._process(FRAME)
+			for rock in art.rocks:
+				for rect in rects:
+					if rect.grow(rock.z).has_point(Vector2(rock.x, rock.y)):
+						behind.append("%s behind %s" % [rock, rect])
 	assert_array(behind).is_empty()
 
 
