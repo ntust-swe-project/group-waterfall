@@ -6,6 +6,8 @@
 class_name MainScreen
 extends Control
 
+const TITLE_SCENE := "res://src/ui/title_screen.tscn"
+
 var session: GameSession = null
 ## How many times faster than normal the run goes (FR-CORE-16).
 var speed := 1.0
@@ -14,8 +16,8 @@ var isPaused := false
 
 ## What two buttons of the pause menu do. Tests replace them, so that no test
 ## leaves the scene or ends the game.
-var openTitle: Callable = func() -> void: pass
-var quitGame: Callable = func() -> void: pass
+var openTitle: Callable = func() -> void: get_tree().change_scene_to_file(TITLE_SCENE)
+var quitGame: Callable = func() -> void: get_tree().quit()
 
 # How many waves of the run have had their effects.
 var _playedWaves := 0
@@ -32,6 +34,7 @@ var _playedWaves := 0
 @onready var _layer: ColonistLayer = %ColonistLayer
 @onready var _effects: CrisisEffects = %CrisisEffects
 @onready var _settlement: SettlementScreen = %SettlementScreen
+@onready var _pauseMenu: PauseMenu = %PauseMenu
 
 
 func _ready() -> void:
@@ -41,11 +44,31 @@ func _ready() -> void:
 	_tasks.task_canceled.connect(refresh)
 	_speedSlider.value_changed.connect(_setSpeed)
 	_settlement.restart_requested.connect(func() -> void: startNewGame(randi()))
+	(%PauseButton as Button).pressed.connect(_setPaused.bind(true))
+	_pauseMenu.resume_requested.connect(_setPaused.bind(false))
+	_pauseMenu.again_requested.connect(func() -> void: startNewGame(randi()))
+	_pauseMenu.home_requested.connect(func() -> void: openTitle.call())
+	_pauseMenu.quit_requested.connect(func() -> void: quitGame.call())
 	startNewGame(randi())
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and session.clock.state == GameState.PLAYING:
+		_setPaused(not isPaused)
+
+
 func _process(delta: float) -> void:
-	advance(delta * speed)
+	if not isPaused:
+		advance(delta * speed)
+
+
+# Everything that shows the run stops too. The run is hidden, because a pause is
+# for leaving the desk and not for planning (interview F-5).
+func _setPaused(value: bool) -> void:
+	isPaused = value
+	_game.process_mode = Node.PROCESS_MODE_DISABLED if value else Node.PROCESS_MODE_INHERIT
+	_pauseMenu.setOpen(value)
+	refresh()
 
 
 # Only the time goes faster: no rule value changes.
@@ -67,7 +90,7 @@ func startNewGame(seed: int = 0, config: GameConfig = null) -> void:
 	_layer.open(session.colonists, _map)
 	_effects.open(_map, _layer, _game)
 	_playedWaves = 0
-	refresh()
+	_setPaused(false)
 
 
 ## Moves the run on by [param delta] seconds and updates the screen.
@@ -96,7 +119,7 @@ func coreInfo() -> Dictionary:
 func refresh() -> void:
 	var info := coreInfo()
 	var ended: bool = info["state"] != GameState.PLAYING
-	_game.visible = not ended
+	_game.visible = not ended and not isPaused
 	_settlement.visible = ended
 	if ended:
 		_settlement.showResult(info)

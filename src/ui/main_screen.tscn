@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://src/ui/main_screen.gd" id="1"]
 [ext_resource type="Script" path="res://src/ui/hud.gd" id="2"]
@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://src/ui/crisis_effects.gd" id="9"]
 [ext_resource type="Script" path="res://src/ui/space_background.gd" id="10"]
 [ext_resource type="Script" path="res://src/ui/section_icon.gd" id="11"]
+[ext_resource type="Script" path="res://src/ui/pause_menu.gd" id="12"]
+[ext_resource type="Script" path="res://src/ui/icon_button.gd" id="13"]
 
 [node name="MainScreen" type="Control"]
 layout_mode = 3
@@ -110,6 +112,14 @@ layout_mode = 2
 theme_type_variation = &"HudText"
 text = "1 倍"
 horizontal_alignment = 2
+
+[node name="PauseButton" type="Button" parent="Game/Rows/Hud/Status"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(45, 45)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "暫停"
+script = ExtResource("13")
 
 [node name="Alerts" type="HBoxContainer" parent="Game/Rows/Hud"]
 custom_minimum_size = Vector2(0, 40)
@@ -418,3 +428,56 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 32
 text = "再玩一場"
+
+[node name="PauseMenu" type="CenterContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("12")
+
+[node name="Card" type="PanelContainer" parent="PauseMenu"]
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="Buttons" type="HBoxContainer" parent="PauseMenu/Card"]
+layout_mode = 2
+theme_override_constants/separation = 28
+
+[node name="ResumeButton" type="Button" parent="PauseMenu/Card/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 150)
+layout_mode = 2
+tooltip_text = "繼續"
+theme_type_variation = &"TitleButton"
+script = ExtResource("13")
+kind = 1
+
+[node name="HomeButton" type="Button" parent="PauseMenu/Card/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 150)
+layout_mode = 2
+tooltip_text = "回主選單"
+theme_type_variation = &"TitleButton"
+script = ExtResource("13")
+kind = 2
+
+[node name="AgainButton" type="Button" parent="PauseMenu/Card/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 150)
+layout_mode = 2
+tooltip_text = "重來一局"
+theme_type_variation = &"TitleButton"
+script = ExtResource("13")
+kind = 3
+
+[node name="QuitButton" type="Button" parent="PauseMenu/Card/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 150)
+layout_mode = 2
+tooltip_text = "退出遊戲"
+theme_type_variation = &"TitleButton"
+script = ExtResource("13")
+kind = 4
