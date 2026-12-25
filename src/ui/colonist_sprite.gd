@@ -17,8 +17,6 @@ const _WORK_POSES := {
 }
 
 var colonistId: String = ""
-## The letter on the suit: the first one of the name (UI-13).
-var letter: String = ""
 var pose: int = Pose.IDLE
 ## Where it is drawn, seen from its position: not zero while it walks there.
 var offset := Vector2.ZERO
@@ -28,9 +26,8 @@ var suitColor := Color.WHITE
 var _time := 0.0
 
 
-func _init(p_colonistId: String = "", color: Color = Color.WHITE, p_letter: String = "") -> void:
+func _init(p_colonistId: String = "", color: Color = Color.WHITE) -> void:
 	colonistId = p_colonistId
-	letter = p_letter
 	suitColor = color
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -121,8 +118,10 @@ func _drawBody(color: Color, bend: float, stride: float = 0.0) -> void:
 	draw_circle(head, 9.0, Color(0.93, 0.96, 1.0))
 	draw_circle(head + Vector2(0, 0.5), 6.5, Color(0.08, 0.16, 0.28))
 	draw_circle(head + Vector2(-2.5, -2.0), 1.8, Color(0.75, 0.90, 1.0))
-	draw_string(get_theme_default_font(), Vector2(-7, -11.5 + bend), letter,
-		HORIZONTAL_ALIGNMENT_CENTER, 14, 13, Color(0.04, 0.07, 0.13))
+	# The control box on the chest.
+	draw_rect(Rect2(-4.5, -20 + bend, 9, 6), color.darkened(0.45))
+	draw_rect(Rect2(-3, -18.5 + bend, 3, 3), Palette.ACCENT.lightened(0.4))
+	draw_rect(Rect2(1.5, -18.5 + bend, 1.5, 3), Palette.WARNING)
 
 
 func _drawArms(left: Vector2, right: Vector2) -> void:

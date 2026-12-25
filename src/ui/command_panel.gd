@@ -13,6 +13,8 @@ signal command_given
 ## No cell is picked.
 const NO_TARGET := Vector2i(-1, -1)
 
+const _BUILD_BUTTON_SIZE := Vector2(182, 66)
+
 var target: Vector2i = NO_TARGET
 
 var _station: Station = null
@@ -64,7 +66,12 @@ func open(session: GameSession) -> void:
 	_buildButtons.clear()
 	for spec in FacilityCatalog.all(session.clock.config):
 		var button := Button.new()
-		button.text = "%s（%d）" % [UiText.facility(spec.name), spec.buildCost]
+		button.text = "%s\n%d 物資" % [UiText.facility(spec.name), spec.buildCost]
+		button.theme_type_variation = "PictureButton"
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.add_theme_font_size_override("font_size", 20)
+		button.custom_minimum_size = _BUILD_BUTTON_SIZE
+		button.add_child(FacilityIcon.pictureOf(spec))
 		button.pressed.connect(_build.bind(spec))
 		_buildRow.add_child(button)
 		_buildButtons[spec] = button
@@ -94,7 +101,9 @@ func refresh() -> void:
 	else:
 		_targetLabel.text = "目標：" + UiText.place(_station, target)
 	for spec: FacilitySpec in _buildButtons:
-		(_buildButtons[spec] as Button).disabled = not _canBuild(spec)
+		var button: Button = _buildButtons[spec]
+		button.disabled = not _canBuild(spec)
+		(button.get_child(0) as FacilityIcon).modulate.a = 0.35 if button.disabled else 1.0
 	_repair.disabled = not _canWork(TaskKind.REPAIR)
 	_operate.disabled = not _canWork(TaskKind.OPERATE)
 

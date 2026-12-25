@@ -30,6 +30,8 @@ var isWorking: bool = false
 var textTop: float = 0.0
 var lineHeight: float = 0.0
 
+# False for a picture on a button: no box around it, and it stands still.
+var _onMap := true
 var _built := true
 var _damage := 0
 var _time := 0.0
@@ -42,6 +44,21 @@ func _init() -> void:
 	show_behind_parent = true
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	set_process(false)
+
+
+## A still picture of the facility kind [param spec], for a "PictureButton".
+static func pictureOf(spec: FacilitySpec) -> FacilityIcon:
+	var facility := Facility.new(spec, Vector2i.ZERO)
+	facility.built = true
+	var icon := FacilityIcon.new()
+	icon._onMap = false
+	icon.show_behind_parent = false
+	icon.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	icon.offset_right = GameTheme.PICTURE_WIDTH
+	icon.textTop = 54.0
+	icon.showFacility(facility, 0.0)
+	icon.set_process(false)
+	return icon
 
 
 ## Draws [param facility] from now on; null draws an empty cell.
@@ -90,10 +107,11 @@ func _draw() -> void:
 		for arm: Vector2 in [Vector2(5, 0), Vector2(0, 5)]:
 			draw_line(size / 2.0 - arm, size / 2.0 + arm, Color(Palette.TEXT_DIM, 0.45), 1.5)
 		return
-	draw_style_box(_builtTile(_stateColor()), Rect2(Vector2.ZERO, size).grow(-_WALL))
+	if _onMap:
+		draw_style_box(_builtTile(_stateColor()), Rect2(Vector2.ZERO, size).grow(-_WALL))
 	var ground := groundY()
-	var artScale := clampf((ground - _WALL - 5.0) / _ART_HEIGHT, 0.3, 1.0)
-	draw_set_transform(Vector2(size.x * 0.42, ground), 0.0, Vector2(artScale, artScale))
+	var artScale := clampf((ground - _WALL - 5.0) / _ART_HEIGHT, 0.3, 1.0 if _onMap else 0.68)
+	draw_set_transform(Vector2(size.x * (0.42 if _onMap else 0.5), ground), 0.0, Vector2(artScale, artScale))
 	match kind:
 		FacilityCatalog.MANUAL_FARM:
 			_drawManualFarm()

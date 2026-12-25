@@ -12,8 +12,8 @@ const _NAMES: Array[String] = [
 	"Wendy", "Will", "Yuki", "Yuri", "Zoe", "Zack"]
 
 
-## [param count] names that all start with a different letter, so the letter on
-## a suit tells who it is. The same [param seed] gives the same names (NFR-08);
+## [param count] names that all start with a different letter, so they are
+## easy to tell apart. The same [param seed] gives the same names (NFR-08);
 ## the random source is its own, so names never change the crises of a run.
 static func pick(count: int, seed: int) -> Array[String]:
 	var rng := RandomNumberGenerator.new()

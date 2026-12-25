@@ -42,9 +42,8 @@ var _crew: Array[ColonistSprite] = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var names := ColonistNames.pick(_CREW.size(), randi())
 	for i in _CREW.size():
-		var sprite := ColonistSprite.new("", Palette.colonist(i), names[i].left(1))
+		var sprite := ColonistSprite.new("", Palette.colonist(i))
 		sprite.pose = _CREW[i][3]
 		sprite.pivot_offset = ColonistSprite.SIZE / 2.0
 		sprite.scale = Vector2.ONE * float(_CREW[i][1])

@@ -4,6 +4,8 @@ class_name GameTheme
 extends RefCounted
 
 const FONT_SIZE := 24
+## Room for the picture at the left of a "PictureButton".
+const PICTURE_WIDTH := 66.0
 
 
 static func build() -> Theme:
@@ -49,6 +51,13 @@ static func _addButtons(theme: Theme) -> void:
 		theme.set_color("font_color", type, Palette.TEXT)
 		theme.set_color("font_disabled_color", type, Palette.TEXT_DIM)
 
+	# Buttons with a picture at the left leave room for it.
+	theme.set_type_variation("PictureButton", "Button")
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var roomy: StyleBoxFlat = styles[state].duplicate()
+		roomy.content_margin_left = PICTURE_WIDTH
+		theme.set_stylebox(state, "PictureButton", roomy)
+
 	# The title screen shows its choice by the focus, so hovering looks normal.
 	theme.set_type_variation("TitleButton", "Button")
 	var plain := box(Palette.PANEL, Palette.PANEL_BORDER, 2, 8, margin)
@@ -80,12 +89,30 @@ static func _addLabels(theme: Theme) -> void:
 	theme.set_stylebox("normal", "HudValue",
 		box(Palette.PANEL, Palette.PANEL_BORDER, 1, 8, Vector2(18, 0)))
 	_addTitle(theme)
+	_addSections(theme)
 	for alert: Array in [["DangerAlert", Palette.DANGER], ["WarningAlert", Palette.WARNING]]:
 		var color: Color = alert[1]
 		theme.set_type_variation(alert[0], "Label")
 		theme.set_color("font_color", alert[0], color)
 		theme.set_stylebox("normal", alert[0],
 			box(Color(color, 0.16), Color(color, 0.8), 1, 6, Vector2(14, 0)))
+
+
+# The cards of the side panel: each kind has its own color, a thick left edge
+# and a title in that color.
+static func _addSections(theme: Theme) -> void:
+	var names := {
+		SectionIcon.Kind.COMMAND: "Command", SectionIcon.Kind.CREW: "Crew",
+		SectionIcon.Kind.DAMAGE: "Damage", SectionIcon.Kind.TASKS: "Task"}
+	for kind: SectionIcon.Kind in names:
+		var color := SectionIcon.colorOf(kind)
+		var card := box(Color(Palette.PANEL.lerp(color, 0.05), 0.92), Color(color, 0.55), 1, 8, Vector2(14, 7))
+		card.border_width_left = 6
+		theme.set_type_variation(names[kind] + "Card", "PanelContainer")
+		theme.set_stylebox("panel", names[kind] + "Card", card)
+		theme.set_type_variation(names[kind] + "Title", "Label")
+		theme.set_color("font_color", names[kind] + "Title", color)
+		theme.set_font_size("font_size", names[kind] + "Title", 26)
 
 
 # The name of the game: heavy letters with a deep shadow, and wide letters
