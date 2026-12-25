@@ -14,6 +14,9 @@ var speed := 1.0
 ## True while the pause menu is open (UI-15).
 var isPaused := false
 
+## Where the settings are. Tests use another file.
+var settingsPath := GameSettings.DEFAULT_PATH
+
 ## What two buttons of the pause menu do. Tests replace them, so that no test
 ## leaves the scene or ends the game.
 var openTitle: Callable = func() -> void: get_tree().change_scene_to_file(TITLE_SCENE)

@@ -3,7 +3,7 @@
 # they fail at first.
 extends GdUnitTestSuite
 
-const MENU_BUTTONS := ["ResumeButton", "SettingsButton", "HomeButton", "AgainButton", "QuitButton"]
+const MENU_BUTTONS := ["ResumeButton", "HomeButton", "SettingsButton", "AgainButton", "QuitButton"]
 
 
 func _open() -> MainScreen:
@@ -45,12 +45,17 @@ func test_the_menu_has_pictures_only() -> void:
 	assert_float(rect.end.y).is_less((screen.get_node("%CommandCard") as Control).get_global_rect().position.y)
 
 	assert_bool(_press(screen, "PauseButton")).is_true()
+	await await_idle_frame()
 	var names := {}
 	for node_name: String in MENU_BUTTONS:
 		var button := _button(screen, node_name)
 		assert_bool(button.is_visible_in_tree()).is_true()
 		names[button.tooltip_text] = true
-	assert_array(names.keys()).is_equal(["繼續", "設定", "回主選單", "重來一局", "退出遊戲"])
+	# 由左到右，設定在正中間
+	for i in range(1, MENU_BUTTONS.size()):
+		assert_float(_button(screen, MENU_BUTTONS[i]).global_position.x).is_greater(
+			_button(screen, MENU_BUTTONS[i - 1]).global_position.x)
+	assert_array(names.keys()).is_equal(["繼續", "回主選單", "設定", "重來一局", "退出遊戲"])
 	assert_array(Array(ScreenProbe.texts(screen)).filter(
 		func(text: String) -> bool: return text != "")).is_empty()
 

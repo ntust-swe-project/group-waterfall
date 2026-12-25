@@ -64,18 +64,24 @@ func test_time_and_walks_follow_the_speed() -> void:
 	assert_float(_walked(layer) / normal).is_equal_approx(4.0, 0.1)
 
 
-# 再玩一場時保留玩家選的倍速，畫面和實際一致
-func test_a_new_run_keeps_the_speed() -> void:
+# 開局速度（設定）：每一場都從它開始；遊戲中用滑桿改的只影響這一場
+func test_every_run_begins_at_the_start_speed() -> void:
+	const PATH := "user://test_start_speed.cfg"
 	var screen := await _open()
-	if _slider(screen) == null:
-		fail("no speed slider")
-		return
-	_slider(screen).value = 3.0
-	screen.startNewGame(2, GameConfig.new())
-	assert_float(screen.speed).is_equal(3.0)
-	assert_float(_slider(screen).value).is_equal(3.0)
-	screen._process(0.1)
-	assert_float(screen.session.clock.secondsInDay).is_equal_approx(0.3, 0.0001)
+	var settings := GameSettings.new()
+	settings.startSpeed = 2.5
+	settings.save(PATH)
+	screen.settingsPath = PATH
+	for run in 2:
+		screen.startNewGame(run, GameConfig.new())
+		assert_float(screen.speed).is_equal(2.5)
+		assert_float(_slider(screen).value).is_equal(2.5)
+		assert_str(ScreenProbe.label(screen, "SpeedLabel").text).is_equal("2.5 倍")
+		screen._process(0.1)
+		assert_float(screen.session.clock.secondsInDay).is_equal_approx(0.25, 0.0001)
+		_slider(screen).value = 4.0
+	DirAccess.remove_absolute(PATH)
+	assert_float(GameSettings.fromFile(PATH).startSpeed).is_equal(1.0)
 
 
 # How far A walks in 0.1 real seconds, corners included.

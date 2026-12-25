@@ -50,9 +50,9 @@ func test_title_shows_name_goal_and_choices() -> void:
 	assert_str((screen.get_node("%GoalLabel") as Label).text).contains(
 		"%d 天" % GameConfig.new().lastDay)
 	var texts := "\n".join(ScreenProbe.texts(screen))
-	for part: String in ["開始遊戲", "離開"]:
+	for part: String in ["開始遊戲", "設定", "離開"]:
 		assert_str(texts).contains(part)
-	# 只留兩個選項，不放玩法說明和按鍵提示（施家瑋 2026-12-25 決定）
+	# 不放玩法說明和按鍵提示（施家瑋 2026-12-25 決定）
 	for part: String in ["安排工作", "Enter", "Esc", "↑"]:
 		assert_str(texts).not_contains(part)
 	# FR-CRI-14：沒有難度可選，也不提難度
@@ -79,10 +79,13 @@ func test_enter_starts_the_game() -> void:
 func test_arrow_keys_choose() -> void:
 	var screen := await _open()
 	_type(screen, KEY_DOWN)
-	assert_bool(_button(screen, "QuitButton").has_focus()).is_true()
-	_type(screen, KEY_UP)
-	assert_bool(_button(screen, "StartButton").has_focus()).is_true()
 	_type(screen, KEY_DOWN)
+	assert_bool(_button(screen, "QuitButton").has_focus()).is_true()
+	for i in 2:
+		_type(screen, KEY_UP)
+	assert_bool(_button(screen, "StartButton").has_focus()).is_true()
+	for i in 2:
+		_type(screen, KEY_DOWN)
 	_type(screen, KEY_ENTER)
 	assert_array([_opened, _quit]).is_equal([0, 1])
 
@@ -108,3 +111,48 @@ func test_menu_fits_the_screen() -> void:
 	var menu := (screen.get_node("%Menu") as Control).get_global_rect()
 	assert_float(menu.size.x).is_greater(200.0)
 	assert_bool(Rect2(0, 0, 1920, 1080).encloses(menu)).is_true()
+
+
+# 施家瑋 2026-12-25：首頁也有設定，比暫停選單多一個開局速度；選了就存檔
+func test_settings_on_the_title_screen() -> void:
+	const PATH := "user://test_title_settings.cfg"
+	var screen := await _open()
+	var page := screen.get_node_or_null("%SettingsPage") as SettingsPage
+	assert_object(page).is_not_null()
+	if page == null:
+		return
+	page.window = auto_free(Window.new())
+	page.window.size = Vector2i(1920, 1080)
+	page.path = PATH
+	page.screenSize = func() -> Vector2i: return Vector2i(1920, 1080)
+	assert_bool(page.is_visible_in_tree()).is_false()
+	assert_bool(ScreenProbe.press(_button(screen, "SettingsButton"))).is_true()
+	await await_idle_frame()
+	assert_bool(page.is_visible_in_tree()).is_true()
+	assert_bool(_button(screen, "StartButton").is_visible_in_tree()).is_false()
+	var menu := (screen.get_node("%Menu") as Control).get_global_rect()
+	assert_bool(Rect2(0, 0, 1920, 1080).encloses(menu)).is_true()
+	var texts := "\n".join(ScreenProbe.texts(screen))
+	for part: String in ["視窗模式", "解析度", "開局速度"]:
+		assert_str(texts).contains(part)
+
+	var picker := page.get_node("%StartSpeedPicker") as OptionButton
+	var items: Array[String] = []
+	for i in picker.item_count:
+		items.append(picker.get_item_text(i))
+	assert_array(items).is_equal(
+		["1 倍", "1.5 倍", "2 倍", "2.5 倍", "3 倍", "3.5 倍", "4 倍", "4.5 倍", "5 倍"])
+	assert_str(picker.text).is_equal("1 倍")
+	ScreenProbe.choose(picker, 3)
+	var saved := GameSettings.fromFile(PATH)
+	assert_float(saved.startSpeed).is_equal(2.5)
+	# 只選速度時不記視窗，下次開啟不會動到視窗
+	assert_bool(saved.hasWindow).is_false()
+
+	# Esc 先回到選單，不會直接離開遊戲；再打開時顯示存過的速度
+	_type(screen, KEY_ESCAPE)
+	assert_array([_opened, _quit]).is_equal([0, 0])
+	assert_bool(_button(screen, "StartButton").is_visible_in_tree()).is_true()
+	ScreenProbe.press(_button(screen, "SettingsButton"))
+	assert_str(picker.text).is_equal("2.5 倍")
+	DirAccess.remove_absolute(PATH)

@@ -10,9 +10,13 @@ const SIZES: Array[Vector2i] = [
 
 const _SECTION := "window"
 
+## True once the player has picked a window mode or size.
+var hasWindow := false
 var isFullscreen := false
 ## The size of the window; kept while the game is full screen.
 var windowSize := Vector2i(1920, 1080)
+## The game speed every run starts with (FR-CORE-16).
+var startSpeed := 1.0
 
 # The window keeps its state between the scenes, so the file is needed once.
 static var _isApplied := false

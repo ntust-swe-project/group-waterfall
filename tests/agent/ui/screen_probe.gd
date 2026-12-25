@@ -16,6 +16,8 @@ static func start_quiet(screen: MainScreen, config: GameConfig = null) -> bool:
 	var used := config if config != null else GameConfig.new()
 	# The tests know where the first facilities stand.
 	used.randomStart = false
+	# What the player of this computer has saved must not matter.
+	screen.settingsPath = "user://no_settings.cfg"
 	screen.startNewGame(1, used)
 	if screen.session == null:
 		return false
