@@ -105,6 +105,7 @@ func startNewGame(seed: int = 0, config: GameConfig = null) -> void:
 	_playedWaves = 0
 	_speedSlider.value = GameSettings.fromFile(settingsPath).startSpeed
 	_setPaused(false)
+	GameAudio.playMusic(GameAudioPlayer.GAME)
 
 
 ## Moves the run on by [param delta] seconds and updates the screen.
@@ -137,6 +138,7 @@ func refresh() -> void:
 	_settlement.visible = ended
 	if ended:
 		_settlement.showResult(info)
+		GameAudio.playMusic(GameAudioPlayer.WIN if info["state"] == GameState.WON else GameAudioPlayer.LOSE)
 		return
 	var station := session.clock.station
 	_hud.showState(info["day"], station, _crisisText(info["day"]))
@@ -154,6 +156,7 @@ func _playNewCrises() -> void:
 	var history := session.clock.crisisManager.history
 	while _playedWaves < history.size():
 		_effects.play(history[_playedWaves])
+		GameAudio.playSfx(GameAudioPlayer.SIREN)
 		_playedWaves += 1
 
 
