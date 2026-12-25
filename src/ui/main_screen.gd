@@ -48,6 +48,7 @@ func _ready() -> void:
 	_tasks.task_canceled.connect(refresh)
 	_speedSlider.value_changed.connect(_setSpeed)
 	_settlement.restart_requested.connect(func() -> void: startNewGame(randi()))
+	_settlement.home_requested.connect(func() -> void: openTitle.call())
 	(%PauseButton as Button).pressed.connect(_setPaused.bind(true))
 	_pauseMenu.resume_requested.connect(_setPaused.bind(false))
 	_pauseMenu.again_requested.connect(func() -> void: startNewGame(randi()))
@@ -137,7 +138,7 @@ func refresh() -> void:
 	_game.visible = not ended and not isPaused
 	_settlement.visible = ended
 	if ended:
-		_settlement.showResult(info)
+		_settlement.showResult(info, session.colonists, session.names)
 		GameAudio.playMusic(GameAudioPlayer.WIN if info["state"] == GameState.WON else GameAudioPlayer.LOSE)
 		return
 	var station := session.clock.station

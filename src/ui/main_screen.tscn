@@ -417,6 +417,11 @@ visible_characters_behavior = 1
 theme_override_font_sizes/font_size = 32
 horizontal_alignment = 1
 
+[node name="ColonistResults" type="VBoxContainer" parent="SettlementScreen/Card/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
 [node name="ScoreLabel" type="Label" parent="SettlementScreen/Card/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -433,13 +438,24 @@ anchor_bottom = 1.0
 theme_override_font_sizes/font_size = 48
 horizontal_alignment = 1
 
-[node name="RestartButton" type="Button" parent="SettlementScreen/Card/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 0)
+[node name="ResultButtons" type="HBoxContainer" parent="SettlementScreen/Card/Rows"]
 layout_mode = 2
-size_flags_horizontal = 4
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="RestartButton" type="Button" parent="SettlementScreen/Card/Rows/ResultButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "再玩一場"
+
+[node name="ResultHomeButton" type="Button" parent="SettlementScreen/Card/Rows/ResultButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "回主選單"
 
 [node name="PauseMenu" type="CenterContainer" parent="."]
 unique_name_in_owner = true
