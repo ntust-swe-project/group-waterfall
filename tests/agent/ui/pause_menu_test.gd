@@ -168,3 +168,20 @@ func test_escape_opens_and_closes_the_menu() -> void:
 	_pressEscape(screen)
 	assert_bool(screen.isPaused).is_false()
 	assert_bool((screen.get_node("%SettlementScreen") as Control).visible).is_true()
+
+
+# 連點兩下不會直接確認：「確定」不在剛才點的按鈕的位置
+func test_a_double_click_does_not_confirm() -> void:
+	var screen := await _open()
+	for node_name: String in ["HomeButton", "AgainButton", "QuitButton"]:
+		_press(screen, "PauseButton")
+		await await_idle_frame()
+		var clicked := _button(screen, node_name).get_global_rect()
+		_press(screen, node_name)
+		await await_idle_frame()
+		await await_idle_frame()
+		var confirm := _button(screen, "ConfirmButton").get_global_rect()
+		assert_float(confirm.size.x).is_greater(100.0)
+		assert_bool(confirm.intersects(clicked)).override_failure_message(node_name).is_false()
+		_press(screen, "CancelLeaveButton")
+		_press(screen, "ResumeButton")
