@@ -41,13 +41,13 @@ theme_override_constants/separation = 16
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TitleEnglish"
-text = "SPACE CRISIS"
+text = "LONE STAR OUTPOST"
 
 [node name="TitleLabel" type="Label" parent="Menu"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TitleName"
-text = "太空危機"
+text = "孤星前哨"
 
 [node name="GoalLabel" type="Label" parent="Menu"]
 unique_name_in_owner = true

@@ -3,7 +3,7 @@
 class_name IconButton
 extends Button
 
-enum Kind { PAUSE, RESUME, HOME, AGAIN, QUIT, YES, NO }
+enum Kind { PAUSE, RESUME, HOME, AGAIN, QUIT, YES, NO, SETTINGS, BACK }
 
 ## The pictures are drawn for a square of this size and scaled to the button.
 const _DRAWN_SIZE := 100.0
@@ -34,6 +34,11 @@ func _draw() -> void:
 		Kind.NO:
 			draw_line(Vector2(29, 29), Vector2(71, 71), Palette.DANGER, 10.0, true)
 			draw_line(Vector2(71, 29), Vector2(29, 71), Palette.DANGER, 10.0, true)
+		Kind.SETTINGS:
+			_drawGear(Palette.METAL)
+		Kind.BACK:
+			draw_rect(Rect2(42, 45, 36, 10), Palette.TEXT)
+			_drawShape([Vector2(48, 26), Vector2(20, 50), Vector2(48, 74)], Palette.TEXT)
 
 
 func _drawShape(points: Array[Vector2], color: Color) -> void:
@@ -47,6 +52,15 @@ func _drawHome(color: Color) -> void:
 	draw_rect(Rect2(28, 52, 15, 26), color)
 	draw_rect(Rect2(57, 52, 15, 26), color)
 	draw_rect(Rect2(43, 52, 14, 8), color)
+
+
+# A gear with eight teeth.
+func _drawGear(color: Color) -> void:
+	var center := Vector2(50, 50)
+	for i in 8:
+		var way := Vector2.from_angle(TAU * i / 8.0)
+		draw_line(center + way * 18.0, center + way * 32.0, color, 11.0, true)
+	draw_arc(center, 17.0, 0.0, TAU, 48, color, 13.0, true)
 
 
 # A doorway and an arrow that leaves through it.

@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://src/ui/main_screen.gd" id="1"]
 [ext_resource type="Script" path="res://src/ui/hud.gd" id="2"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://src/ui/section_icon.gd" id="11"]
 [ext_resource type="Script" path="res://src/ui/pause_menu.gd" id="12"]
 [ext_resource type="Script" path="res://src/ui/icon_button.gd" id="13"]
+[ext_resource type="Script" path="res://src/ui/settings_page.gd" id="14"]
 
 [node name="MainScreen" type="Control"]
 layout_mode = 3
@@ -456,6 +457,15 @@ theme_type_variation = &"TitleButton"
 script = ExtResource("13")
 kind = 1
 
+[node name="SettingsButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 150)
+layout_mode = 2
+tooltip_text = "設定"
+theme_type_variation = &"TitleButton"
+script = ExtResource("13")
+kind = 7
+
 [node name="HomeButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 150)
@@ -497,7 +507,7 @@ horizontal_alignment = 1
 
 [node name="Answers" type="HBoxContainer" parent="PauseMenu/Card/LeaveQuestion"]
 layout_mode = 2
-theme_override_constants/separation = 384
+theme_override_constants/separation = 562
 alignment = 1
 
 [node name="ConfirmButton" type="Button" parent="PauseMenu/Card/LeaveQuestion/Answers"]
@@ -517,3 +527,49 @@ tooltip_text = "取消"
 theme_type_variation = &"TitleButton"
 script = ExtResource("13")
 kind = 6
+
+[node name="SettingsPage" type="VBoxContainer" parent="PauseMenu/Card"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 36
+script = ExtResource("14")
+
+[node name="Rows" type="GridContainer" parent="PauseMenu/Card/SettingsPage"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 36
+theme_override_constants/v_separation = 24
+columns = 2
+
+[node name="ModeCaption" type="Label" parent="PauseMenu/Card/SettingsPage/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "視窗模式"
+
+[node name="WindowModePicker" type="OptionButton" parent="PauseMenu/Card/SettingsPage/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+
+[node name="ResolutionCaption" type="Label" parent="PauseMenu/Card/SettingsPage/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "解析度"
+
+[node name="ResolutionPicker" type="OptionButton" parent="PauseMenu/Card/SettingsPage/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+
+[node name="SettingsBackButton" type="Button" parent="PauseMenu/Card/SettingsPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 100)
+layout_mode = 2
+size_flags_horizontal = 4
+tooltip_text = "返回"
+theme_type_variation = &"TitleButton"
+script = ExtResource("13")
+kind = 8

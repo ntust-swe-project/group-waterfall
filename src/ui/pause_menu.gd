@@ -1,6 +1,6 @@
-## The menu while the run is paused (UI-15): go on, title screen, new run and
-## quit, each a picture. The names show when the mouse stays on a button. The
-## three that leave the run ask first.
+## The menu while the run is paused (UI-15): go on, settings, title screen, new
+## run and quit, each a picture. The names show when the mouse stays on a
+## button. The three that leave the run ask first.
 ##
 ## As on the title screen, the chosen button is the one with the focus, and
 ## the mouse moves the focus too.
@@ -15,13 +15,17 @@ signal quit_requested
 # What happens when the player says yes to the question on the screen.
 var _asked := Signal()
 
+# One of these three is on the card.
 @onready var _buttons: Control = %MenuButtons
 @onready var _question: Control = %LeaveQuestion
+@onready var _settings: SettingsPage = %SettingsPage
+
 @onready var _resume: Button = %ResumeButton
 @onready var _cancel: Button = %CancelLeaveButton
 
 
 func _ready() -> void:
+	var settings := %SettingsButton as Button
 	var confirm := %ConfirmButton as Button
 	var leaving: Dictionary[Button, Signal] = {
 		%HomeButton as Button: home_requested,
@@ -31,9 +35,11 @@ func _ready() -> void:
 	for button in leaving:
 		button.pressed.connect(_ask.bind(button, leaving[button]))
 	_resume.pressed.connect(resume_requested.emit)
+	settings.pressed.connect(_openSettings)
+	_settings.back_requested.connect(_openButtons)
 	confirm.pressed.connect(func() -> void: _asked.emit())
-	_cancel.pressed.connect(cancelQuestion)
-	for button: Button in leaving.keys() + [_resume, confirm, _cancel]:
+	_cancel.pressed.connect(_openButtons)
+	for button: Button in leaving.keys() + [_resume, settings, confirm, _cancel]:
 		button.mouse_entered.connect(button.grab_focus)
 
 
@@ -43,19 +49,26 @@ func setOpen(isOpen: bool) -> void:
 		return
 	visible = isOpen
 	if isOpen:
-		cancelQuestion()
+		_openButtons()
 
 
-## True while the menu asks whether to leave the run.
-func isAsking() -> bool:
-	return visible and _question.visible
+## Goes back from the question or the settings to the buttons. False when the
+## buttons are already on the card.
+func goBack() -> bool:
+	if _buttons.visible:
+		return false
+	_openButtons()
+	return true
 
 
-## Goes back from the question to the buttons.
-func cancelQuestion() -> void:
-	_question.visible = false
-	_buttons.visible = true
+func _openButtons() -> void:
+	_showOnly(_buttons)
 	_resume.grab_focus()
+
+
+func _openSettings() -> void:
+	_showOnly(_settings)
+	_settings.open()
 
 
 # "No" is chosen first, so that a quick Enter does not end the run. "Yes" stands
@@ -63,6 +76,10 @@ func cancelQuestion() -> void:
 func _ask(button: Button, request: Signal) -> void:
 	_asked = request
 	(%QuestionLabel as Label).text = "確定是否%s？" % button.tooltip_text
-	_buttons.visible = false
-	_question.visible = true
+	_showOnly(_question)
 	_cancel.grab_focus()
+
+
+func _showOnly(page: Control) -> void:
+	for other: Control in [_buttons, _question, _settings]:
+		other.visible = other == page
