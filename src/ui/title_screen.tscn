@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://src/ui/title_screen.gd" id="1"]
 [ext_resource type="Script" path="res://src/ui/space_background.gd" id="2"]
 [ext_resource type="Script" path="res://src/ui/title_art.gd" id="3"]
+[ext_resource type="PackedScene" path="res://src/ui/settings_page.tscn" id="4"]
 
 [node name="TitleScreen" type="Control"]
 layout_mode = 3
@@ -69,6 +70,15 @@ theme_type_variation = &"TitleButton"
 theme_override_font_sizes/font_size = 40
 text = "開始遊戲"
 
+[node name="SettingsButton" type="Button" parent="Menu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 76)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"TitleButton"
+theme_override_font_sizes/font_size = 30
+text = "設定"
+
 [node name="QuitButton" type="Button" parent="Menu"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(440, 76)
@@ -77,3 +87,15 @@ size_flags_horizontal = 0
 theme_type_variation = &"TitleButton"
 theme_override_font_sizes/font_size = 30
 text = "離開"
+
+[node name="SettingsCard" type="PanelContainer" parent="Menu"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"Card"
+
+[node name="SettingsPage" parent="Menu/SettingsCard" instance=ExtResource("4")]
+unique_name_in_owner = true
+layout_mode = 2
+hasStartSpeed = true

@@ -80,7 +80,7 @@ func _setPaused(value: bool) -> void:
 func _setSpeed(value: float) -> void:
 	speed = value
 	_layer.speed = value
-	_speedLabel.text = "%s 倍" % (str(int(value)) if value == floorf(value) else "%.1f" % value)
+	_speedLabel.text = UiText.speed(value)
 
 
 ## Starts a run and shows the main screen (FR-CORE-01, FR-CORE-15).
@@ -95,6 +95,7 @@ func startNewGame(seed: int = 0, config: GameConfig = null) -> void:
 	_layer.open(session.colonists, _map)
 	_effects.open(_map, _layer, _game)
 	_playedWaves = 0
+	_speedSlider.value = GameSettings.fromFile(settingsPath).startSpeed
 	_setPaused(false)
 
 

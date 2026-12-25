@@ -40,6 +40,11 @@ static func cell(position: Vector2i) -> String:
 	return "(%d, %d)" % [position.x, position.y]
 
 
+## A game speed, such as "1 倍" or "2.5 倍".
+static func speed(value: float) -> String:
+	return ("%d 倍" if value == floorf(value) else "%.1f 倍") % value
+
+
 ## A facility or the crew quarters with its cell, or just the cell when
 ## nothing stands there.
 static func place(station: Station, position: Vector2i) -> String:

@@ -457,15 +457,6 @@ theme_type_variation = &"TitleButton"
 script = ExtResource("13")
 kind = 1
 
-[node name="SettingsButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 150)
-layout_mode = 2
-tooltip_text = "設定"
-theme_type_variation = &"TitleButton"
-script = ExtResource("13")
-kind = 7
-
 [node name="HomeButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 150)
@@ -474,6 +465,15 @@ tooltip_text = "回主選單"
 theme_type_variation = &"TitleButton"
 script = ExtResource("13")
 kind = 2
+
+[node name="SettingsButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 150)
+layout_mode = 2
+tooltip_text = "設定"
+theme_type_variation = &"TitleButton"
+script = ExtResource("13")
+kind = 7
 
 [node name="AgainButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
 unique_name_in_owner = true

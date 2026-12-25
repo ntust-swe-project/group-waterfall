@@ -1,9 +1,13 @@
-## The settings in the pause menu: window mode and resolution (UI-16). A choice
-## takes effect at once and is saved.
+## The settings (UI-16), in the pause menu and on the title screen: window mode,
+## resolution and, on the title screen only, the speed a run starts with. A
+## choice takes effect at once and is saved.
 class_name SettingsPage
 extends VBoxContainer
 
 signal back_requested
+
+## The title screen also has the speed that runs start with.
+@export var hasStartSpeed := false
 
 const _WINDOWED := 0
 const _FULLSCREEN := 1
@@ -17,6 +21,7 @@ var _settings := GameSettings.new()
 
 @onready var _mode: OptionButton = %WindowModePicker
 @onready var _resolution: OptionButton = %ResolutionPicker
+@onready var _startSpeed: OptionButton = %StartSpeedPicker
 @onready var _back: Button = %SettingsBackButton
 
 
@@ -26,18 +31,21 @@ func _ready() -> void:
 	_mode.add_item("全螢幕", _FULLSCREEN)
 	_mode.item_selected.connect(_pickMode)
 	_resolution.item_selected.connect(_pickResolution)
+	var steps := roundi((GameSettings.MAX_SPEED - GameSettings.MIN_SPEED) / GameSettings.SPEED_STEP)
+	for i in steps + 1:
+		_startSpeed.add_item(UiText.speed(_speedAt(i)))
+	_startSpeed.item_selected.connect(_pickStartSpeed)
+	_startSpeed.visible = hasStartSpeed
+	(%StartSpeedCaption as Label).visible = hasStartSpeed
 	_back.pressed.connect(back_requested.emit)
 	_back.mouse_entered.connect(_back.grab_focus)
 
 
 ## Shows what the window is like now.
 func open() -> void:
+	_settings = GameSettings.fromFile(path)
 	_settings.isFullscreen = window.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
-	if _settings.isFullscreen:
-		var saved := GameSettings.fromFile(path)
-		if saved != null:
-			_settings.windowSize = saved.windowSize
-	else:
+	if not _settings.isFullscreen:
 		_settings.windowSize = window.size
 	_show()
 	_back.grab_focus()
@@ -53,7 +61,17 @@ func _pickResolution(index: int) -> void:
 	_use()
 
 
+func _pickStartSpeed(index: int) -> void:
+	_settings.startSpeed = _speedAt(index)
+	_settings.save(path)
+
+
+func _speedAt(index: int) -> float:
+	return GameSettings.MIN_SPEED + index * GameSettings.SPEED_STEP
+
+
 func _use() -> void:
+	_settings.hasWindow = true
 	_settings.apply(window)
 	_settings.save(path)
 	_show()
@@ -72,6 +90,7 @@ func _show() -> void:
 	_resolution.disabled = _settings.isFullscreen
 	_resolution.select(GameSettings.sizesFor(screen).find(current))
 	_resolution.text = _text(current)
+	_startSpeed.select(roundi((_settings.startSpeed - GameSettings.MIN_SPEED) / GameSettings.SPEED_STEP))
 
 
 func _text(size: Vector2i) -> String:
