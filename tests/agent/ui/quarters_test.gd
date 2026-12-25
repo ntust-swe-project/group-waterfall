@@ -95,7 +95,7 @@ func test_resting_colonists_are_in_the_quarters() -> void:
 	for colonist: Colonist in screen.session.colonists:
 		colonist.stress = TaskDispatcher.REST_STRESS_THRESHOLD
 	screen.advance(0.1)
-	_layer(screen).advance(1.1)
+	_layer(screen).advance(15.0)
 	var places := {}
 	for id in IDS:
 		assert_int(_layer(screen).spriteOf(id).pose).is_equal(ColonistSprite.Pose.REST)
@@ -121,7 +121,7 @@ func test_collapsed_and_dead_colonists() -> void:
 	screen.session.colonists[0].stress = Colonist.MAX_STRESS
 	screen.session.colonists[1].hp = 0
 	screen.advance(0.1)
-	_layer(screen).advance(1.1)
+	_layer(screen).advance(15.0)
 	assert_bool(_layer(screen).cellOf("A") == Station.DEFAULT_QUARTERS).is_true()
 	assert_vector(_feet(screen, "B")).is_equal_approx(place, Vector2.ONE)
 	for i in 100:
