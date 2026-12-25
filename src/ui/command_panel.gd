@@ -34,7 +34,12 @@ var _buildButtons: Dictionary = {}
 func _ready() -> void:
 	_message.add_theme_color_override("font_color", Palette.DANGER)
 	for priority in range(TaskDispatcher.MIN_PRIORITY, TaskDispatcher.MAX_PRIORITY + 1):
-		_priority.add_item(str(priority), priority)
+		var text := str(priority)
+		if priority == TaskDispatcher.MIN_PRIORITY:
+			text += "(最低)"
+		elif priority == TaskDispatcher.MAX_PRIORITY:
+			text += "(最高)"
+		_priority.add_item(text, priority)
 	_repair.pressed.connect(_giveWork.bind(TaskKind.REPAIR))
 	_operate.pressed.connect(_giveWork.bind(TaskKind.OPERATE))
 
