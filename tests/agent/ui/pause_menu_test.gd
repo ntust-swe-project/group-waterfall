@@ -86,6 +86,8 @@ func test_again_starts_a_new_run() -> void:
 	screen.session.clock.day = 7
 	_press(screen, "PauseButton")
 	assert_bool(_press(screen, "AgainButton")).is_true()
+	assert_object(screen.session).is_same(before)
+	assert_bool(_press(screen, "ConfirmButton")).is_true()
 	assert_object(screen.session).is_not_same(before)
 	assert_int(screen.session.clock.day).is_equal(1)
 	assert_bool(screen.isPaused).is_false()
@@ -100,8 +102,57 @@ func test_home_and_quit() -> void:
 	screen.quitGame = func() -> void: calls.append("quit")
 	_press(screen, "PauseButton")
 	assert_bool(_press(screen, "HomeButton")).is_true()
+	assert_array(calls).is_empty()
+	assert_bool(_press(screen, "ConfirmButton")).is_true()
+	assert_array(calls).is_equal(["title"])
+
+	screen.startNewGame(1, GameConfig.new())
+	_press(screen, "PauseButton")
 	assert_bool(_press(screen, "QuitButton")).is_true()
+	assert_array(calls).is_equal(["title"])
+	assert_bool(_press(screen, "ConfirmButton")).is_true()
 	assert_array(calls).is_equal(["title", "quit"])
+
+
+# 施家瑋 2026-12-25：除了繼續，另外三個先問一次；取消或 Esc 回到選單，什麼都不做
+func test_the_other_buttons_ask_first() -> void:
+	var screen := await _open()
+	var calls: Array[String] = []
+	screen.openTitle = func() -> void: calls.append("title")
+	screen.quitGame = func() -> void: calls.append("quit")
+	var before := screen.session
+	var questions := {
+		"HomeButton": "確定是否回主選單？",
+		"AgainButton": "確定是否重來一局？",
+		"QuitButton": "確定是否退出遊戲？",
+	}
+	_press(screen, "PauseButton")
+	for node_name: String in questions:
+		for useEscape: bool in [false, true]:
+			assert_bool(_press(screen, node_name)).is_true()
+			assert_array(Array(ScreenProbe.texts(screen)).filter(
+				func(text: String) -> bool: return text != "")).is_equal([questions[node_name]])
+			# 選單的按鈕這時不能按；預設選在取消，按 Enter 不會誤觸
+			assert_bool(_press(screen, "ResumeButton")).is_false()
+			var cancel := _button(screen, "CancelLeaveButton")
+			assert_object(cancel).is_not_null()
+			if cancel == null:
+				return
+			assert_bool(cancel.has_focus()).is_true()
+			if useEscape:
+				_pressEscape(screen)
+			else:
+				assert_bool(_press(screen, "CancelLeaveButton")).is_true()
+			assert_bool(screen.isPaused).is_true()
+			assert_bool(_button(screen, node_name).is_visible_in_tree()).is_true()
+			assert_bool(_press(screen, "ConfirmButton")).is_false()
+	assert_array(calls).is_empty()
+	assert_object(screen.session).is_same(before)
+
+	# 確認到一半沒有離開，下次開選單時從選單開始
+	_press(screen, "ResumeButton")
+	_press(screen, "PauseButton")
+	assert_bool(_button(screen, "ResumeButton").is_visible_in_tree()).is_true()
 
 
 # Esc 開關選單；結算畫面沒有暫停
