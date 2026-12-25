@@ -30,7 +30,7 @@ func startNewGame(seed: int = 0, config: GameConfig = null) -> void:
 
 ## Moves the run on by [param delta] seconds: the clock, the vitals of every
 ## colonist (FR-COL-04), work and delays (FR-CTL-04), self-care checks
-## (FR-COL-13, FR-COL-28), farms without operator (FR-CTL-15), then dispatch (FR-CTL-03). Work handed out here
+## (FR-COL-13, FR-COL-28), then dispatch (FR-CTL-03). Work handed out here
 ## starts to progress in the next step. Does nothing before startNewGame() or
 ## once the run has ended, also when the clock ends it in this step
 ## (FR-CORE-06).
@@ -45,5 +45,4 @@ func step(delta: float) -> void:
 	dispatcher.tick(delta)
 	for colonist: Colonist in colonists:
 		dispatcher.checkSelfCare(colonist.id)
-	dispatcher.requestOperators()
 	dispatcher.dispatch()

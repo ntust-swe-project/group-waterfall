@@ -105,20 +105,3 @@ func test_a_command_leaves_no_message() -> void:
 	assert_bool(ScreenProbe.press(commands.buildButton(FacilityCatalog.COMM))).is_true()
 	assert_int(screen.session.dispatcher.getTasks().size()).is_equal(1)
 	assert_str(ScreenProbe.label(screen, "CommandMessage").text).is_empty()
-
-
-# FR-CTL-15、FR-CTL-10：自動操作中的農田，玩家仍可以指定別人操作
-func test_player_can_replace_the_automatic_operator() -> void:
-	var screen := _open()
-	if screen == null:
-		return
-	var farm := screen.session.clock.station.getFacilityAt(Vector2i(2, 3)) as ManualFacility
-	screen.session.dispatcher.requestOperators()
-	screen.session.dispatcher.dispatch()
-	screen.refresh()
-	assert_object(farm.operator).is_same(screen.session.colonists[2])
-	ScreenProbe.press((screen.get_node("%StationMap") as StationMap).cellAt(farm.position))
-	ScreenProbe.choose(screen.get_node("%ColonistPicker") as OptionButton, 1)
-	assert_bool(ScreenProbe.press(screen.get_node("%OperateButton") as Button)).is_true()
-	assert_object(farm.operator).is_same(screen.session.colonists[0])
-	assert_bool((screen.get_node("%OperateButton") as Button).disabled).is_true()

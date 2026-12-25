@@ -89,7 +89,6 @@
 | `FR-CTL-01`～`04`、`FR-CTL-14` | TaskDispatcher.submitPlayerTask()、instructionDelaySeconds、tick()；Task.activate()；TaskStatus.PENDING_DELAY；循序圖的 par 區塊（延遲與移動期間仍可操作） | [`class-colonist-control`](class-colonist-control.md)、[`seq-command`](seq-command.md) |
 | `FR-CTL-05`～`07`、`FR-CTL-13` | TaskDispatcher.interruptAndSaveProgress()、dispatch()；Task.pause()、resume()、requeue()；Colonist.pauseCurrentTask()；Task.progress、creationOrder | [`class-colonist-control`](class-colonist-control.md)、[`seq-command`](seq-command.md)、[`state-colonist`](state-colonist.md) |
 | `FR-CTL-08`～`12` | TaskDispatcher.dispatch()（效率最高的閒置者）、cancelTask()、getTasks()；TaskKind；Task → Facility；Task.markWaiting()、stopWaiting() | [`class-colonist-control`](class-colonist-control.md)、[`seq-command`](seq-command.md)、[`usecase`](usecase.md) |
-| `FR-CTL-15` | GameSession.step() 每步呼叫 TaskDispatcher.requestOperators()；submitPlayerTask()、cancelTask()、isAutoOperated() | [`class-colonist-control`](class-colonist-control.md) |
 | `UI-01`、`UI-03` | use case「查看天數及太空站完整度」（主畫面常駐顯示） | [`usecase`](usecase.md) |
 | `UI-02`、`UI-04` | use case「查看殖民者個體資訊」 | [`usecase`](usecase.md) |
 | `UI-05` | use case 設計說明第 5 點：個體面板不顯示目前工作與工作優先度，優先度在工作指派介面設定 | [`usecase`](usecase.md) |
@@ -112,5 +111,5 @@
 ## 檢查結果
 
 - A 負責的 `FR-CORE`、`FR-STN`、`FR-CRI` 共 57 條需求（SRS v1.1 草稿加入 4 條），都至少對應到一個 UML 元素。
-- B 負責的 `FR-COL` 28 條、`FR-CTL` 15 條、`UI` 13 條（`FR-CTL-15`、`UI-12`、`UI-13` 為 SRS v1.1 草稿加入），依上表都對應到 B 的圖（待張晏碩確認）。
+- B 負責的 `FR-COL` 28 條、`FR-CTL` 14 條、`UI` 13 條（`UI-12`、`UI-13` 為 SRS v1.1 草稿加入），依上表都對應到 B 的圖（待張晏碩確認）。
 - A 的兩張圖沒有出現 SRS 沒要求的功能；圖上的設計決定（例如設施分類用繼承、換日時先算連鎖損壞）都寫在各圖的「設計說明」。

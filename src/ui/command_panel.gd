@@ -120,16 +120,11 @@ func _canBuild(spec: FacilitySpec) -> bool:
 
 
 # REPAIR needs a damaged facility, OPERATE a manual one nobody operates; both
-# only while no such work is already under way there. The player may take over
-# a farm that is operated automatically (FR-CTL-15).
+# only while no such work is already under way there.
 func _canWork(kind: int) -> bool:
-	if target == NO_TARGET:
+	if target == NO_TARGET or _hasOpenTask(kind):
 		return false
 	var facility := _station.getFacilityAt(target)
-	if kind == TaskKind.OPERATE and _dispatcher.isAutoOperated(targetIdOf(target)):
-		return facility.isOperating()
-	if _hasOpenTask(kind):
-		return false
 	if facility == null or not facility.built:
 		return false
 	if kind == TaskKind.REPAIR:
