@@ -99,11 +99,16 @@ text_overrun_behavior = 3
 
 [node name="Columns" type="HBoxContainer" parent="Game/Rows"]
 layout_mode = 2
-size_flags_vertical = 3
+size_flags_vertical = 0
 theme_override_constants/separation = 24
 
-[node name="MapColumn" type="VBoxContainer" parent="Game/Rows/Columns"]
+[node name="MapColumn" type="MarginContainer" parent="Game/Rows/Columns"]
 layout_mode = 2
+size_flags_vertical = 0
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
 
 [node name="StationMap" type="GridContainer" parent="Game/Rows/Columns/MapColumn" groups=["station_map"]]
 unique_name_in_owner = true
