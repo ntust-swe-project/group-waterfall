@@ -7,8 +7,8 @@ extends GdUnitTestSuite
 const FARM := Vector2i(2, 3)
 const COMM := Vector2i(5, 4)
 ## No walk takes longer than this.
-const LONGEST := 1.0
-const STEP := 0.02
+const LONGEST := 15.0
+const STEP := 0.05
 
 
 func _open() -> MainScreen:
@@ -40,13 +40,22 @@ func _order(screen: MainScreen, cell: Vector2i, button: String, index: int) -> v
 		screen.advance(0.1)
 
 
+## The cell the feet of [param id] are drawn in.
+func _cellAt(screen: MainScreen, id: String) -> Vector2i:
+	for y in Station.MAP_SIZE.y:
+		for x in Station.MAP_SIZE.x:
+			if _map(screen).cellAt(Vector2i(x, y)).get_global_rect().has_point(_feet(screen, id)):
+				return Vector2i(x, y)
+	return CommandPanel.NO_TARGET
+
+
 ## Where the feet of [param id] are drawn.
 func _feet(screen: MainScreen, id: String) -> Vector2:
 	var sprite := _layer(screen).spriteOf(id)
 	return sprite.global_position + sprite.offset + Vector2(sprite.size.x / 2.0, sprite.size.y)
 
 
-# 從居住艙走到工作格：從原地出發、一步一步靠近、1 秒內走到
+# 從閒晃的地方走到工作格：從原地出發、一步一步靠近，最後走到
 func test_colonist_walks_to_its_work() -> void:
 	var screen := await _open()
 	var start := _feet(screen, "A")
@@ -60,7 +69,7 @@ func test_colonist_walks_to_its_work() -> void:
 	for i in ceili(LONGEST / STEP) + 1:
 		_layer(screen).advance(STEP)
 		var now := _feet(screen, "A")
-		assert_float(now.distance_to(before)).is_less(60.0)
+		assert_float(now.distance_to(before)).is_less(20.0)
 		moves += 1 if now != before else 0
 		before = now
 	assert_int(moves).is_greater(10)
@@ -90,6 +99,8 @@ func test_colonists_keep_to_the_corridors() -> void:
 	_order(screen, FARM, "OperateButton", 1)
 	_order(screen, COMM, "RepairButton", 2)
 	var seen := {"A": {}, "B": {}}
+	# 出發的格子和工作的格子以外，都只走走道
+	var allowed := {"A": [_cellAt(screen, "A"), FARM], "B": [_cellAt(screen, "B"), COMM]}
 	for i in ceili(LONGEST / STEP) + 1:
 		_layer(screen).advance(STEP)
 		for id: String in seen:
@@ -98,8 +109,10 @@ func test_colonists_keep_to_the_corridors() -> void:
 					var room := _map(screen).cellAt(Vector2i(x, y)).get_global_rect().grow(-7.0)
 					if room.has_point(_feet(screen, id)):
 						seen[id][Vector2i(x, y)] = true
-	assert_array(seen["A"].keys()).contains_exactly([FARM])
-	assert_array(seen["B"].keys()).contains_exactly([COMM])
+	for id: String in seen:
+		assert_bool(seen[id].has(allowed[id][1])).is_true()
+		for cell: Vector2i in seen[id]:
+			assert_array(allowed[id]).contains([cell])
 
 
 # 走到一半換工作：從現在的位置繼續走，不會跳回去
@@ -130,7 +143,7 @@ func test_new_work_on_the_way_does_not_jump() -> void:
 func test_the_dead_and_a_new_run_do_not_walk() -> void:
 	var screen := await _open()
 	_order(screen, FARM, "OperateButton", 1)
-	_layer(screen).advance(0.3)
+	_layer(screen).advance(0.05)
 	assert_vector(_layer(screen).spriteOf("A").offset).is_not_equal(Vector2.ZERO)
 	screen.session.colonists[0].hp = 0
 	screen.refresh()
@@ -138,7 +151,7 @@ func test_the_dead_and_a_new_run_do_not_walk() -> void:
 
 	screen.session.clock.station.getFacilityAt(COMM).takeDamage(90)
 	_order(screen, COMM, "RepairButton", 2)
-	_layer(screen).advance(0.3)
+	_layer(screen).advance(0.05)
 	assert_vector(_layer(screen).spriteOf("B").offset).is_not_equal(Vector2.ZERO)
 	ScreenProbe.start_quiet(screen)
 	for id: String in ["A", "B", "C"]:
@@ -151,3 +164,28 @@ func test_the_floor_has_no_gaps() -> void:
 	var cell := _map(screen).cellAt(Vector2i(3, 3)).get_global_rect()
 	assert_float(_map(screen).cellAt(Vector2i(4, 3)).get_global_rect().position.x).is_equal_approx(cell.end.x, 0.01)
 	assert_float(_map(screen).cellAt(Vector2i(3, 4)).get_global_rect().position.y).is_equal_approx(cell.end.y, 0.01)
+
+
+# 施家瑋 2026-12-25：前往任務的速度是閒晃的 2 倍
+func test_walking_to_work_is_twice_as_fast_as_strolling() -> void:
+	var screen := await _open()
+	for i in 200:
+		if _layer(screen).spriteOf("A").offset.length() > 60.0:
+			break
+		_layer(screen).advance(STEP)
+	var strolling := _walked(screen, "A")
+	assert_float(strolling).is_greater(10.0)
+
+	_order(screen, FARM, "OperateButton", 1)
+	assert_float(_layer(screen).spriteOf("A").offset.length()).is_greater(100.0)
+	assert_float(_walked(screen, "A") / strolling).is_equal_approx(2.0, 0.1)
+
+
+## How far [param id] walks in half a second, corners included.
+func _walked(screen: MainScreen, id: String) -> float:
+	var result := 0.0
+	for i in 50:
+		var before := _feet(screen, id)
+		_layer(screen).advance(0.01)
+		result += _feet(screen, id).distance_to(before)
+	return result

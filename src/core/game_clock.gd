@@ -6,8 +6,9 @@
 class_name GameClock
 extends RefCounted
 
-## Where the opening facilities stand on the 8×8 map. Not next to each other,
-## so chain damage (FR-STN-17) does not pass between them.
+## Where the opening facilities stand on the 8×8 map without
+## config.randomStart. Not next to each other, so chain damage (FR-STN-17) does
+## not pass between them.
 const START_FARM_POSITION := Vector2i(2, 3)
 const START_COMM_POSITION := Vector2i(5, 4)
 ## Lets time added in steps such as 0.1 still reach a day end or the
@@ -46,13 +47,36 @@ func startNewGame(seed: int = 0, p_config: GameConfig = null) -> void:
 	commDownSeconds = 0.0
 	settlement = null
 	station = Station.new(config.startSupply, config)
-	station.placeBuilt(FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM, config), START_FARM_POSITION)
-	station.placeBuilt(FacilityCatalog.get_spec(FacilityCatalog.COMM, config), START_COMM_POSITION)
+	var cells := _startCells(seed)
+	station.quarters = cells[2]
+	station.placeBuilt(FacilityCatalog.get_spec(FacilityCatalog.MANUAL_FARM, config), cells[0])
+	station.placeBuilt(FacilityCatalog.get_spec(FacilityCatalog.COMM, config), cells[1])
 	crisisManager = CrisisManager.new(seed, config)
 	crisisManager.station = station
 	crisisManager.colonists = colonists
 	crisisManager.stopCheck = checkFailure
 	crisisManager.onNewDay(day)
+
+
+# The cells of the farm, the communication facility and the crew quarters
+# (FR-STN-29). Random ones never touch each other, also not at a corner. The
+# random source is its own, so the layout never changes the crises (NFR-08).
+func _startCells(seed: int) -> Array[Vector2i]:
+	if not config.randomStart:
+		return [START_FARM_POSITION, START_COMM_POSITION, Station.DEFAULT_QUARTERS]
+	var random := RandomNumberGenerator.new()
+	random.seed = hash("layout %d" % seed)
+	var left: Array[Vector2i] = []
+	for y in Station.MAP_SIZE.y:
+		for x in Station.MAP_SIZE.x:
+			left.append(Vector2i(x, y))
+	var result: Array[Vector2i] = []
+	for i in 3:
+		var picked: Vector2i = left[random.randi_range(0, left.size() - 1)]
+		result.append(picked)
+		left = left.filter(func(cell: Vector2i) -> bool:
+			return maxi(absi(cell.x - picked.x), absi(cell.y - picked.y)) > 1)
+	return result
 
 
 ## Moves the run on by [param delta] seconds (FR-CORE-01, 02, 05, 06).
@@ -127,13 +151,14 @@ func aliveCount() -> int:
 	return ColonistRoster.aliveCount(colonists)
 
 
-# Day end (seq-crisis): the day's production, daily decay, a failure check, the
-# crisis manager's day end, then a win after the last day or the next day.
+# Day end (seq-crisis): the day's production and waste, daily decay, damage
+# from waste, a failure check, the crisis manager's day end, then a win after the last day or the next day.
 func _endDay() -> void:
 	# The day's output first: a facility that was operating today produces
 	# even if tonight's decay stops it (FR-STN-09, FR-STN-15).
 	station.collectProduction()
 	station.dailyDecay()
+	station.applyWasteDamage()
 	if checkFailure():
 		return
 	crisisManager.onDayEnd(day)

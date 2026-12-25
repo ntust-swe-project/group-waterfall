@@ -9,12 +9,17 @@ const BAR_SATIETY := "satiety"
 const BAR_STRESS := "stress"
 
 const _ENTRY_WIDTH := 220.0
+const _BUTTON_HEIGHT := 56.0
 
 var _colonists: Array = []
+# GameSession.names.
+var _names: Dictionary[String, String] = {}
 # Colonist whose details are shown, or null.
 var _picked: Colonist = null
 # Colonist id -> { BAR_*: StatBar }.
 var _bars: Dictionary = {}
+# Colonist id -> the picture on its button.
+var _portraits: Dictionary[String, ColonistSprite] = {}
 
 @onready var _entries: HBoxContainer = %ColonistButtons
 @onready var _detail: Control = %ColonistDetail
@@ -23,11 +28,14 @@ var _bars: Dictionary = {}
 @onready var _skills: Label = %SkillLabel
 
 
-## Shows [param colonists] from now on, with nobody picked.
-func open(colonists: Array) -> void:
+## Shows [param colonists] from now on, with nobody picked. [param names] is
+## GameSession.names.
+func open(colonists: Array, names: Dictionary[String, String]) -> void:
 	_colonists = colonists
+	_names = names
 	_picked = null
 	_bars.clear()
+	_portraits.clear()
 	for entry in _entries.get_children():
 		_entries.remove_child(entry)
 		entry.queue_free()
@@ -40,6 +48,11 @@ func open(colonists: Array) -> void:
 func buttonOf(colonistId: String) -> Button:
 	var index := _indexOf(colonistId)
 	return null if index < 0 else _entries.get_child(index).get_child(0) as Button
+
+
+## The picture on the button of the colonist [param colonistId], or null.
+func portraitOf(colonistId: String) -> ColonistSprite:
+	return _portraits.get(colonistId)
 
 
 ## The alert text shown for the colonist [param colonistId] (UI-09).
@@ -60,6 +73,7 @@ func refresh() -> void:
 		(_entries.get_child(i).get_child(0) as Button).set_pressed_no_signal(_colonists[i] == _picked)
 		(_entries.get_child(i).get_child(1) as Label).text = _alertText(_colonists[i])
 		_showBars(_colonists[i])
+		portraitOf(_colonists[i].id).pose = ColonistSprite.poseOf(_colonists[i])
 	_detail.visible = _picked != null
 	if _picked == null:
 		return
@@ -74,8 +88,15 @@ func _newEntry(colonist: Colonist) -> Control:
 	var entry := VBoxContainer.new()
 	entry.custom_minimum_size.x = _ENTRY_WIDTH
 	var button := Button.new()
-	button.text = "殖民者 " + colonist.id
+	button.text = _names[colonist.id]
 	button.toggle_mode = true
+	button.theme_type_variation = "PictureButton"
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.custom_minimum_size.y = _BUTTON_HEIGHT
+	var portrait := ColonistSprite.new(colonist.id, Palette.colonist(_bars.size()))
+	portrait.position = Vector2(14, _BUTTON_HEIGHT - ColonistSprite.SIZE.y - 4.0)
+	button.add_child(portrait)
+	_portraits[colonist.id] = portrait
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 		button.add_theme_color_override(state, Palette.colonist(_bars.size()))
 	button.pressed.connect(_pick.bind(colonist))

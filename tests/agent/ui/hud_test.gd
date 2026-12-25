@@ -135,7 +135,8 @@ func test_integrity_and_damage_list() -> void:
 	var damage := ScreenProbe.label(screen, "DamageList")
 	var comm := ScreenProbe.label(screen, "CommAlert")
 	assert_str(integrity.text).contains("100%")
-	assert_str(damage.text).not_contains("%")
+	# 沒有設施受損時留白（施家瑋 2026-12-25）
+	assert_str(damage.text).is_empty()
 
 	station.damageFacilities({station.getFacilityAt(FARM): 30})
 	screen.refresh()
@@ -158,7 +159,8 @@ func test_integrity_and_damage_list() -> void:
 	assert_str(damage.text).not_contains("人工農田")
 
 
-# TC-UI-03（UI-08、IF-05、AC-B-08）：F=2、R=1 → 吃完後 F=1、R=0
+# TC-UI-03（UI-08、IF-05、AC-B-08）：F=2、R=1 → 吃完後 F=1、R=0。
+# 畫面只顯示總量，預留量仍由太空站計算（施家瑋 2026-12-25）
 func test_supply_display() -> void:
 	var config := GameConfig.new()
 	config.startSupply = 2
@@ -166,15 +168,16 @@ func test_supply_display() -> void:
 	if screen == null:
 		return
 	var label := ScreenProbe.label(screen, "SupplyLabel")
-	assert_str(label.text).is_equal("物資 2（已預留 0，可用 2）")
+	assert_str(label.text).is_equal("物資 2")
 	var eater: Colonist = screen.session.colonists[0]
 	eater.satiety = TaskDispatcher.EAT_SATIETY_THRESHOLD
 
 	screen.advance(0.1)
-	assert_str(label.text).is_equal("物資 2（已預留 1，可用 1）")
+	assert_str(label.text).is_equal("物資 2")
+	assert_dict(screen.session.clock.station.getSupply()).is_equal({"total": 2, "reserved": 1, "available": 1})
 	screen.advance(TaskDispatcher.EAT_DURATION_SECONDS)
 
-	assert_str(label.text).is_equal("物資 1（已預留 0，可用 1）")
+	assert_str(label.text).is_equal("物資 1")
 
 
 # TC-UI-04（UI-09）：低飽食度、心理崩潰、死亡各有不同的提醒

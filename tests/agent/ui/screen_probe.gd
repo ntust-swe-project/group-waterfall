@@ -9,7 +9,16 @@ const SCENE := "res://src/ui/main_screen.tscn"
 ## day 1 has no crisis. GameConfig.new() keeps the config file out.
 static func start_quiet(screen: MainScreen, config: GameConfig = null) -> bool:
 	screen.set_process(false)
-	screen.startNewGame(1, config if config != null else GameConfig.new())
+	# Idle colonists stroll the same way in every test.
+	var layer := screen.get_node("%ColonistLayer") as ColonistLayer
+	layer.set_process(false)
+	layer.random.seed = 3
+	var used := config if config != null else GameConfig.new()
+	# The tests know where the first facilities stand.
+	used.randomStart = false
+	# What the player of this computer has saved must not matter.
+	screen.settingsPath = "user://no_settings.cfg"
+	screen.startNewGame(1, used)
 	if screen.session == null:
 		return false
 	screen.session.clock.crisisManager.currentWave = null

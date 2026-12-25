@@ -6,6 +6,7 @@ extends RefCounted
 const MANUAL_FARM := "manual_farm"
 const AUTO_FARM := "auto_farm"
 const COMM := "comm"
+const RECYCLER := "recycler"
 
 ## Build costs come from the config file; a production facility's daily
 ## output is ceil(build cost ÷ payback days), so it pays back its cost within
@@ -22,6 +23,7 @@ static func all(config: GameConfig = null) -> Array[FacilitySpec]:
 		FacilitySpec.new(MANUAL_FARM, FacilityCategory.MANUAL_PRODUCTION, c.manualFarmCost, _dailyOutput(c.manualFarmCost, c)),
 		FacilitySpec.new(AUTO_FARM, FacilityCategory.AUTO_PRODUCTION, c.autoFarmCost, _dailyOutput(c.autoFarmCost, c)),
 		FacilitySpec.new(COMM, FacilityCategory.FUNCTION, c.commCost, 0),
+		FacilitySpec.new(RECYCLER, FacilityCategory.FUNCTION, c.recyclerCost, 0),
 	]
 
 

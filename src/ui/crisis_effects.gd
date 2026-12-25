@@ -1,11 +1,11 @@
 ## Short effects for crises that have already happened (UI-11): a meteor and
-## its impact, sparks, radio noise and a flash. MainScreen calls play() only
+## its impact, sparks, radio noise, a solar storm and a flash. MainScreen calls play() only
 ## for waves in CrisisManager.history, so nothing shows before a crisis
 ## (FR-CRI-03).
 class_name CrisisEffects
 extends Control
 
-enum Kind { METEOR, NOISE, SPARKS, COLONIST }
+enum Kind { METEOR, NOISE, SPARKS, COLONIST, SOLAR }
 
 const _SECONDS := 1.6
 ## The part of _SECONDS the meteor needs to come down.
@@ -16,6 +16,9 @@ const _FLASH_SECONDS := 1.0
 const _FLASH_WIDTH := 46.0
 ## Two flashes a second, slow enough not to bother light-sensitive players.
 const _BLINKS_PER_SECOND := 2.0
+## The part of _SECONDS the front of a solar storm needs to cross the map.
+const _STORM_CROSSING := 0.6
+const _STORM_COLOR := Color(1.0, 0.70, 0.28)
 
 
 # One effect on a cell or, for COLONIST, on a colonist.
@@ -47,6 +50,13 @@ func open(map: StationMap, layer: ColonistLayer, screen: Control) -> void:
 ## crisis without a target did not: it found none, or the run was lost first.
 func play(wave: Wave) -> void:
 	for crisis in wave.crises:
+		if crisis is SolarStorm:
+			for facility in (crisis as SolarStorm).targets:
+				var burn := Effect.new()
+				burn.kind = Kind.SOLAR
+				burn.cell = facility.position
+				_effects.append(burn)
+			continue
 		var effect := Effect.new()
 		if crisis is ColonistDeterioration:
 			var victim := (crisis as ColonistDeterioration).target
@@ -120,6 +130,10 @@ func _draw() -> void:
 		return
 	_drawFlash(_effects.back().age)
 	for effect in _effects:
+		if effect.kind == Kind.SOLAR:
+			_drawStormFront(effect.age / _SECONDS)
+			break
+	for effect in _effects:
 		var part := effect.age / _SECONDS
 		if effect.kind == Kind.COLONIST:
 			_drawColonistHit(_layer.spriteOf(effect.colonistId).drawnRect(), part)
@@ -132,6 +146,9 @@ func _draw() -> void:
 			Kind.NOISE:
 				_drawBlink(rect, effect.age, part)
 				_drawNoise(rect, part)
+			Kind.SOLAR:
+				_drawBlink(rect, effect.age, part)
+				_drawArcs(rect, part)
 			Kind.SPARKS:
 				_drawBlink(rect, effect.age, part)
 				_drawSparks(rect.get_center() + Vector2(0, -16), part, Palette.WARNING)
@@ -186,6 +203,35 @@ func _drawSparks(center: Vector2, part: float, color: Color, reach: float = 52.0
 		var from := direction * reach * sqrt(part) * (0.55 + 0.45 * fmod(i * 0.37, 1.0))
 		from.y += 40.0 * part * part
 		draw_line(center + from, center + from + direction * 9.0 * (1.0 - part), Color(color, 1.0 - part), 3.0)
+
+
+# A glowing front that crosses the whole map once, from right to left.
+func _drawStormFront(part: float) -> void:
+	if part >= _STORM_CROSSING:
+		return
+	var way := part / _STORM_CROSSING
+	var area := _map.get_global_rect()
+	area.position -= global_position
+	var x := lerpf(area.end.x, area.position.x, way)
+	var tail := minf(x + 260.0, area.end.x)
+	var hot := Color(_STORM_COLOR, 0.55 * (1.0 - way * 0.6))
+	var none := Color(_STORM_COLOR, 0.0)
+	draw_polygon(PackedVector2Array([
+		Vector2(x, area.position.y), Vector2(tail, area.position.y), Vector2(tail, area.end.y), Vector2(x, area.end.y)]),
+		PackedColorArray([hot, none, none, hot]))
+	draw_line(Vector2(x, area.position.y), Vector2(x, area.end.y), Color(1.0, 0.93, 0.75, 0.9 * (1.0 - way * 0.6)), 3.0)
+
+
+# Lightning around a facility whose electronics burn.
+func _drawArcs(rect: Rect2, part: float) -> void:
+	var center := rect.get_center() + Vector2(0, -14)
+	var step := floori(part * 16.0)
+	for i in 4:
+		var angle := TAU * i / 4.0 + step * 0.9
+		var points := PackedVector2Array([center])
+		for j in 3:
+			points.append(center + Vector2.from_angle(angle + 0.45 * (1 if (j + step) % 2 == 0 else -1)) * 16.0 * (j + 1))
+		draw_polyline(points, Color(_STORM_COLOR.lightened(0.35), 1.0 - part), 2.5, true)
 
 
 # Broken bars, like a screen without a signal.

@@ -3,6 +3,9 @@
 class_name FacilityIcon
 extends Control
 
+## [member kind] of the crew quarters, which are no facility (FR-STN-28).
+const QUARTERS := "quarters"
+
 ## What the bar in the cell stands for.
 enum Bar { NONE, BUILD, DAMAGE }
 
@@ -30,6 +33,8 @@ var isWorking: bool = false
 var textTop: float = 0.0
 var lineHeight: float = 0.0
 
+# False for a picture on a button: no box around it, and it stands still.
+var _onMap := true
 var _built := true
 var _damage := 0
 var _time := 0.0
@@ -42,6 +47,28 @@ func _init() -> void:
 	show_behind_parent = true
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	set_process(false)
+
+
+## A still picture of the facility kind [param spec], for a "PictureButton".
+static func pictureOf(spec: FacilitySpec) -> FacilityIcon:
+	var facility := Facility.new(spec, Vector2i.ZERO)
+	facility.built = true
+	var icon := FacilityIcon.new()
+	icon._onMap = false
+	icon.show_behind_parent = false
+	icon.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	icon.offset_right = GameTheme.PICTURE_WIDTH
+	icon.textTop = 54.0
+	icon.showFacility(facility, 0.0)
+	icon.set_process(false)
+	return icon
+
+
+## Draws the crew quarters from now on (FR-STN-28).
+func showQuarters() -> void:
+	if kind != QUARTERS:
+		kind = QUARTERS
+		queue_redraw()
 
 
 ## Draws [param facility] from now on; null draws an empty cell.
@@ -90,10 +117,11 @@ func _draw() -> void:
 		for arm: Vector2 in [Vector2(5, 0), Vector2(0, 5)]:
 			draw_line(size / 2.0 - arm, size / 2.0 + arm, Color(Palette.TEXT_DIM, 0.45), 1.5)
 		return
-	draw_style_box(_builtTile(_stateColor()), Rect2(Vector2.ZERO, size).grow(-_WALL))
+	if _onMap:
+		draw_style_box(_builtTile(_stateColor()), Rect2(Vector2.ZERO, size).grow(-_WALL))
 	var ground := groundY()
-	var artScale := clampf((ground - _WALL - 5.0) / _ART_HEIGHT, 0.3, 1.0)
-	draw_set_transform(Vector2(size.x * 0.42, ground), 0.0, Vector2(artScale, artScale))
+	var artScale := clampf((ground - _WALL - 5.0) / _ART_HEIGHT, 0.3, 1.0 if _onMap else 0.68)
+	draw_set_transform(Vector2(size.x * (0.42 if _onMap else 0.5), ground), 0.0, Vector2(artScale, artScale))
 	match kind:
 		FacilityCatalog.MANUAL_FARM:
 			_drawManualFarm()
@@ -101,17 +129,23 @@ func _draw() -> void:
 			_drawAutoFarm()
 		FacilityCatalog.COMM:
 			_drawComm()
+		FacilityCatalog.RECYCLER:
+			_drawRecycler()
+		QUARTERS:
+			_drawQuarters()
 	if not _built:
 		_drawScaffold()
 	if _damage > 0:
 		_drawDamage()
 	draw_set_transform(Vector2.ZERO)
 	if bar != Bar.NONE:
-		StatBar.drawBar(self, Rect2(11, textTop + lineHeight + 1.0, size.x - 22.0, lineHeight - 2.0),
+		StatBar.drawBar(self, Rect2(11, textTop + 1.0, size.x - 22.0, lineHeight - 2.0),
 			barRatio, Color(_stateColor(), 0.55))
 
 
 func _stateColor() -> Color:
+	if kind == QUARTERS:
+		return Palette.STRESS
 	if not _built:
 		return Palette.ACCENT
 	if _damage >= Facility.MAX_DAMAGE:
@@ -188,6 +222,45 @@ func _drawComm() -> void:
 			var phase := fmod(_time * 0.6 + i / 3.0, 1.0)
 			draw_arc(tip, 5.0 + 18.0 * phase, -PI * 0.5, 0.0, 10,
 				Color(Palette.ACCENT, 1.0 - phase), 2.0, true)
+
+
+# A press with a hopper; the ring of arrows turns while it works.
+func _drawRecycler() -> void:
+	draw_rect(Rect2(-34, -36, 68, 36), _tint(Palette.METAL_DARK))
+	draw_rect(Rect2(-34, -36, 68, 5), _tint(Palette.METAL))
+	draw_colored_polygon(PackedVector2Array([Vector2(-30, -54), Vector2(4, -54), Vector2(-5, -36), Vector2(-21, -36)]),
+		_tint(Palette.METAL))
+	if isWorking:
+		for i in 3:
+			var fall := fmod(_time * 0.7 + i / 3.0, 1.0)
+			draw_rect(Rect2(-17.0 + 5.0 * i, -62.0 + 12.0 * fall, 5, 5), _tint(Color(Palette.SOIL.lightened(0.25), 1.0 - fall)))
+	var center := Vector2(0, -16)
+	draw_circle(center, 14.0, _tint(Color(0.05, 0.09, 0.15)))
+	var turn := _time * 1.5
+	for i in 3:
+		var from := turn + TAU * i / 3.0
+		var tip := from + 1.45
+		draw_arc(center, 9.0, from, tip, 10, _tint(Palette.GOOD), 3.0, true)
+		draw_colored_polygon(PackedVector2Array([
+			center + Vector2.from_angle(tip) * 5.0, center + Vector2.from_angle(tip) * 13.0,
+			center + Vector2.from_angle(tip + 0.5) * 9.0]), _tint(Palette.GOOD))
+	for x: float in [22.0, 28.0]:
+		draw_circle(Vector2(x, -26), 2.0, _tint(Palette.ACCENT if x < 25.0 else Palette.WARNING))
+
+
+# A bunk bed in a warm room.
+func _drawQuarters() -> void:
+	draw_rect(Rect2(-38, -56, 76, 56), Color(0.24, 0.19, 0.27))
+	draw_rect(Rect2(-38, -56, 76, 4), Palette.METAL)
+	draw_circle(Vector2(22, -42), 7.0, Palette.METAL_DARK)
+	draw_circle(Vector2(22, -42), 5.0, Color(1.0, 0.86, 0.55))
+	for x: float in [-35.0, 10.0]:
+		draw_rect(Rect2(x, -50, 3, 50), Palette.METAL)
+	for bunk: float in [-28.0, -6.0]:
+		draw_rect(Rect2(-35, bunk, 48, 3), Palette.METAL_DARK)
+		draw_rect(Rect2(-32, bunk - 6, 42, 6), Color(0.86, 0.88, 0.95))
+		draw_rect(Rect2(-20, bunk - 7, 30, 7), Palette.STRESS.darkened(0.15))
+		draw_rect(Rect2(-31, bunk - 10, 10, 5), Color.WHITE)
 
 
 func _drawScaffold() -> void:

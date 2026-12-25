@@ -8,6 +8,8 @@ extends RefCounted
 var clock: GameClock = null
 ## The same array the clock and the dispatcher use.
 var colonists: Array = []
+## Colonist id -> the name the player sees (UI-13).
+var names: Dictionary[String, String] = {}
 var dispatcher: TaskDispatcher = null
 
 
@@ -19,6 +21,10 @@ func startNewGame(seed: int = 0, config: GameConfig = null) -> void:
 	clock.startNewGame(seed, config)
 	colonists = ColonistFactory.createStartingColonists()
 	clock.setColonists(colonists)
+	var picked := ColonistNames.pick(colonists.size(), seed)
+	names.clear()
+	for i in colonists.size():
+		names[colonists[i].id] = picked[i]
 	dispatcher = TaskDispatcher.new(clock.station, colonists)
 
 

@@ -13,6 +13,8 @@ signal command_given
 ## No cell is picked.
 const NO_TARGET := Vector2i(-1, -1)
 
+const _BUILD_BUTTON_SIZE := Vector2(182, 66)
+
 var target: Vector2i = NO_TARGET
 
 var _station: Station = null
@@ -30,8 +32,14 @@ var _buildButtons: Dictionary = {}
 
 
 func _ready() -> void:
+	_message.add_theme_color_override("font_color", Palette.DANGER)
 	for priority in range(TaskDispatcher.MIN_PRIORITY, TaskDispatcher.MAX_PRIORITY + 1):
-		_priority.add_item(str(priority), priority)
+		var text := str(priority)
+		if priority == TaskDispatcher.MIN_PRIORITY:
+			text += "(最低)"
+		elif priority == TaskDispatcher.MAX_PRIORITY:
+			text += "(最高)"
+		_priority.add_item(text, priority)
 	_repair.pressed.connect(_giveWork.bind(TaskKind.REPAIR))
 	_operate.pressed.connect(_giveWork.bind(TaskKind.OPERATE))
 
@@ -56,7 +64,7 @@ func open(session: GameSession) -> void:
 	_colonist.clear()
 	_colonist.add_item("自動分派")
 	for colonist: Colonist in session.colonists:
-		_colonist.add_item("殖民者 " + colonist.id)
+		_colonist.add_item(session.names[colonist.id])
 		_colonist.set_item_metadata(-1, colonist.id)
 	for button: Button in _buildButtons.values():
 		_buildRow.remove_child(button)
@@ -64,7 +72,12 @@ func open(session: GameSession) -> void:
 	_buildButtons.clear()
 	for spec in FacilityCatalog.all(session.clock.config):
 		var button := Button.new()
-		button.text = "建造%s（%d 物資）" % [UiText.facility(spec.name), spec.buildCost]
+		button.text = "%s\n%d 物資" % [UiText.facility(spec.name), spec.buildCost]
+		button.theme_type_variation = "PictureButton"
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.add_theme_font_size_override("font_size", 20)
+		button.custom_minimum_size = _BUILD_BUTTON_SIZE
+		button.add_child(FacilityIcon.pictureOf(spec))
 		button.pressed.connect(_build.bind(spec))
 		_buildRow.add_child(button)
 		_buildButtons[spec] = button
@@ -94,7 +107,9 @@ func refresh() -> void:
 	else:
 		_targetLabel.text = "目標：" + UiText.place(_station, target)
 	for spec: FacilitySpec in _buildButtons:
-		(_buildButtons[spec] as Button).disabled = not _canBuild(spec)
+		var button: Button = _buildButtons[spec]
+		button.disabled = not _canBuild(spec)
+		(button.get_child(0) as FacilityIcon).modulate.a = 0.35 if button.disabled else 1.0
 	_repair.disabled = not _canWork(TaskKind.REPAIR)
 	_operate.disabled = not _canWork(TaskKind.OPERATE)
 
@@ -105,7 +120,8 @@ func _resetOptions() -> void:
 
 
 func _canBuild(spec: FacilitySpec) -> bool:
-	return (target != NO_TARGET and _station.getFacilityAt(target) == null
+	return (target != NO_TARGET and target != _station.quarters
+		and _station.getFacilityAt(target) == null
 		and _station.canBuild(spec))
 
 
@@ -153,6 +169,5 @@ func _submit(kind: int) -> Task:
 	if task == null:
 		_message.text = "無法下令，請換一個執行者或目標"
 	else:
-		_message.text = "已下令：%s %s，優先度 %d" % [
-			UiText.taskKind(kind), UiText.place(_station, target), task.priority]
+		_message.text = ""
 	return task

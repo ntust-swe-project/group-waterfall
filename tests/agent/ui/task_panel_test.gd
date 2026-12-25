@@ -81,7 +81,9 @@ func test_named_colonist_gets_the_work() -> void:
 
 	var farm := screen.session.clock.station.getFacilityAt(FARM) as ManualFacility
 	assert_object(farm.operator).is_same(screen.session.colonists[2])
-	assert_str((screen.get_node("%StationMap") as StationMap).cellAt(FARM).text).contains("C")
+	# 農田底下不寫操作者（施家瑋 2026-12-25），看站在那裡的人
+	assert_vector((screen.get_node("%ColonistLayer") as ColonistLayer).cellOf("C")).is_equal(FARM)
+	assert_str((screen.get_node("%StationMap") as StationMap).cellAt(FARM).text).not_contains("無人操作")
 
 
 # TC-ACB-10（AC-B-10、FR-CTL-04、FR-CTL-14）

@@ -16,7 +16,13 @@ classDiagram
         +endGame(state, reason)
         +aliveCount() int
     }
-    class GameSession
+    class GameSession {
+        +Dictionary names
+    }
+    class ColonistNames {
+        <<static>>
+        +pick(count, seed)$ List~string~
+    }
     class GameState {
         <<enumeration>>
         PLAYING
@@ -53,6 +59,7 @@ classDiagram
     }
 
     class Station {
+        +Vector2i quarters
         -float integrity
         +computeIntegrity() float
         +getDamagedFacilities() List~Facility~
@@ -71,6 +78,9 @@ classDiagram
         +consumeSupply(reservation) bool
         +getSupply() Dictionary
         +collectProduction() int
+        +getWaste() int
+        +wasteHits() int
+        +applyWasteDamage()
         +getAutoCount() int
         +getBuiltFacilities() List~Facility~
         +getOperatingFacilities() List~Facility~
@@ -196,6 +206,9 @@ classDiagram
     class EquipmentFailure {
         -Facility target
     }
+    class SolarStorm {
+        -List~Facility~ targets
+    }
     class ColonistDeterioration {
         -int level
         -float durationSeconds
@@ -213,10 +226,11 @@ classDiagram
 
     GameSession --> GameClock : 開局時建立並 startNewGame()；每次 step() 呼叫 tick()
     GameSession --> TaskDispatcher
+    GameSession ..> ColonistNames : 開局時抽名字（UI-13）
     GameClock --> GameState
     GameClock --> FailReason
     GameClock ..> Settlement : 遊戲結束時建立
-    GameClock --> Station : 開局時建立；換日時 collectProduction()、dailyDecay()；讀取完整度、通訊中斷（IF-08）
+    GameClock --> Station : 開局時建立；換日時 collectProduction()、dailyDecay()、applyWasteDamage()；讀取完整度、通訊中斷（IF-08）
     GameClock --> CrisisManager : 開局時建立；onNewDay()、tick()、onDayEnd()、writeDebugLog()
     GameClock ..> ColonistRoster : 讀取存活人數（IF-08）
     GameClock ..> FacilityCatalog : 取得開局設施的規格
@@ -250,8 +264,10 @@ classDiagram
     Crisis <|-- CommInterference
     Crisis <|-- EquipmentFailure
     Crisis <|-- ColonistDeterioration
+    Crisis <|-- SolarStorm
     MeteorStrike ..> Station : 1 個已建成設施和相鄰設施受損
     CommInterference ..> Station : 1 座通訊設施受損
     EquipmentFailure ..> Station : 1 個運作中的設施受損
+    SolarStorm ..> Station : 所有運作中、不需操作的設施受損
     ColonistDeterioration ..> ColonistRoster : 取得存活的殖民者
     ColonistDeterioration ..> Colonist : 等級 L、30 秒（IF-07）

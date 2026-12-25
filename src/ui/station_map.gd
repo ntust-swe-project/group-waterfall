@@ -18,8 +18,13 @@ const _PLATE_SIZE := Vector2(92, 55.5)
 const _FONT_SIZE := 16
 ## Space below the last line of text.
 const _TEXT_BOTTOM := 9.0
-## The most lines of text a cell can have: name, damage, operator.
-const _MAX_LINES := 3
+## Space below the picture in a cell without text.
+const _GROUND_SPACE := 10.0
+## The most lines of text a cell can have: damage, no operator.
+const _MAX_LINES := 2
+
+## The cell of the crew quarters of the station shown.
+var quarters: Vector2i = Station.DEFAULT_QUARTERS
 
 var _group := ButtonGroup.new()
 var _lineHeight := 0.0
@@ -53,6 +58,34 @@ func iconAt(cell: Vector2i) -> FacilityIcon:
 	return null if button == null else button.get_child(0) as FacilityIcon
 
 
+## The cell that [param point] of the map is in.
+func cellAtPoint(point: Vector2) -> Vector2i:
+	return Vector2i((point / _CELL_SIZE).floor())
+
+
+## Where [param cell] is on the map.
+func rectOf(cell: Vector2i) -> Rect2:
+	return Rect2(Vector2(cell) * _CELL_SIZE, _CELL_SIZE)
+
+
+## Where the outer wall is on the screen. It stands around the cells.
+func hullRect() -> Rect2:
+	return get_global_transform() * _hull()
+
+
+## True when nothing stands in [param cell]: no facility, built or not, and
+## not the crew quarters.
+func isEmptyAt(cell: Vector2i) -> bool:
+	var icon := iconAt(cell)
+	return icon != null and icon.kind == ""
+
+
+## True when [param point] is on a corridor.
+func isCorridor(point: Vector2) -> bool:
+	var away := (point - nearestCorridors(point)).abs()
+	return minf(away.x, away.y) <= _CORRIDOR_WIDTH / 2.0
+
+
 ## Where the corridors nearest to [param point] cross: x is the one that runs
 ## up and down, y the one that runs left and right.
 func nearestCorridors(point: Vector2) -> Vector2:
@@ -60,10 +93,14 @@ func nearestCorridors(point: Vector2) -> Vector2:
 	return ((point / block).round() * block).clamp(Vector2.ZERO, _CELL_SIZE * Vector2(Station.MAP_SIZE))
 
 
+func _hull() -> Rect2:
+	return Rect2(Vector2.ZERO, _CELL_SIZE * Vector2(Station.MAP_SIZE)).grow(_CORRIDOR_WIDTH / 2.0)
+
+
 # The floor under all cells. It never changes, so it is drawn only once.
 func _draw() -> void:
 	var whole := _CELL_SIZE * Vector2(Station.MAP_SIZE)
-	var hull := Rect2(Vector2.ZERO, whole).grow(_CORRIDOR_WIDTH / 2.0)
+	var hull := _hull()
 	draw_style_box(GameTheme.box(Palette.FLOOR, Palette.METAL_DARK, 3, 10, Vector2.ZERO), hull)
 	# Plates laid like bricks, so that their seams do not show the cells.
 	var row := 0
@@ -91,16 +128,24 @@ func _drawCorridor(from: Vector2, to: Vector2) -> void:
 ## Shows the facilities of [param station]. [param tasks] gives the building
 ## progress of unfinished ones.
 func showStation(station: Station, tasks: Array[Task]) -> void:
+	quarters = station.quarters
 	for y in Station.MAP_SIZE.y:
 		for x in Station.MAP_SIZE.x:
 			var cell := Vector2i(x, y)
 			var facility := station.getFacilityAt(cell)
 			var button := cellAt(cell)
-			var text := _cellText(facility, tasks)
-			if button.text != text:
+			var text := _cellText(facility)
+			var lines := 0 if text == "" else text.count("\n") + 1
+			# The building progress is a bar without text, as high as a line.
+			if facility != null and not facility.built:
+				lines = 1
+			if button.text != text or iconAt(cell).textTop != _textTop(lines):
 				button.text = text
-				_placeText(button, iconAt(cell), text.count("\n") + 1)
-			iconAt(cell).showFacility(facility, _buildProgress(facility, tasks))
+				_placeText(button, iconAt(cell), lines)
+			if cell == station.quarters:
+				iconAt(cell).showQuarters()
+			else:
+				iconAt(cell).showFacility(facility, _buildProgress(facility, tasks))
 
 
 ## Leaves no cell picked.
@@ -124,7 +169,7 @@ func _newCell(cell: Vector2i) -> Button:
 
 # Where the first of [param lines] lines of text starts.
 func _textTop(lines: int) -> float:
-	return _CELL_SIZE.y - _TEXT_BOTTOM - lines * _lineHeight
+	return _CELL_SIZE.y - _TEXT_BOTTOM - maxf(lines * _lineHeight, _GROUND_SPACE)
 
 
 func _placeText(button: Button, icon: FacilityIcon, lines: int) -> void:
@@ -149,18 +194,17 @@ func _newCellTheme(textTop: float) -> Theme:
 	return result
 
 
-func _cellText(facility: Facility, tasks: Array[Task]) -> String:
-	if facility == null:
+# Only problems are written; the picture tells which facility it is.
+func _cellText(facility: Facility) -> String:
+	if facility == null or not facility.built:
 		return ""
-	var lines := [UiText.facility(facility.spec.name)]
-	if not facility.built:
-		lines.append("建造中 " + UiText.percent(_buildProgress(facility, tasks) * 100.0))
-		return "\n".join(lines)
+	var lines := PackedStringArray()
 	if facility.damage > 0:
 		lines.append("損壞 %d%%" % facility.damage)
-	if facility is ManualFacility:
-		var operator := (facility as ManualFacility).operator
-		lines.append("無人操作" if operator == null else "操作者 " + operator.id)
+	# Without an operator it produces nothing (FR-STN-06); who works there is
+	# seen in the picture.
+	if facility is ManualFacility and (facility as ManualFacility).operator == null:
+		lines.append("無人操作")
 	return "\n".join(lines)
 
 

@@ -11,9 +11,15 @@ signal repair_needed(facility: Facility)
 
 ## Size of the only map (FR-STN-01).
 const MAP_SIZE := Vector2i(8, 8)
+## Where the crew quarters are unless the run picks another cell.
+const DEFAULT_QUARTERS := Vector2i(4, 3)
 
 ## Integrity in percent, 0～100 (FR-STN-12). Updated by computeIntegrity().
 var integrity: float = 100.0
+
+## The cell of the crew quarters (FR-STN-28). It is part of the map from the
+## start and no Facility: free, never damaged and not counted anywhere.
+var quarters: Vector2i = DEFAULT_QUARTERS
 
 ## Rule values (NFR-07): integrity loss per damage, the per-event cap and
 ## chain damage. Set by _init().
@@ -24,6 +30,8 @@ var _stock: SupplyStock
 var _facilities: Array[Facility] = []
 ## Build reservations kept by the station until completeBuild() or cancelBuild().
 var _buildReservations: Dictionary = {}
+## Waste from production that no recycler has cleared yet (FR-STN-25).
+var _waste: int = 0
 
 
 ## Creates a station with [param initial_supply] units (FR-STN-21: 10 at the
@@ -59,12 +67,50 @@ func getSupply() -> Dictionary:
 ## manual farm with no operator, a stopped facility or a function facility
 ## (FR-STN-06, 15). Unbuilt facilities give nothing. GameClock calls this at
 ## each day end, before dailyDecay().
+##
+## Every facility that produced also leaves config.wastePerFacility waste
+## (FR-STN-25); then every operating recycler clears up to
+## config.recyclePerDay of it (FR-STN-26).
 func collectProduction() -> int:
 	var amount := 0
+	var recycled := 0
 	for facility in getBuiltFacilities():
-		amount += facility.produce()
+		var output := facility.produce()
+		amount += output
+		if output > 0:
+			_waste += config.wastePerFacility
+		if facility.spec.name == FacilityCatalog.RECYCLER and facility.isOperating():
+			recycled += config.recyclePerDay
+	_waste = maxi(0, _waste - recycled)
 	_stock.add(amount)
 	return amount
+
+
+## Units of waste on the station (FR-STN-25).
+func getWaste() -> int:
+	return _waste
+
+
+## How many facilities the waste there is now damages at a day end: one for
+## every config.wastePerHit units, at most all built ones (FR-STN-27).
+func wasteHits() -> int:
+	return mini(_waste / maxi(1, config.wastePerHit), getBuiltFacilities().size())
+
+
+## Waste damages wasteHits() facilities by config.wasteDamage, the least
+## damaged ones first and the oldest first among equals (FR-STN-27). It goes
+## through damageFacilities(), so one day of it stays within the cap of
+## FR-STN-18. GameClock calls this at each day end, after dailyDecay(), so new
+## damage does not decay in the same night.
+func applyWasteDamage() -> void:
+	var built := getBuiltFacilities()
+	var order := range(built.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		return built[a].damage < built[b].damage or (built[a].damage == built[b].damage and a < b))
+	var damages := {}
+	for i in wasteHits():
+		damages[built[order[i]]] = config.wasteDamage
+	damageFacilities(damages)
 
 
 ## True when available supply covers [param spec]'s build cost (FR-STN-03,
@@ -304,7 +350,7 @@ func _afterDamage(raised: Array[Facility]) -> void:
 # True when [param position] is on the map and no facility is there (FR-STN-01, 02).
 func _isFree(position: Vector2i) -> bool:
 	var onMap := position.x >= 0 and position.y >= 0 and position.x < MAP_SIZE.x and position.y < MAP_SIZE.y
-	return onMap and getFacilityAt(position) == null
+	return onMap and position != quarters and getFacilityAt(position) == null
 
 
 # Creates the Facility subclass for spec.category and adds it, not built yet.

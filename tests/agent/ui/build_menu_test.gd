@@ -62,7 +62,9 @@ func test_build_from_map_to_finished_facility() -> void:
 	assert_str(tasks[0].targetId).is_equal("0,0")
 	assert_int(station.getSupply()["reserved"]).is_equal(6)
 	assert_bool(station.getFacilityAt(EMPTY).built).is_false()
-	assert_str((screen.get_node("%StationMap") as StationMap).cellAt(EMPTY).text).contains("建造中")
+	var map := screen.get_node("%StationMap") as StationMap
+	assert_str(map.iconAt(EMPTY).kind).is_equal(FacilityCatalog.COMM)
+	assert_int(map.iconAt(EMPTY).bar).is_equal(FacilityIcon.Bar.BUILD)
 
 	for i in 400:
 		screen.advance(0.1)
@@ -70,8 +72,7 @@ func test_build_from_map_to_finished_facility() -> void:
 	assert_int(tasks[0].status).is_equal(TaskStatus.COMPLETED)
 	assert_bool(station.getFacilityAt(EMPTY).isOperating()).is_true()
 	assert_dict(station.getSupply()).is_equal({"total": 4, "reserved": 0, "available": 4})
-	assert_str((screen.get_node("%StationMap") as StationMap).cellAt(EMPTY).text).contains("通訊設施")
-	assert_str((screen.get_node("%StationMap") as StationMap).cellAt(EMPTY).text).not_contains("建造中")
+	assert_int(map.iconAt(EMPTY).bar).is_equal(FacilityIcon.Bar.NONE)
 
 
 # 已有設施的格子不能再蓋

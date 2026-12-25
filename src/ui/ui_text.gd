@@ -6,6 +6,7 @@ const _FACILITY_NAMES := {
 	FacilityCatalog.MANUAL_FARM: "人工農田",
 	FacilityCatalog.AUTO_FARM: "自動化農田",
 	FacilityCatalog.COMM: "通訊設施",
+	FacilityCatalog.RECYCLER: "回收站",
 }
 const _TASK_KINDS := {
 	TaskKind.BUILD: "建造",
@@ -39,10 +40,39 @@ static func cell(position: Vector2i) -> String:
 	return "(%d, %d)" % [position.x, position.y]
 
 
-## A facility with its cell, or just the cell when nothing stands there.
+## A game speed, such as "1 倍" or "2.5 倍".
+static func speed(value: float) -> String:
+	return ("%d 倍" if value == floorf(value) else "%.1f 倍") % value
+
+
+## A facility or the crew quarters with its cell, or just the cell when
+## nothing stands there.
 static func place(station: Station, position: Vector2i) -> String:
+	if position == station.quarters:
+		return "居住艙 " + cell(position)
 	var found := station.getFacilityAt(position)
 	return cell(position) if found == null else facility(found.spec.name) + " " + cell(position)
+
+
+## What stands in a cell of the map; empty when nothing does.
+static func standingAt(station: Station, position: Vector2i) -> String:
+	if position != station.quarters and station.getFacilityAt(position) == null:
+		return ""
+	return place(station, position)
+
+
+## What [param colonist] is doing now.
+static func activity(colonist: Colonist, station: Station) -> String:
+	if not colonist.isAlive:
+		return "死亡"
+	if colonist.isCollapsed:
+		return "心理崩潰"
+	var task := colonist.currentTask
+	if task == null or task.status != TaskStatus.RUNNING:
+		return "閒晃"
+	if task.isSelfCare():
+		return taskKind(task.kind)
+	return taskKind(task.kind) + " " + place(station, CommandPanel.cellOfTargetId(task.targetId))
 
 
 static func taskKind(kind: int) -> String:
@@ -62,13 +92,16 @@ static func percent(value: float) -> String:
 	return "%d%%" % floori(value + 0.000001)
 
 
-## What a crisis that already took effect did, for UI-11.
-static func crisis(happened: Crisis) -> String:
+## What a crisis that already took effect did, for UI-11. [param names] is
+## GameSession.names.
+static func crisis(happened: Crisis, names: Dictionary[String, String]) -> String:
 	if happened is ColonistDeterioration:
 		var victim := (happened as ColonistDeterioration).target
-		return "殖民者狀態惡化" + ("" if victim == null else "（%s）" % victim.id)
+		return "殖民者狀態惡化" + ("" if victim == null else "（%s）" % names[victim.id])
 	var text := ""
 	var hit: Facility = null
+	if happened is SolarStorm:
+		return "太陽風暴（%d 座設施）" % (happened as SolarStorm).targets.size()
 	if happened is MeteorStrike:
 		text = "隕石撞擊"
 		hit = (happened as MeteorStrike).target
