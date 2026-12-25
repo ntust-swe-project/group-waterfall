@@ -26,7 +26,9 @@ const SEED := 1
 ## assertion) when startNewGame() did not wire it.
 func _start_quiet_session() -> GameSession:
 	var session := GameSession.new()
-	session.startNewGame(SEED, GameConfig.new())
+	var config := GameConfig.new()
+	config.randomStart = false
+	session.startNewGame(SEED, config)
 	assert_object(session.clock).is_not_null()
 	assert_object(session.dispatcher).is_not_null()
 	assert_int(session.colonists.size()).is_equal(3)

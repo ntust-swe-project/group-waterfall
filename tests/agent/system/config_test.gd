@@ -101,7 +101,7 @@ func test_config_values_take_effect() -> void:
 	assert_int(Settlement.new(12, false, 0, 0, 0.0, 0, weight).computeScore()).is_equal(220)
 
 	# 步驟 10：連鎖損壞速度改為每天 +20，損壞 10% 換日後為 30%
-	var decay := _run(_config({"dailyDecay": 20}))
+	var decay := _run(_config({"dailyDecay": 20, "randomStart": false}))
 	var farm := decay.station.getFacilityAt(GameClock.START_FARM_POSITION)
 	farm.damage = 10
 	decay.station.dailyDecay()

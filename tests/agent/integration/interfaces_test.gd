@@ -18,7 +18,10 @@ func _colonist(colonistId: String) -> Colonist:
 func _new_run(config: GameConfig = null) -> GameClock:
 	var clock := GameClock.new()
 	clock.setColonists([_colonist("A"), _colonist("B"), _colonist("C")])
-	clock.startNewGame(1, config if config != null else GameConfig.new())
+	var used := config if config != null else GameConfig.new()
+	# The tests know where the first facilities stand.
+	used.randomStart = false
+	clock.startNewGame(1, used)
 	clock.crisisManager.debugLogPath = LOG_PATH
 	clock.crisisManager.currentWave = null
 	return clock
