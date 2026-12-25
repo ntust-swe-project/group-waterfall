@@ -66,6 +66,7 @@ classDiagram
     }
 
     class Station {
+        +Vector2i QUARTERS$
         -float integrity
         +computeIntegrity() float
         +getDamagedFacilities() List~Facility~
