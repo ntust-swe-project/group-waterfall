@@ -47,7 +47,7 @@ const _ROCK_SPEEDS := Vector2(55.0, 100.0)
 const _ROCK_WAITS := Vector2(4.0, 6.0)
 ## Where a rock crosses the right edge (0～1 of the height): it comes from the
 ## upper right corner and passes below the buttons.
-const _ROCK_LANES := Vector2(0.17, 0.38)
+const _ROCK_LANES := Vector2(0.23, 0.42)
 ## The length of a tail and the radius of the glow, in sizes of the rock.
 const ROCK_TAIL := 9.0
 const _ROCK_GLOW := 3.4
