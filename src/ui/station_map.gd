@@ -68,6 +68,11 @@ func rectOf(cell: Vector2i) -> Rect2:
 	return Rect2(Vector2(cell) * _CELL_SIZE, _CELL_SIZE)
 
 
+## Where the outer wall is on the screen. It stands around the cells.
+func hullRect() -> Rect2:
+	return get_global_transform() * _hull()
+
+
 ## True when nothing stands in [param cell]: no facility, built or not, and
 ## not the crew quarters.
 func isEmptyAt(cell: Vector2i) -> bool:
@@ -88,10 +93,14 @@ func nearestCorridors(point: Vector2) -> Vector2:
 	return ((point / block).round() * block).clamp(Vector2.ZERO, _CELL_SIZE * Vector2(Station.MAP_SIZE))
 
 
+func _hull() -> Rect2:
+	return Rect2(Vector2.ZERO, _CELL_SIZE * Vector2(Station.MAP_SIZE)).grow(_CORRIDOR_WIDTH / 2.0)
+
+
 # The floor under all cells. It never changes, so it is drawn only once.
 func _draw() -> void:
 	var whole := _CELL_SIZE * Vector2(Station.MAP_SIZE)
-	var hull := Rect2(Vector2.ZERO, whole).grow(_CORRIDOR_WIDTH / 2.0)
+	var hull := _hull()
 	draw_style_box(GameTheme.box(Palette.FLOOR, Palette.METAL_DARK, 3, 10, Vector2.ZERO), hull)
 	# Plates laid like bricks, so that their seams do not show the cells.
 	var row := 0
