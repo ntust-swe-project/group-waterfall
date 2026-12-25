@@ -27,8 +27,9 @@ var _color := Color.WHITE
 var _time := 0.0
 
 
-func _init(p_colonistId: String = "", color: Color = Color.WHITE) -> void:
+func _init(p_colonistId: String = "", color: Color = Color.WHITE, p_letter: String = "") -> void:
 	colonistId = p_colonistId
+	letter = p_letter
 	_color = color
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -119,7 +120,7 @@ func _drawBody(color: Color, bend: float, stride: float = 0.0) -> void:
 	draw_circle(head, 9.0, Color(0.93, 0.96, 1.0))
 	draw_circle(head + Vector2(0, 0.5), 6.5, Color(0.08, 0.16, 0.28))
 	draw_circle(head + Vector2(-2.5, -2.0), 1.8, Color(0.75, 0.90, 1.0))
-	draw_string(get_theme_default_font(), Vector2(-7, -11.5 + bend), colonistId,
+	draw_string(get_theme_default_font(), Vector2(-7, -11.5 + bend), letter,
 		HORIZONTAL_ALIGNMENT_CENTER, 14, 13, Color(0.04, 0.07, 0.13))
 
 

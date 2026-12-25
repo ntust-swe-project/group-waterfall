@@ -43,9 +43,9 @@ func startNewGame(seed: int = 0, config: GameConfig = null) -> void:
 	session.startNewGame(seed, config)
 	_map.clearSelection()
 	_commands.open(session)
-	_colonists.open(session.colonists)
-	_tasks.open(session.dispatcher, session.clock.station)
-	_layer.open(session.colonists, _map, %CrewQuarters)
+	_colonists.open(session.colonists, session.names)
+	_tasks.open(session.dispatcher, session.clock.station, session.names)
+	_layer.open(session.colonists, session.names, _map, %CrewQuarters)
 	_effects.open(_map, _layer, _game)
 	_playedWaves = 0
 	refresh()
@@ -113,7 +113,8 @@ func _crisisText(day: int) -> String:
 		func(c: Colonist) -> bool: return c.isAlive and c.currentCrisisImpact > 0)
 	if wave.day != day and not suffering:
 		return ""
-	return "危機發生：" + "、".join(wave.crises.map(UiText.crisis))
+	return "危機發生：" + "、".join(wave.crises.map(
+		func(crisis: Crisis) -> String: return UiText.crisis(crisis, session.names)))
 
 
 # Every damaged facility with its damage (FR-STN-14, IF-05).

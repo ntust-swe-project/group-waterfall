@@ -7,6 +7,8 @@ signal task_canceled
 
 var _dispatcher: TaskDispatcher = null
 var _station: Station = null
+# GameSession.names.
+var _names: Dictionary[String, String] = {}
 # Tasks in the list, in the order of its rows.
 var _shown: Array[Task] = []
 
@@ -19,8 +21,10 @@ func _ready() -> void:
 	_cancel.pressed.connect(_cancelPicked)
 
 
-## Works with [param dispatcher] from now on. [param station] names the targets.
-func open(dispatcher: TaskDispatcher, station: Station) -> void:
+## Works with [param dispatcher] from now on. [param station] names the targets,
+## [param names] (GameSession.names) the colonists.
+func open(dispatcher: TaskDispatcher, station: Station, names: Dictionary[String, String]) -> void:
+	_names = names
 	_dispatcher = dispatcher
 	_station = station
 	_shown.clear()
@@ -70,7 +74,7 @@ func _rowText(task: Task) -> String:
 		parts[0] += " " + UiText.place(_station, CommandPanel.cellOfTargetId(task.targetId))
 		parts.append("優先度 %d" % task.priority)
 	if task.assignedColonistId != "":
-		parts.append("殖民者 " + task.assignedColonistId)
+		parts.append(_names[task.assignedColonistId])
 	var status := UiText.taskStatus(task.status)
 	if task.status == TaskStatus.WAITING:
 		status += "：" + task.waitingReason

@@ -35,8 +35,8 @@ var _walks: Dictionary[String, Walk] = {}
 
 
 ## Shows [param colonists] from now on, on the cells of [param map] or, with
-## no work on the map, in [param quarters].
-func open(colonists: Array, map: StationMap, quarters: Control) -> void:
+## no work on the map, in [param quarters]. [param names] is GameSession.names.
+func open(colonists: Array, names: Dictionary[String, String], map: StationMap, quarters: Control) -> void:
 	_colonists = colonists
 	_map = map
 	_quarters = quarters
@@ -47,7 +47,8 @@ func open(colonists: Array, map: StationMap, quarters: Control) -> void:
 	_cells.clear()
 	_walks.clear()
 	for colonist: Colonist in colonists:
-		var sprite := ColonistSprite.new(colonist.id, Palette.colonist(_sprites.size()))
+		var sprite := ColonistSprite.new(
+			colonist.id, Palette.colonist(_sprites.size()), names[colonist.id].left(1))
 		_sprites[colonist.id] = sprite
 		add_child(sprite)
 

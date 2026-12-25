@@ -21,6 +21,10 @@ func startNewGame(seed: int = 0, config: GameConfig = null) -> void:
 	clock.startNewGame(seed, config)
 	colonists = ColonistFactory.createStartingColonists()
 	clock.setColonists(colonists)
+	var picked := ColonistNames.pick(colonists.size(), seed)
+	names.clear()
+	for i in colonists.size():
+		names[colonists[i].id] = picked[i]
 	dispatcher = TaskDispatcher.new(clock.station, colonists)
 
 

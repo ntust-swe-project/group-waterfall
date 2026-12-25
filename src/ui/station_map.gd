@@ -158,9 +158,10 @@ func _cellText(facility: Facility, tasks: Array[Task]) -> String:
 		return "\n".join(lines)
 	if facility.damage > 0:
 		lines.append("損壞 %d%%" % facility.damage)
-	if facility is ManualFacility:
-		var operator := (facility as ManualFacility).operator
-		lines.append("無人操作" if operator == null else "操作者 " + operator.id)
+	# Without an operator it produces nothing (FR-STN-06); who works there is
+	# seen in the picture.
+	if facility is ManualFacility and (facility as ManualFacility).operator == null:
+		lines.append("無人操作")
 	return "\n".join(lines)
 
 

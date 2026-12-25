@@ -11,6 +11,8 @@ const BAR_STRESS := "stress"
 const _ENTRY_WIDTH := 220.0
 
 var _colonists: Array = []
+# GameSession.names.
+var _names: Dictionary[String, String] = {}
 # Colonist whose details are shown, or null.
 var _picked: Colonist = null
 # Colonist id -> { BAR_*: StatBar }.
@@ -23,9 +25,11 @@ var _bars: Dictionary = {}
 @onready var _skills: Label = %SkillLabel
 
 
-## Shows [param colonists] from now on, with nobody picked.
-func open(colonists: Array) -> void:
+## Shows [param colonists] from now on, with nobody picked. [param names] is
+## GameSession.names.
+func open(colonists: Array, names: Dictionary[String, String]) -> void:
 	_colonists = colonists
+	_names = names
 	_picked = null
 	_bars.clear()
 	for entry in _entries.get_children():
@@ -74,7 +78,7 @@ func _newEntry(colonist: Colonist) -> Control:
 	var entry := VBoxContainer.new()
 	entry.custom_minimum_size.x = _ENTRY_WIDTH
 	var button := Button.new()
-	button.text = "殖民者 " + colonist.id
+	button.text = _names[colonist.id]
 	button.toggle_mode = true
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 		button.add_theme_color_override(state, Palette.colonist(_bars.size()))

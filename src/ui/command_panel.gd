@@ -56,7 +56,7 @@ func open(session: GameSession) -> void:
 	_colonist.clear()
 	_colonist.add_item("自動分派")
 	for colonist: Colonist in session.colonists:
-		_colonist.add_item("殖民者 " + colonist.id)
+		_colonist.add_item(session.names[colonist.id])
 		_colonist.set_item_metadata(-1, colonist.id)
 	for button: Button in _buildButtons.values():
 		_buildRow.remove_child(button)

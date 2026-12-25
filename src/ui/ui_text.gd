@@ -63,11 +63,12 @@ static func percent(value: float) -> String:
 	return "%d%%" % floori(value + 0.000001)
 
 
-## What a crisis that already took effect did, for UI-11.
-static func crisis(happened: Crisis) -> String:
+## What a crisis that already took effect did, for UI-11. [param names] is
+## GameSession.names.
+static func crisis(happened: Crisis, names: Dictionary[String, String]) -> String:
 	if happened is ColonistDeterioration:
 		var victim := (happened as ColonistDeterioration).target
-		return "殖民者狀態惡化" + ("" if victim == null else "（%s）" % victim.id)
+		return "殖民者狀態惡化" + ("" if victim == null else "（%s）" % names[victim.id])
 	var text := ""
 	var hit: Facility = null
 	if happened is SolarStorm:
