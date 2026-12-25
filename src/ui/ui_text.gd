@@ -75,6 +75,14 @@ static func activity(colonist: Colonist, station: Station) -> String:
 	return taskKind(task.kind) + " " + place(station, CommandPanel.cellOfTargetId(task.targetId))
 
 
+## How [param colonist] is when the run ends (UI-19). A collapsed colonist is
+## still alive (FR-CORE-10).
+static func outcome(colonist: Colonist) -> String:
+	if not colonist.isAlive:
+		return "死亡"
+	return "心理崩潰" if colonist.isCollapsed else "存活"
+
+
 static func taskKind(kind: int) -> String:
 	return _TASK_KINDS.get(kind, "")
 
