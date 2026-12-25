@@ -32,6 +32,7 @@ func _ready() -> void:
 	for button: Button in [_start, _settings, _quit]:
 		button.mouse_entered.connect(button.grab_focus)
 	_start.grab_focus()
+	GameAudio.playMusic(GameAudioPlayer.TITLE)
 
 
 func _unhandled_input(event: InputEvent) -> void:

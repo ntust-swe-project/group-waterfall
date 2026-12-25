@@ -1,5 +1,5 @@
 ## The settings (UI-16), in the pause menu and on the title screen: window mode,
-## resolution and, on the title screen only, the speed a run starts with. A
+## resolution, the volume and, on the title screen only, the speed a run starts with. A
 ## choice takes effect at once and is saved.
 class_name SettingsPage
 extends VBoxContainer
@@ -23,6 +23,7 @@ var _settings := GameSettings.new()
 @onready var _resolution: OptionButton = %ResolutionPicker
 @onready var _startSpeed: OptionButton = %StartSpeedPicker
 @onready var _back: Button = %SettingsBackButton
+@onready var _volume: HSlider = %VolumeSlider
 
 
 func _ready() -> void:
@@ -39,6 +40,7 @@ func _ready() -> void:
 	(%StartSpeedCaption as Label).visible = hasStartSpeed
 	_back.pressed.connect(back_requested.emit)
 	_back.mouse_entered.connect(_back.grab_focus)
+	_volume.value_changed.connect(_pickVolume)
 
 
 ## Shows what the window is like now.
@@ -63,6 +65,13 @@ func _pickResolution(index: int) -> void:
 
 func _pickStartSpeed(index: int) -> void:
 	_settings.startSpeed = _speedAt(index)
+	_settings.save(path)
+
+
+# The volume takes effect at once and is kept (UI-18).
+func _pickVolume(value: float) -> void:
+	_settings.volume = value
+	GameAudio.setVolume(value)
 	_settings.save(path)
 
 
@@ -91,6 +100,7 @@ func _show() -> void:
 	_resolution.select(GameSettings.sizesFor(screen).find(current))
 	_resolution.text = _text(current)
 	_startSpeed.select(roundi((_settings.startSpeed - GameSettings.MIN_SPEED) / GameSettings.SPEED_STEP))
+	_volume.set_value_no_signal(_settings.volume)
 
 
 func _text(size: Vector2i) -> String:

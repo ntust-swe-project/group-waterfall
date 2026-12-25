@@ -5,7 +5,7 @@
 | 檔案 | 用途 | 作者 | 來源 | 授權 |
 | --- | --- | --- | --- | --- |
 | `loading_loop.ogg` | 遊戲中的背景音樂 | Brandon Morris | <https://opengameart.org/content/loading-screen-loop> | CC0 |
-| `siren.ogg` | 危機警報 | aquinn | <https://opengameart.org/content/sirens-and-alarm-noise> | CC0 |
-| `bookworm.ogg` | 首頁音樂 | Purrple Cat | <https://opengameart.org/content/bookworm> | CC-BY 4.0 |
+| `siren.ogg` | 危機警報（取原檔前 3 秒，結尾淡出） | aquinn | <https://opengameart.org/content/sirens-and-alarm-noise> | CC0 |
+| `bookworm.ogg` | 首頁音樂 | Purrple Cat（purrplecat.com） | <https://opengameart.org/content/bookworm>；作者網站的專輯 A Good Book（2019）第 1 首 | CC-BY 4.0（作者網站也標示 CC BY 4.0） |
 | `lose.ogg` | 失敗 | AiTechEye | <https://opengameart.org/content/game-states-die-lose-fail-win> | CC-BY 4.0 |
 | `victory.ogg` | 勝利 | Viktor Kraus | <https://opengameart.org/content/victory-1> | CC-BY 3.0 |

@@ -14,6 +14,7 @@ const SPEED_STEP := 0.5
 
 const _WINDOW := "window"
 const _GAME := "game"
+const _AUDIO := "audio"
 
 ## True once the player has picked a window mode or size.
 var hasWindow := false
@@ -22,8 +23,8 @@ var isFullscreen := false
 var windowSize := Vector2i(1920, 1080)
 ## The game speed every run starts with (FR-CORE-16).
 var startSpeed := 1.0
-## The volume, from 0 (silent) to 1 (full) (UI-18). Skeleton: 0.8 once it is done.
-var volume := 0.0
+## The volume, from 0 (silent) to 1 (full) (UI-18).
+var volume := 0.8
 
 # The window keeps its state between the scenes, so the file is needed once.
 static var _isApplied := false
@@ -52,6 +53,9 @@ static func fromFile(path: String = DEFAULT_PATH) -> GameSettings:
 	var speed: Variant = file.get_value(_GAME, "start_speed", null)
 	if speed is float or speed is int:
 		result.startSpeed = clampf(snappedf(speed, SPEED_STEP), MIN_SPEED, MAX_SPEED)
+	var volume: Variant = file.get_value(_AUDIO, "volume", null)
+	if volume is float or volume is int:
+		result.volume = clampf(volume, 0.0, 1.0)
 	return result
 
 
@@ -77,6 +81,7 @@ func save(path: String = DEFAULT_PATH) -> void:
 		file.set_value(_WINDOW, "fullscreen", isFullscreen)
 		file.set_value(_WINDOW, "size", windowSize)
 	file.set_value(_GAME, "start_speed", startSpeed)
+	file.set_value(_AUDIO, "volume", volume)
 	if file.save(path) != OK:
 		push_warning("GameSettings: cannot write %s." % path)
 
