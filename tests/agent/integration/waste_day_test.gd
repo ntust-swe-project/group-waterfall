@@ -73,6 +73,7 @@ func test_colonists_repair_waste_damage() -> void:
 	for i in 601:
 		session.step(0.1)
 	assert_int(session.clock.day).is_equal(2)
-	assert_int(station.getDamagedFacilities().size()).is_equal(1)
+	# 自動化農田和有人自動操作的人工農田（FR-CTL-15）各產生 10
+	assert_int(station.getDamagedFacilities().size()).is_equal(2)
 	assert_bool(session.dispatcher.getTasks().any(
 		func(t: Task) -> bool: return t.kind == TaskKind.REPAIR)).is_true()

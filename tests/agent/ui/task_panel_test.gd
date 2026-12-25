@@ -148,6 +148,7 @@ func test_cancel_selected_task() -> void:
 	var items := screen.get_node("%TaskItems") as ItemList
 	var cancel := _button(screen, "CancelButton")
 	assert_bool(cancel.disabled).is_true()
+	_stopAutomaticFarm(screen)
 	_pick(screen, EMPTY)
 	ScreenProbe.press((screen.get_node("%CommandPanel") as CommandPanel).buildButton(FacilityCatalog.MANUAL_FARM))
 	assert_int(items.item_count).is_equal(1)
@@ -205,6 +206,7 @@ func test_self_care_cannot_be_canceled() -> void:
 	var screen := _open()
 	if screen == null:
 		return
+	_stopAutomaticFarm(screen)
 	screen.session.colonists[0].satiety = TaskDispatcher.EAT_SATIETY_THRESHOLD
 	screen.advance(0.1)
 	var items := screen.get_node("%TaskItems") as ItemList
@@ -215,3 +217,12 @@ func test_self_care_cannot_be_canceled() -> void:
 	assert_bool(_button(screen, "CancelButton").disabled).is_true()
 	_button(screen, "CancelButton").pressed.emit()
 	assert_int(items.item_count).is_equal(1)
+
+
+# FR-CTL-15：取消人工農田的自動操作，清單就只剩測試要看的工作
+func _stopAutomaticFarm(screen: MainScreen) -> void:
+	var dispatcher := screen.session.dispatcher
+	dispatcher.requestOperators()
+	for task in dispatcher.getTasks():
+		dispatcher.cancelTask(task.id)
+	screen.refresh()
