@@ -24,6 +24,7 @@
 | `FR-CORE-13` | Settlement 的 4 項指標 | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-CORE-14` | Settlement.computeScore()、daysSurvived | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-CORE-15` | use case「從結算畫面開始新局」（`UC_RESTART`）；GameClock.startNewGame()：從第 1 天、開局狀態（`FR-STN-21`）重新開始 | [`usecase`](usecase.md)、[`class-station-crisis`](class-station-crisis.md) |
+| `FR-CORE-16` | GameClock.tick(delta) 收到乘上倍速的時間；倍速由 `src/ui/main_screen.gd` 保存，不在類別圖中 | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-01` | Station（單一 8×8 地圖）、getFacilityAt()；Facility.position | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-02` | Station.requestBuild() 回傳設施，呼叫端以 TaskDispatcher.submitPlayerTask() 建立 BUILD 工作（IF-03）；Station.completeBuild()、cancelBuild() | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-03` | Station.canBuild()、FacilitySpec.buildCost | [`class-station-crisis`](class-station-crisis.md) |
@@ -112,6 +113,6 @@
 
 ## 檢查結果
 
-- A 負責的 `FR-CORE`、`FR-STN`、`FR-CRI` 共 59 條需求（SRS v1.1 草稿加入 6 條），都至少對應到一個 UML 元素。
+- A 負責的 `FR-CORE`、`FR-STN`、`FR-CRI` 共 60 條需求（SRS v1.1 草稿加入 7 條），都至少對應到一個 UML 元素。
 - B 負責的 `FR-COL` 28 條、`FR-CTL` 14 條、`UI` 14 條（`UI-12`～`UI-14` 為 SRS v1.1 草稿加入），依上表都對應到 B 的圖（待張晏碩確認）。
 - A 的兩張圖沒有出現 SRS 沒要求的功能；圖上的設計決定（例如設施分類用繼承、換日時先算連鎖損壞）都寫在各圖的「設計說明」。
