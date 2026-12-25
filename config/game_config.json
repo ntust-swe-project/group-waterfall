@@ -9,6 +9,7 @@
 	"scoreColonistWeight": 10,
 
 	"startSupply": 10,
+	"randomStart": true,
 	"paybackDays": 10,
 	"manualFarmCost": 4,
 	"autoFarmCost": 8,
