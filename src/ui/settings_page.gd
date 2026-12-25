@@ -24,6 +24,7 @@ var _settings := GameSettings.new()
 @onready var _startSpeed: OptionButton = %StartSpeedPicker
 @onready var _back: Button = %SettingsBackButton
 @onready var _volume: HSlider = %VolumeSlider
+@onready var _volumeValue: Label = %VolumeValue
 
 
 func _ready() -> void:
@@ -71,8 +72,14 @@ func _pickStartSpeed(index: int) -> void:
 # The volume takes effect at once and is kept (UI-18).
 func _pickVolume(value: float) -> void:
 	_settings.volume = value
+	_volumeValue.text = _percent(value)
 	GameAudio.setVolume(value)
 	_settings.save(path)
+
+
+# UI-18 counts the volume from 0% to 100%.
+func _percent(value: float) -> String:
+	return "%d%%" % roundi(value * 100.0)
 
 
 func _speedAt(index: int) -> float:
@@ -101,6 +108,7 @@ func _show() -> void:
 	_resolution.text = _text(current)
 	_startSpeed.select(roundi((_settings.startSpeed - GameSettings.MIN_SPEED) / GameSettings.SPEED_STEP))
 	_volume.set_value_no_signal(_settings.volume)
+	_volumeValue.text = _percent(_settings.volume)
 
 
 func _text(size: Vector2i) -> String:

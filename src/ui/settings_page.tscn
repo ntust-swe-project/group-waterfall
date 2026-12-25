@@ -53,13 +53,26 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "音量"
 
-[node name="VolumeSlider" type="HSlider" parent="Rows"]
-unique_name_in_owner = true
+[node name="VolumeRow" type="HBoxContainer" parent="Rows"]
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="VolumeSlider" type="HSlider" parent="Rows/VolumeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 4
 max_value = 1.0
 step = 0.1
+
+[node name="VolumeValue" type="Label" parent="Rows/VolumeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "80%"
+horizontal_alignment = 2
 
 [node name="SettingsBackButton" type="Button" parent="."]
 unique_name_in_owner = true
