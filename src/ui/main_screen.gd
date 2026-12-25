@@ -36,6 +36,7 @@ var _playedWaves := 0
 @onready var _tasks: TaskList = %TaskList
 @onready var _layer: ColonistLayer = %ColonistLayer
 @onready var _effects: CrisisEffects = %CrisisEffects
+@onready var _tip: HoverTip = %HoverTip
 @onready var _settlement: SettlementScreen = %SettlementScreen
 @onready var _pauseMenu: PauseMenu = %PauseMenu
 
@@ -52,6 +53,11 @@ func _ready() -> void:
 	_pauseMenu.again_requested.connect(func() -> void: startNewGame(randi()))
 	_pauseMenu.home_requested.connect(func() -> void: openTitle.call())
 	_pauseMenu.quit_requested.connect(func() -> void: quitGame.call())
+	for y in Station.MAP_SIZE.y:
+		for x in Station.MAP_SIZE.x:
+			var cell := Vector2i(x, y)
+			_tip.watch(_map.cellAt(cell),
+				func() -> String: return UiText.standingAt(session.clock.station, cell))
 	startNewGame(randi())
 
 
@@ -91,6 +97,8 @@ func startNewGame(seed: int = 0, config: GameConfig = null) -> void:
 	_map.clearSelection()
 	_commands.open(session)
 	_colonists.open(session.colonists, session.names)
+	for colonist: Colonist in session.colonists:
+		_tip.watch(_colonists.buttonOf(colonist.id), UiText.activity.bind(colonist, session.clock.station))
 	_tasks.open(session.dispatcher, session.clock.station, session.names)
 	_layer.open(session.colonists, _map)
 	_effects.open(_map, _layer, _game)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://src/ui/main_screen.gd" id="1"]
 [ext_resource type="Script" path="res://src/ui/hud.gd" id="2"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://src/ui/pause_menu.gd" id="12"]
 [ext_resource type="Script" path="res://src/ui/icon_button.gd" id="13"]
 [ext_resource type="PackedScene" path="res://src/ui/settings_page.tscn" id="14"]
+[ext_resource type="Script" path="res://src/ui/hover_tip.gd" id="15"]
 
 [node name="MainScreen" type="Control"]
 layout_mode = 3
@@ -369,6 +370,16 @@ layout_mode = 2
 mouse_filter = 2
 script = ExtResource("9")
 
+[node name="HoverTip" type="PanelContainer" parent="Game"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Tip"
+script = ExtResource("15")
+
+[node name="HoverText" type="Label" parent="Game/HoverTip"]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="SettlementScreen" type="CenterContainer" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -457,14 +468,14 @@ theme_type_variation = &"TitleButton"
 script = ExtResource("13")
 kind = 1
 
-[node name="HomeButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
+[node name="AgainButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 150)
 layout_mode = 2
-tooltip_text = "回主選單"
+tooltip_text = "重來一局"
 theme_type_variation = &"TitleButton"
 script = ExtResource("13")
-kind = 2
+kind = 3
 
 [node name="SettingsButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
 unique_name_in_owner = true
@@ -475,14 +486,14 @@ theme_type_variation = &"TitleButton"
 script = ExtResource("13")
 kind = 7
 
-[node name="AgainButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
+[node name="HomeButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 150)
 layout_mode = 2
-tooltip_text = "重來一局"
+tooltip_text = "回主選單"
 theme_type_variation = &"TitleButton"
 script = ExtResource("13")
-kind = 3
+kind = 2
 
 [node name="QuitButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
 unique_name_in_owner = true

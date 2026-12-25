@@ -54,6 +54,27 @@ static func place(station: Station, position: Vector2i) -> String:
 	return cell(position) if found == null else facility(found.spec.name) + " " + cell(position)
 
 
+## What stands in a cell of the map; empty when nothing does.
+static func standingAt(station: Station, position: Vector2i) -> String:
+	if position != station.quarters and station.getFacilityAt(position) == null:
+		return ""
+	return place(station, position)
+
+
+## What [param colonist] is doing now.
+static func activity(colonist: Colonist, station: Station) -> String:
+	if not colonist.isAlive:
+		return "死亡"
+	if colonist.isCollapsed:
+		return "心理崩潰"
+	var task := colonist.currentTask
+	if task == null or task.status != TaskStatus.RUNNING:
+		return "閒晃"
+	if task.isSelfCare():
+		return taskKind(task.kind)
+	return taskKind(task.kind) + " " + place(station, CommandPanel.cellOfTargetId(task.targetId))
+
+
 static func taskKind(kind: int) -> String:
 	return _TASK_KINDS.get(kind, "")
 
