@@ -114,3 +114,19 @@ func test_crew_title_has_no_hint() -> void:
 		return
 	for text in ScreenProbe.texts(screen):
 		assert_str(text).not_contains("點選看")
+
+
+# 施家瑋 2026-12-25：最低和最高寫在優先度清單裡，標題只寫「優先度」；預設仍是 3
+func test_priority_list_names_its_ends() -> void:
+	var screen := _open()
+	if screen == null:
+		return
+	var picker := screen.get_node("%PriorityPicker") as OptionButton
+	var items: Array[String] = []
+	for i in picker.item_count:
+		items.append(picker.get_item_text(i))
+		assert_int(picker.get_item_id(i)).is_equal(i + 1)
+	assert_array(items).is_equal(["1(最低)", "2", "3", "4", "5(最高)"])
+	assert_int(picker.get_selected_id()).is_equal(Task.DEFAULT_PRIORITY)
+	var caption := picker.get_parent().get_node("PriorityCaption") as Label
+	assert_str(caption.text).is_equal("優先度")
