@@ -8,6 +8,8 @@ extends RefCounted
 var clock: GameClock = null
 ## The same array the clock and the dispatcher use.
 var colonists: Array = []
+## Colonist id -> the name the player sees (UI-13).
+var names: Dictionary[String, String] = {}
 var dispatcher: TaskDispatcher = null
 
 

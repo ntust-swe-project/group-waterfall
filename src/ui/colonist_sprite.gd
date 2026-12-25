@@ -17,6 +17,8 @@ const _WORK_POSES := {
 }
 
 var colonistId: String = ""
+## The letter on the suit: the first one of the name (UI-13).
+var letter: String = ""
 var pose: int = Pose.IDLE
 ## Where it is drawn, seen from its position: not zero while it walks there.
 var offset := Vector2.ZERO
