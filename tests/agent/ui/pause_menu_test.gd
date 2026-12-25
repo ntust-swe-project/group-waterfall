@@ -3,7 +3,7 @@
 # they fail at first.
 extends GdUnitTestSuite
 
-const MENU_BUTTONS := ["ResumeButton", "HomeButton", "SettingsButton", "AgainButton", "QuitButton"]
+const MENU_BUTTONS := ["ResumeButton", "AgainButton", "SettingsButton", "HomeButton", "QuitButton"]
 
 
 func _open() -> MainScreen:
@@ -55,7 +55,7 @@ func test_the_menu_has_pictures_only() -> void:
 	for i in range(1, MENU_BUTTONS.size()):
 		assert_float(_button(screen, MENU_BUTTONS[i]).global_position.x).is_greater(
 			_button(screen, MENU_BUTTONS[i - 1]).global_position.x)
-	assert_array(names.keys()).is_equal(["繼續", "回主選單", "設定", "重來一局", "退出遊戲"])
+	assert_array(names.keys()).is_equal(["繼續", "重來一局", "設定", "回主選單", "退出遊戲"])
 	assert_array(Array(ScreenProbe.texts(screen)).filter(
 		func(text: String) -> bool: return text != "")).is_empty()
 
