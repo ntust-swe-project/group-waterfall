@@ -442,11 +442,12 @@ script = ExtResource("12")
 layout_mode = 2
 theme_type_variation = &"Card"
 
-[node name="Buttons" type="HBoxContainer" parent="PauseMenu/Card"]
+[node name="MenuButtons" type="HBoxContainer" parent="PauseMenu/Card"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 28
 
-[node name="ResumeButton" type="Button" parent="PauseMenu/Card/Buttons"]
+[node name="ResumeButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 150)
 layout_mode = 2
@@ -455,7 +456,7 @@ theme_type_variation = &"TitleButton"
 script = ExtResource("13")
 kind = 1
 
-[node name="HomeButton" type="Button" parent="PauseMenu/Card/Buttons"]
+[node name="HomeButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 150)
 layout_mode = 2
@@ -464,7 +465,7 @@ theme_type_variation = &"TitleButton"
 script = ExtResource("13")
 kind = 2
 
-[node name="AgainButton" type="Button" parent="PauseMenu/Card/Buttons"]
+[node name="AgainButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 150)
 layout_mode = 2
@@ -473,7 +474,7 @@ theme_type_variation = &"TitleButton"
 script = ExtResource("13")
 kind = 3
 
-[node name="QuitButton" type="Button" parent="PauseMenu/Card/Buttons"]
+[node name="QuitButton" type="Button" parent="PauseMenu/Card/MenuButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 150)
 layout_mode = 2
@@ -481,3 +482,38 @@ tooltip_text = "退出遊戲"
 theme_type_variation = &"TitleButton"
 script = ExtResource("13")
 kind = 4
+
+[node name="LeaveQuestion" type="VBoxContainer" parent="PauseMenu/Card"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 28
+
+[node name="QuestionLabel" type="Label" parent="PauseMenu/Card/LeaveQuestion"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+horizontal_alignment = 1
+
+[node name="Answers" type="HBoxContainer" parent="PauseMenu/Card/LeaveQuestion"]
+layout_mode = 2
+theme_override_constants/separation = 384
+alignment = 1
+
+[node name="ConfirmButton" type="Button" parent="PauseMenu/Card/LeaveQuestion/Answers"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 150)
+layout_mode = 2
+tooltip_text = "確定"
+theme_type_variation = &"TitleButton"
+script = ExtResource("13")
+kind = 5
+
+[node name="CancelLeaveButton" type="Button" parent="PauseMenu/Card/LeaveQuestion/Answers"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 150)
+layout_mode = 2
+tooltip_text = "取消"
+theme_type_variation = &"TitleButton"
+script = ExtResource("13")
+kind = 6

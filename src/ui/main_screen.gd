@@ -53,7 +53,11 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and session.clock.state == GameState.PLAYING:
+	if not event.is_action_pressed("ui_cancel") or session.clock.state != GameState.PLAYING:
+		return
+	if _pauseMenu.isAsking():
+		_pauseMenu.cancelQuestion()
+	else:
 		_setPaused(not isPaused)
 
 

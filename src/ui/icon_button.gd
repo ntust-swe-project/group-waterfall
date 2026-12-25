@@ -3,7 +3,7 @@
 class_name IconButton
 extends Button
 
-enum Kind { PAUSE, RESUME, HOME, AGAIN, QUIT }
+enum Kind { PAUSE, RESUME, HOME, AGAIN, QUIT, YES, NO }
 
 ## The pictures are drawn for a square of this size and scaled to the button.
 const _DRAWN_SIZE := 100.0
@@ -28,6 +28,12 @@ func _draw() -> void:
 			_drawShape([Vector2(50, 13), Vector2(69, 28), Vector2(50, 43)], Palette.WARNING)
 		Kind.QUIT:
 			_drawExit(Palette.DANGER)
+		Kind.YES:
+			draw_polyline(PackedVector2Array([Vector2(24, 52), Vector2(43, 70), Vector2(77, 30)]),
+				Palette.GOOD, 10.0, true)
+		Kind.NO:
+			draw_line(Vector2(29, 29), Vector2(71, 71), Palette.DANGER, 10.0, true)
+			draw_line(Vector2(71, 29), Vector2(29, 71), Palette.DANGER, 10.0, true)
 
 
 func _drawShape(points: Array[Vector2], color: Color) -> void:
