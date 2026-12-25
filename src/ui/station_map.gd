@@ -132,9 +132,6 @@ func showStation(station: Station, tasks: Array[Task]) -> void:
 	for y in Station.MAP_SIZE.y:
 		for x in Station.MAP_SIZE.x:
 			var cell := Vector2i(x, y)
-			if cell == station.quarters:
-				iconAt(cell).showQuarters()
-				continue
 			var facility := station.getFacilityAt(cell)
 			var button := cellAt(cell)
 			var text := _cellText(facility)
@@ -145,7 +142,10 @@ func showStation(station: Station, tasks: Array[Task]) -> void:
 			if button.text != text or iconAt(cell).textTop != _textTop(lines):
 				button.text = text
 				_placeText(button, iconAt(cell), lines)
-			iconAt(cell).showFacility(facility, _buildProgress(facility, tasks))
+			if cell == station.quarters:
+				iconAt(cell).showQuarters()
+			else:
+				iconAt(cell).showFacility(facility, _buildProgress(facility, tasks))
 
 
 ## Leaves no cell picked.
