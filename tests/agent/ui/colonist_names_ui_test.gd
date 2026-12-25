@@ -12,7 +12,8 @@ func _open() -> MainScreen:
 	return screen if started else null
 
 
-# TC-UI-07（UI-13）：按鈕、執行者選單、身上的字母、工作清單、危機提醒都用名字
+# TC-UI-07（UI-13）：按鈕、執行者選單、工作清單、危機提醒都用名字；
+# 地圖上的人不寫字母，靠和按鈕上人像相同的顏色分辨（施家瑋 2026-12-25）
 func test_names_are_shown_everywhere() -> void:
 	var screen := _open()
 	if screen == null:
@@ -23,12 +24,19 @@ func test_names_are_shown_everywhere() -> void:
 		return
 	var picker := screen.get_node("%ColonistPicker") as OptionButton
 	var layer := screen.get_node("%ColonistLayer") as ColonistLayer
+	var panel := screen.get_node("%ColonistPanel") as ColonistPanel
+	var colors := {}
 	var index := 1
 	for id: String in ["A", "B", "C"]:
-		assert_str((screen.get_node("%ColonistPanel") as ColonistPanel).buttonOf(id).text).is_equal(names[id])
+		assert_str(panel.buttonOf(id).text).is_equal(names[id])
 		assert_str(picker.get_item_text(index)).is_equal(names[id])
-		assert_str(layer.spriteOf(id).letter).is_equal(names[id].left(1))
+		assert_bool("letter" in layer.spriteOf(id)).is_false()
+		assert_object(panel.portraitOf(id)).is_not_null()
+		if panel.portraitOf(id) != null:
+			assert_bool(panel.portraitOf(id).suitColor == layer.spriteOf(id).suitColor).is_true()
+		colors[layer.spriteOf(id).suitColor] = true
 		index += 1
+	assert_int(colors.size()).is_equal(3)
 
 	# 指定 B 操作農田，再讓危機打中一個人
 	ScreenProbe.press((screen.get_node("%StationMap") as StationMap).cellAt(FARM))

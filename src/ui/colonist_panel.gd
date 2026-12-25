@@ -46,6 +46,11 @@ func buttonOf(colonistId: String) -> Button:
 	return null if index < 0 else _entries.get_child(index).get_child(0) as Button
 
 
+## The picture on the button of the colonist [param colonistId], or null.
+func portraitOf(_colonistId: String) -> ColonistSprite:
+	return null
+
+
 ## The alert text shown for the colonist [param colonistId] (UI-09).
 func alertOf(colonistId: String) -> String:
 	var index := _indexOf(colonistId)

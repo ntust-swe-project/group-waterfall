@@ -23,14 +23,15 @@ var pose: int = Pose.IDLE
 ## Where it is drawn, seen from its position: not zero while it walks there.
 var offset := Vector2.ZERO
 
-var _color := Color.WHITE
+## The color tells the player who it is (UI-13).
+var suitColor := Color.WHITE
 var _time := 0.0
 
 
 func _init(p_colonistId: String = "", color: Color = Color.WHITE, p_letter: String = "") -> void:
 	colonistId = p_colonistId
 	letter = p_letter
-	_color = color
+	suitColor = color
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -71,41 +72,41 @@ func _draw() -> void:
 			draw_set_transform(feet + Vector2(-16, -8), PI / 2.0)
 			_drawBody(Color(0.45, 0.47, 0.52), 0.0)
 		Pose.COLLAPSED:
-			_drawBody(_color.darkened(0.25), 5.0)
+			_drawBody(suitColor.darkened(0.25), 5.0)
 			_drawArms(Vector2(-7, -25), Vector2(7, -25))
 			for i in 3:
 				var angle := _time * 3.0 + TAU * i / 3.0
 				draw_circle(Vector2(cos(angle) * 12.0, -42.0 + sin(angle) * 3.0), 1.8, Palette.DANGER)
 		Pose.REST:
-			_drawBody(_color, 5.0)
+			_drawBody(suitColor, 5.0)
 			_drawArms(Vector2(-9, -8), Vector2(9, -8))
 			for i in 2:
 				var phase := fmod(_time * 0.5 + i * 0.5, 1.0)
 				draw_string(get_theme_default_font(), Vector2(9.0 + 5.0 * phase, -30.0 - 12.0 * phase), "z",
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Palette.TEXT, 1.0 - phase))
 		Pose.EAT:
-			_drawBody(_color, 0.0)
+			_drawBody(suitColor, 0.0)
 			var lift := 0.5 + 0.5 * sin(_time * 5.0)
 			var hand := Vector2(11, -13).lerp(Vector2(6, -25), lift)
 			_drawArms(Vector2(-10, -9), hand)
 			draw_circle(hand + Vector2(1, -2), 3.5, Palette.SATIETY)
 		Pose.BUILD, Pose.REPAIR:
-			_drawBody(_color, 0.0)
+			_drawBody(suitColor, 0.0)
 			_drawToolArm()
 		Pose.OPERATE:
 			# Both hands move at the crops to the left.
-			_drawBody(_color, 0.0)
+			_drawBody(suitColor, 0.0)
 			var reach := 3.0 * sin(_time * 5.0)
 			_drawArms(Vector2(-14, -11 + reach), Vector2(-11, -15 - reach))
 		_:
-			_drawBody(_color, 0.6 + 0.6 * sin(_time * 1.8))
+			_drawBody(suitColor, 0.6 + 0.6 * sin(_time * 1.8))
 			_drawArms(Vector2(-10, -9), Vector2(10, -9))
 	draw_set_transform(Vector2.ZERO)
 
 
 func _drawWalking() -> void:
 	var stride := 7.0 * sin(_time * 16.0)
-	_drawBody(_color, 0.0, stride)
+	_drawBody(suitColor, 0.0, stride)
 	_drawArms(Vector2(-9.0 + stride, -11), Vector2(9.0 - stride, -11))
 
 
@@ -125,8 +126,8 @@ func _drawBody(color: Color, bend: float, stride: float = 0.0) -> void:
 
 
 func _drawArms(left: Vector2, right: Vector2) -> void:
-	draw_line(Vector2(-7, -20), left, _color.darkened(0.2), 4.0)
-	draw_line(Vector2(7, -20), right, _color.darkened(0.2), 4.0)
+	draw_line(Vector2(-7, -20), left, suitColor.darkened(0.2), 4.0)
+	draw_line(Vector2(7, -20), right, suitColor.darkened(0.2), 4.0)
 
 
 # A hammer to build, a wrench to repair; both hit the facility to the left.
