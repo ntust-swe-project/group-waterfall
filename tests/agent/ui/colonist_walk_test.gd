@@ -143,7 +143,7 @@ func test_new_work_on_the_way_does_not_jump() -> void:
 func test_the_dead_and_a_new_run_do_not_walk() -> void:
 	var screen := await _open()
 	_order(screen, FARM, "OperateButton", 1)
-	_layer(screen).advance(0.3)
+	_layer(screen).advance(0.05)
 	assert_vector(_layer(screen).spriteOf("A").offset).is_not_equal(Vector2.ZERO)
 	screen.session.colonists[0].hp = 0
 	screen.refresh()
@@ -151,7 +151,7 @@ func test_the_dead_and_a_new_run_do_not_walk() -> void:
 
 	screen.session.clock.station.getFacilityAt(COMM).takeDamage(90)
 	_order(screen, COMM, "RepairButton", 2)
-	_layer(screen).advance(0.3)
+	_layer(screen).advance(0.05)
 	assert_vector(_layer(screen).spriteOf("B").offset).is_not_equal(Vector2.ZERO)
 	ScreenProbe.start_quiet(screen)
 	for id: String in ["A", "B", "C"]:
