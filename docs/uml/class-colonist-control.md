@@ -41,6 +41,7 @@ classDiagram
     class GameSession {
         +GameClock clock
         +List~Colonist~ colonists
+        +Dictionary names
         +TaskDispatcher dispatcher
         +startNewGame(seed, config) void
         +step(delta) void
@@ -165,4 +166,5 @@ classDiagram
 4. **`Colonist`**：新增 `currentTask`；`pauseCurrentTask()` 暫停並清除目前任務；設計時的 `resumeTask(task)` 未實作，改由分派器重新 `startTask()`。崩潰、解除、死亡都在 `stress`、`hp` 的 setter 判定，直接賦值也會觸發。
 5. **分派規則（SDS 4.1.2 對應）**：自我照顧任務（忙碌與閒置的擁有者一起）依建立先後處理，EAT 先預留，失敗即取消；一般工作依優先度、建立先後，交給效率最高的閒置者，同分取 `colonists` 中較前面的人；一般工作只中斷嚴格較低優先度的工作，先給閒置的人；被中斷為 PAUSED 並保留進度；自我照顧彼此不中斷，崩潰也不中斷進食。
 6. **目標與操作者**：`targetId` 是設施位置字串 `"x,y"`（`Facility` 沒有 id）。OPERATE 只交給可指派的人工設施（沒人操作，或操作者就是自己）；目標停止運作或不能指派時標記 WAITING 並寫原因。指定殖民者時只有 OPERATE 在建立工作當下記錄操作者；操作者被取消、死亡或改做其他一般工作時解除，被休息或進食中斷時保留。指定的殖民者死亡時，工作變 WAITING（「指定的殖民者已死亡」）。
-7. **已知限制**：休息或進食中被指定第二座農田時，兩座會同時產出到他吃完或休息完；同一工地可以下兩項 BUILD（主畫面會擋下已有設施的格子，只有直接呼叫 `submitPlayerTask()` 才會發生）；取消 REPAIR 後，損壞 100% 的設施不會再自動建立維修；尚未實作移動（`MOVING` 不使用）；規則常數尚未搬進 `GameConfig`（`NFR-07`）。
+7. **殖民者的名字（`UI-13`，PR #47，2026-12-25）**：`GameSession` 新增 `names`（殖民者 id → 名字），`startNewGame()` 時由 `ColonistNames.pick(count, seed)` 抽出；名字只用於顯示，`Colonist` 沒有改變。
+8. **已知限制**：休息或進食中被指定第二座農田時，兩座會同時產出到他吃完或休息完；同一工地可以下兩項 BUILD（主畫面會擋下已有設施的格子，只有直接呼叫 `submitPlayerTask()` 才會發生）；取消 REPAIR 後，損壞 100% 的設施不會再自動建立維修；尚未實作移動（`MOVING` 不使用）；規則常數尚未搬進 `GameConfig`（`NFR-07`）。

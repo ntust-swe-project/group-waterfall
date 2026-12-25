@@ -24,7 +24,7 @@ classDiagram
         +aliveCount() int
     }
     class GameSession {
-        -Dictionary names
+        +Dictionary names
     }
     class ColonistNames {
         <<static>>
