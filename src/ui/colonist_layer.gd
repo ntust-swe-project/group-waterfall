@@ -25,6 +25,10 @@ class Walk:
 	var points := PackedVector2Array()
 	var speed := 0.0
 
+## Picks where idle colonists walk. Its own source, so that pictures never
+## change the crises of a run (NFR-08).
+var random := RandomNumberGenerator.new()
+
 var _colonists: Array = []
 var _map: StationMap = null
 var _quarters: Control = null

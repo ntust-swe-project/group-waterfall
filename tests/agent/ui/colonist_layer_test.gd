@@ -37,8 +37,8 @@ func _center(control: Control) -> Vector2:
 	return control.get_global_rect().get_center()
 
 
-# 開局沒有工作：三個人都在居住艙，不在任何一格
-func test_idle_colonists_are_in_the_quarters() -> void:
+# 開局沒有工作：三個人站在地圖上不同的空格，不在居住艙（施家瑋 2026-12-25）
+func test_idle_colonists_are_on_the_map() -> void:
 	var screen := _open()
 	if screen == null:
 		return
@@ -46,19 +46,21 @@ func test_idle_colonists_are_in_the_quarters() -> void:
 	await await_idle_frame()
 	screen.refresh()
 	assert_object(_layer(screen).spriteOf("Z")).is_null()
-	var quarters := (screen.get_node("%CrewQuarters") as Control).get_global_rect()
-	var places := {}
+	var cells := {}
 	for id: String in ["A", "B", "C"]:
 		var sprite := _layer(screen).spriteOf(id)
 		assert_object(sprite).is_not_null()
 		if sprite == null:
 			return
 		assert_bool(_layer(screen).cellOf(id) == CommandPanel.NO_TARGET).is_true()
-		assert_bool(quarters.has_point(_center(sprite))).is_true()
 		assert_int(sprite.pose).is_equal(ColonistSprite.Pose.IDLE)
-		places[_center(sprite)] = id
-	# 三個人不重疊
-	assert_int(places.size()).is_equal(3)
+		for y in Station.MAP_SIZE.y:
+			for x in Station.MAP_SIZE.x:
+				if _map(screen).cellAt(Vector2i(x, y)).get_global_rect().has_point(_center(sprite)):
+					cells[Vector2i(x, y)] = id
+	assert_int(cells.size()).is_equal(3)
+	for taken: Vector2i in [FARM, COMM, Station.QUARTERS]:
+		assert_bool(cells.has(taken)).is_false()
 
 
 # 工作一開始就直接出現在工作的格子，姿勢和工作一致；其他人不動
@@ -84,7 +86,7 @@ func test_working_colonist_is_at_the_right_cell() -> void:
 	assert_bool(_layer(screen).cellOf("A") == CommandPanel.NO_TARGET).is_true()
 
 
-# 建造中的人在工地；蓋好後回到居住艙
+# 建造中的人在工地；蓋好後離開
 func test_builder_leaves_when_the_work_is_done() -> void:
 	var screen := _open()
 	if screen == null:
@@ -127,8 +129,8 @@ func test_two_colonists_in_one_cell_stand_apart() -> void:
 		_center(_layer(screen).spriteOf("B")).x)
 
 
-# FR-COL-14、FR-COL-22、FR-COL-24：進食、休息、崩潰、死亡都不在地圖的格子上
-func test_poses_off_the_map() -> void:
+# FR-COL-14、FR-COL-22、FR-COL-24：進食、休息、崩潰、死亡各有自己的姿勢
+func test_every_state_has_its_pose() -> void:
 	var colonist := Colonist.new()
 	assert_int(ColonistSprite.poseOf(colonist)).is_equal(ColonistSprite.Pose.IDLE)
 	for expected: Array in [
@@ -148,10 +150,15 @@ func test_poses_off_the_map() -> void:
 	assert_int(ColonistSprite.poseOf(colonist)).is_equal(ColonistSprite.Pose.DEAD)
 
 
-func test_eating_colonist_is_in_the_quarters() -> void:
+# 進食時站在原地，不去居住艙
+func test_eating_colonist_stays_where_it_is() -> void:
 	var screen := _open()
 	if screen == null:
 		return
+	await await_idle_frame()
+	await await_idle_frame()
+	screen.refresh()
+	var before := _center(_layer(screen).spriteOf("A"))
 	screen.session.colonists[0].satiety = TaskDispatcher.EAT_SATIETY_THRESHOLD
 	for i in 3:
 		screen.advance(0.1)
@@ -160,6 +167,8 @@ func test_eating_colonist_is_in_the_quarters() -> void:
 	if sprite == null:
 		return
 	assert_int(sprite.pose).is_equal(ColonistSprite.Pose.EAT)
+	_layer(screen).advance(5.0)
+	assert_vector(_center(sprite) + sprite.offset).is_equal_approx(before, Vector2.ONE)
 	assert_bool(_layer(screen).cellOf("A") == CommandPanel.NO_TARGET).is_true()
 
 

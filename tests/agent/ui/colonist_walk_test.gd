@@ -40,13 +40,22 @@ func _order(screen: MainScreen, cell: Vector2i, button: String, index: int) -> v
 		screen.advance(0.1)
 
 
+## The cell the feet of [param id] are drawn in.
+func _cellAt(screen: MainScreen, id: String) -> Vector2i:
+	for y in Station.MAP_SIZE.y:
+		for x in Station.MAP_SIZE.x:
+			if _map(screen).cellAt(Vector2i(x, y)).get_global_rect().has_point(_feet(screen, id)):
+				return Vector2i(x, y)
+	return CommandPanel.NO_TARGET
+
+
 ## Where the feet of [param id] are drawn.
 func _feet(screen: MainScreen, id: String) -> Vector2:
 	var sprite := _layer(screen).spriteOf(id)
 	return sprite.global_position + sprite.offset + Vector2(sprite.size.x / 2.0, sprite.size.y)
 
 
-# 從居住艙走到工作格：從原地出發、一步一步靠近、1 秒內走到
+# 從閒晃的地方走到工作格：從原地出發、一步一步靠近、1 秒內走到
 func test_colonist_walks_to_its_work() -> void:
 	var screen := await _open()
 	var start := _feet(screen, "A")
@@ -90,6 +99,8 @@ func test_colonists_keep_to_the_corridors() -> void:
 	_order(screen, FARM, "OperateButton", 1)
 	_order(screen, COMM, "RepairButton", 2)
 	var seen := {"A": {}, "B": {}}
+	# 出發的格子和工作的格子以外，都只走走道
+	var allowed := {"A": [_cellAt(screen, "A"), FARM], "B": [_cellAt(screen, "B"), COMM]}
 	for i in ceili(LONGEST / STEP) + 1:
 		_layer(screen).advance(STEP)
 		for id: String in seen:
@@ -98,8 +109,10 @@ func test_colonists_keep_to_the_corridors() -> void:
 					var room := _map(screen).cellAt(Vector2i(x, y)).get_global_rect().grow(-7.0)
 					if room.has_point(_feet(screen, id)):
 						seen[id][Vector2i(x, y)] = true
-	assert_array(seen["A"].keys()).contains_exactly([FARM])
-	assert_array(seen["B"].keys()).contains_exactly([COMM])
+	for id: String in seen:
+		assert_bool(seen[id].has(allowed[id][1])).is_true()
+		for cell: Vector2i in seen[id]:
+			assert_array(allowed[id]).contains([cell])
 
 
 # 走到一半換工作：從現在的位置繼續走，不會跳回去

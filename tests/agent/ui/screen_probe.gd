@@ -9,6 +9,10 @@ const SCENE := "res://src/ui/main_screen.tscn"
 ## day 1 has no crisis. GameConfig.new() keeps the config file out.
 static func start_quiet(screen: MainScreen, config: GameConfig = null) -> bool:
 	screen.set_process(false)
+	# Idle colonists stroll the same way in every test.
+	var layer := screen.get_node("%ColonistLayer") as ColonistLayer
+	layer.set_process(false)
+	layer.random.seed = 3
 	screen.startNewGame(1, config if config != null else GameConfig.new())
 	if screen.session == null:
 		return false

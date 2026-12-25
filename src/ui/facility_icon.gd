@@ -3,6 +3,9 @@
 class_name FacilityIcon
 extends Control
 
+## [member kind] of the crew quarters, which are no facility (FR-STN-28).
+const QUARTERS := "quarters"
+
 ## What the bar in the cell stands for.
 enum Bar { NONE, BUILD, DAMAGE }
 

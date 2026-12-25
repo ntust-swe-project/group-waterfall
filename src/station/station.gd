@@ -11,6 +11,9 @@ signal repair_needed(facility: Facility)
 
 ## Size of the only map (FR-STN-01).
 const MAP_SIZE := Vector2i(8, 8)
+## The cell of the crew quarters (FR-STN-28). It is part of the map from the
+## start and no Facility: free, never damaged and not counted anywhere.
+const QUARTERS := Vector2i(4, 3)
 
 ## Integrity in percent, 0～100 (FR-STN-12). Updated by computeIntegrity().
 var integrity: float = 100.0
