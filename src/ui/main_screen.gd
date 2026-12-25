@@ -9,6 +9,13 @@ extends Control
 var session: GameSession = null
 ## How many times faster than normal the run goes (FR-CORE-16).
 var speed := 1.0
+## True while the pause menu is open (UI-15).
+var isPaused := false
+
+## What two buttons of the pause menu do. Tests replace them, so that no test
+## leaves the scene or ends the game.
+var openTitle: Callable = func() -> void: pass
+var quitGame: Callable = func() -> void: pass
 
 # How many waves of the run have had their effects.
 var _playedWaves := 0
