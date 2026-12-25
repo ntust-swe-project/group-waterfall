@@ -7,6 +7,8 @@ class_name MainScreen
 extends Control
 
 var session: GameSession = null
+## How many times faster than normal the run goes (FR-CORE-16).
+var speed := 1.0
 
 # How many waves of the run have had their effects.
 var _playedWaves := 0

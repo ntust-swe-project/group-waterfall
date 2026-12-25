@@ -28,6 +28,8 @@ class Walk:
 	var points := PackedVector2Array()
 	var speed := 0.0
 
+## How many times faster than normal everyone walks (FR-CORE-16).
+var speed := 1.0
 ## Picks where idle colonists walk. Its own source, so that pictures never
 ## change the crises of a run (NFR-08).
 var random := RandomNumberGenerator.new()
