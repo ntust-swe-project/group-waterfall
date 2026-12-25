@@ -14,6 +14,8 @@ var speed := 1.0
 var _playedWaves := 0
 
 @onready var _game: Control = %Game
+@onready var _speedSlider: HSlider = %SpeedSlider
+@onready var _speedLabel: Label = %SpeedLabel
 @onready var _hud: Hud = %Hud
 @onready var _map: StationMap = %StationMap
 @onready var _commands: CommandPanel = %CommandPanel
@@ -30,12 +32,20 @@ func _ready() -> void:
 	_map.cell_selected.connect(_commands.selectTarget)
 	_commands.command_given.connect(refresh)
 	_tasks.task_canceled.connect(refresh)
+	_speedSlider.value_changed.connect(_setSpeed)
 	_settlement.restart_requested.connect(func() -> void: startNewGame(randi()))
 	startNewGame(randi())
 
 
 func _process(delta: float) -> void:
-	advance(delta)
+	advance(delta * speed)
+
+
+# Only the time goes faster: no rule value changes.
+func _setSpeed(value: float) -> void:
+	speed = value
+	_layer.speed = value
+	_speedLabel.text = "%s 倍" % (str(int(value)) if value == floorf(value) else "%.1f" % value)
 
 
 ## Starts a run and shows the main screen (FR-CORE-01, FR-CORE-15).

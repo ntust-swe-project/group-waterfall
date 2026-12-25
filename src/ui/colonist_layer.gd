@@ -64,9 +64,9 @@ func open(colonists: Array, map: StationMap) -> void:
 		add_child(sprite)
 
 
-# In game time: with --time-scale the work is over sooner, so walks are too.
+# In game time: in a faster run the work is over sooner, so walks are too.
 func _process(delta: float) -> void:
-	advance(delta)
+	advance(delta * speed)
 
 
 ## Moves every colonist to where it is now.

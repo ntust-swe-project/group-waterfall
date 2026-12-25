@@ -88,6 +88,16 @@ static func _addLabels(theme: Theme) -> void:
 	theme.set_font_size("font_size", "HudValue", 32)
 	theme.set_stylebox("normal", "HudValue",
 		box(Palette.PANEL, Palette.PANEL_BORDER, 1, 8, Vector2(18, 0)))
+	# A box of the same look that holds more than one control.
+	theme.set_type_variation("HudBox", "PanelContainer")
+	theme.set_stylebox("panel", "HudBox",
+		box(Palette.PANEL, Palette.PANEL_BORDER, 1, 8, Vector2(18, 0)))
+	theme.set_type_variation("HudText", "Label")
+	theme.set_font_size("font_size", "HudText", 32)
+	theme.set_stylebox("slider", "HSlider",
+		box(Color(0.02, 0.04, 0.09), Color(0.30, 0.55, 0.74), 1, 4, Vector2(0, 5)))
+	for state: String in ["grabber_area", "grabber_area_highlight"]:
+		theme.set_stylebox(state, "HSlider", box(Palette.ACCENT, Palette.ACCENT, 0, 4, Vector2(0, 5)))
 	_addTitle(theme)
 	_addSections(theme)
 	for alert: Array in [["DangerAlert", Palette.DANGER], ["WarningAlert", Palette.WARNING]]:
