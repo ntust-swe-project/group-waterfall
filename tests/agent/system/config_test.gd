@@ -114,3 +114,27 @@ func test_missing_config_uses_defaults() -> void:
 	assert_float(config.dayLengthSeconds).is_equal_approx(60.0, 0.001)
 	assert_int(config.startSupply).is_equal(10)
 	assert_float(config.failIntegrity).is_equal_approx(25.0, 0.001)
+
+
+# 不是 STS 的步驟：遊戲實際使用的設定檔，廢棄物與回收站的數值和 SRS 一致
+# （FR-STN-25～27）。其他測試用程式的預設值，檔案改錯時不會發現（PR #47 審查）。
+func test_waste_values_of_the_game_file() -> void:
+	var config := GameConfig.fromFile()
+	assert_int(config.recyclerCost).is_equal(6)
+	assert_int(config.wastePerFacility).is_equal(1)
+	assert_int(config.recyclePerDay).is_equal(5)
+	assert_int(config.wastePerHit).is_equal(10)
+	assert_int(config.wasteDamage).is_equal(10)
+	assert_bool(config.randomStart).is_true()
+
+
+# 不是 STS 的步驟：廢棄物的數值改了設定檔就生效（NFR-07）
+func test_waste_values_take_effect() -> void:
+	var config := _config({"recyclePerDay": 3, "wastePerFacility": 2, "wastePerHit": 4,
+		"wasteDamage": 20, "recyclerCost": 1})
+	assert_int(FacilityCatalog.get_spec(FacilityCatalog.RECYCLER, config).buildCost).is_equal(1)
+	var station := _run(config).station
+	assert_int(station.config.recyclePerDay).is_equal(3)
+	assert_int(station.config.wastePerFacility).is_equal(2)
+	assert_int(station.config.wastePerHit).is_equal(4)
+	assert_int(station.config.wasteDamage).is_equal(20)
