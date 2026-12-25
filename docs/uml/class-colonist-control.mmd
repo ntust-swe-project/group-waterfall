@@ -32,6 +32,7 @@ classDiagram
     class GameSession {
         +GameClock clock
         +List~Colonist~ colonists
+        +Dictionary names
         +TaskDispatcher dispatcher
         +startNewGame(seed, config) void
         +step(delta) void
