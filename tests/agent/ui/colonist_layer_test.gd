@@ -186,6 +186,7 @@ func test_pictures_let_clicks_through() -> void:
 	pictures.append_array(screen.find_children("*", "FacilityIcon", true, false))
 	pictures.append(screen.get_node("%ColonistLayer"))
 	pictures.append(screen.get_node("%CrisisEffects"))
-	assert_int(pictures.size()).is_equal(3 + 64 + 2)
+	# 地圖 3 人、64 格、兩層；側面板 3 個人像、4 個建造按鈕
+	assert_int(pictures.size()).is_equal(3 + 64 + 2 + 3 + 4)
 	for picture: Control in pictures:
 		assert_int(picture.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
