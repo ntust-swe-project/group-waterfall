@@ -19,7 +19,7 @@ var quitGame: Callable = func() -> void: get_tree().quit()
 
 func _ready() -> void:
 	theme = GameTheme.build()
-	DisplaySettings.applySaved(get_window())
+	GameSettings.applySaved(get_window())
 	get_window().title = (%TitleLabel as Label).text
 	(%GoalLabel as Label).text = "讓太空站撐過 %d 天" % GameConfig.fromFile().lastDay
 	_start.pressed.connect(func() -> void: openGame.call())

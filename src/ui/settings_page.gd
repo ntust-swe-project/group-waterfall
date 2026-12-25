@@ -10,10 +10,10 @@ const _FULLSCREEN := 1
 
 ## Tests replace these three, so that no test changes the real window or file.
 var window: Window = null
-var path := DisplaySettings.DEFAULT_PATH
+var path := GameSettings.DEFAULT_PATH
 var screenSize: Callable = func() -> Vector2i: return DisplayServer.screen_get_size(window.current_screen)
 
-var _settings := DisplaySettings.new()
+var _settings := GameSettings.new()
 
 @onready var _mode: OptionButton = %WindowModePicker
 @onready var _resolution: OptionButton = %ResolutionPicker
@@ -34,7 +34,7 @@ func _ready() -> void:
 func open() -> void:
 	_settings.isFullscreen = window.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
 	if _settings.isFullscreen:
-		var saved := DisplaySettings.fromFile(path)
+		var saved := GameSettings.fromFile(path)
 		if saved != null:
 			_settings.windowSize = saved.windowSize
 	else:
@@ -66,11 +66,11 @@ func _show() -> void:
 	var screen: Vector2i = screenSize.call()
 	var current := screen if _settings.isFullscreen else _settings.windowSize
 	_resolution.clear()
-	for size in DisplaySettings.sizesFor(screen):
+	for size in GameSettings.sizesFor(screen):
 		_resolution.add_item(_text(size))
 		_resolution.set_item_metadata(-1, size)
 	_resolution.disabled = _settings.isFullscreen
-	_resolution.select(DisplaySettings.sizesFor(screen).find(current))
+	_resolution.select(GameSettings.sizesFor(screen).find(current))
 	_resolution.text = _text(current)
 
 

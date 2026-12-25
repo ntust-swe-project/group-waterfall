@@ -1,10 +1,10 @@
 ## Window mode and window size the player picked (UI-16). Kept in a file, so
 ## the next start has them too. The picture always scales to the window
 ## (NFR-06), and full screen uses the resolution of the screen.
-class_name DisplaySettings
+class_name GameSettings
 extends RefCounted
 
-const DEFAULT_PATH := "user://display.cfg"
+const DEFAULT_PATH := "user://settings.cfg"
 const SIZES: Array[Vector2i] = [
 	Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 
@@ -27,7 +27,7 @@ static func sizesFor(screen: Vector2i) -> Array[Vector2i]:
 
 ## The settings in the file at [param path], or null when there are none that
 ## make sense.
-static func fromFile(path: String = DEFAULT_PATH) -> DisplaySettings:
+static func fromFile(path: String = DEFAULT_PATH) -> GameSettings:
 	if not FileAccess.file_exists(path):
 		return null
 	var file := ConfigFile.new()
@@ -37,7 +37,7 @@ static func fromFile(path: String = DEFAULT_PATH) -> DisplaySettings:
 	var size: Variant = file.get_value(_SECTION, "size", null)
 	if not fullscreen is bool or not size is Vector2i or size.x < SIZES[0].x or size.y < SIZES[0].y:
 		return null
-	var result := DisplaySettings.new()
+	var result := GameSettings.new()
 	result.isFullscreen = fullscreen
 	result.windowSize = size
 	return result
@@ -64,7 +64,7 @@ func save(path: String = DEFAULT_PATH) -> void:
 	file.set_value(_SECTION, "fullscreen", isFullscreen)
 	file.set_value(_SECTION, "size", windowSize)
 	if file.save(path) != OK:
-		push_warning("DisplaySettings: cannot write %s." % path)
+		push_warning("GameSettings: cannot write %s." % path)
 
 
 func apply(window: Window) -> void:

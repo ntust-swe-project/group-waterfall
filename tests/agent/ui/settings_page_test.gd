@@ -31,7 +31,7 @@ func _open() -> MainScreen:
 
 
 func _picker(screen: MainScreen, node_name: String) -> OptionButton:
-	return screen.get_node("%" + node_name) as OptionButton
+	return screen.get_node("%SettingsPage").get_node("%" + node_name) as OptionButton
 
 
 func _items(picker: OptionButton) -> Array[String]:
@@ -62,11 +62,11 @@ func test_choices_take_effect_and_are_saved() -> void:
 	var window := (screen.get_node("%SettingsPage") as SettingsPage).window
 	ScreenProbe.choose(_picker(screen, "ResolutionPicker"), 0)
 	assert_vector(window.size).is_equal(SMALL)
-	assert_vector(DisplaySettings.fromFile(TEST_PATH).windowSize).is_equal(SMALL)
+	assert_vector(GameSettings.fromFile(TEST_PATH).windowSize).is_equal(SMALL)
 
 	ScreenProbe.choose(_picker(screen, "WindowModePicker"), 1)
 	assert_int(window.mode).is_equal(Window.MODE_FULLSCREEN)
-	assert_bool(DisplaySettings.fromFile(TEST_PATH).isFullscreen).is_true()
+	assert_bool(GameSettings.fromFile(TEST_PATH).isFullscreen).is_true()
 	assert_bool(_picker(screen, "ResolutionPicker").disabled).is_true()
 	assert_str(_picker(screen, "ResolutionPicker").text).is_equal("1920 × 1080")
 
@@ -82,7 +82,7 @@ func test_a_size_that_is_not_on_the_list_is_shown() -> void:
 	var screen := await _open()
 	if screen == null:
 		return
-	ScreenProbe.press(screen.get_node("%SettingsBackButton") as Button)
+	ScreenProbe.press(screen.get_node("%SettingsPage").get_node("%SettingsBackButton") as Button)
 	(screen.get_node("%SettingsPage") as SettingsPage).window.size = Vector2i(1500, 843)
 	ScreenProbe.press(screen.get_node("%SettingsButton") as Button)
 	assert_str(_picker(screen, "ResolutionPicker").text).is_equal("1500 × 843")
@@ -93,7 +93,7 @@ func test_back_to_the_menu() -> void:
 	var screen := await _open()
 	if screen == null:
 		return
-	assert_bool(ScreenProbe.press(screen.get_node("%SettingsBackButton") as Button)).is_true()
+	assert_bool(ScreenProbe.press(screen.get_node("%SettingsPage").get_node("%SettingsBackButton") as Button)).is_true()
 	assert_bool((screen.get_node("%ResumeButton") as Button).is_visible_in_tree()).is_true()
 	ScreenProbe.press(screen.get_node("%SettingsButton") as Button)
 	var event := InputEventAction.new()
@@ -106,12 +106,12 @@ func test_back_to_the_menu() -> void:
 
 # 存檔讀得回來；沒有檔案或內容壞掉時不改視窗
 func test_the_file() -> void:
-	assert_object(DisplaySettings.fromFile(TEST_PATH)).is_null()
-	var settings := DisplaySettings.new()
+	assert_object(GameSettings.fromFile(TEST_PATH)).is_null()
+	var settings := GameSettings.new()
 	settings.isFullscreen = true
 	settings.windowSize = SMALL
 	settings.save(TEST_PATH)
-	var loaded := DisplaySettings.fromFile(TEST_PATH)
+	var loaded := GameSettings.fromFile(TEST_PATH)
 	assert_object(loaded).is_not_null()
 	if loaded == null:
 		return
@@ -121,12 +121,12 @@ func test_the_file() -> void:
 		var file := FileAccess.open(TEST_PATH, FileAccess.WRITE)
 		file.store_string(broken)
 		file.close()
-		assert_object(DisplaySettings.fromFile(TEST_PATH)).override_failure_message(broken).is_null()
+		assert_object(GameSettings.fromFile(TEST_PATH)).override_failure_message(broken).is_null()
 
 
 # 大螢幕才列得出更大的解析度；再小的螢幕也至少有一個選項
 func test_sizes_fit_the_screen() -> void:
-	assert_array(DisplaySettings.sizesFor(Vector2i(2560, 1440))).contains([Vector2i(2560, 1440)])
-	assert_array(DisplaySettings.sizesFor(FULL_HD)).not_contains([Vector2i(2560, 1440)])
-	assert_array(DisplaySettings.sizesFor(Vector2i(1366, 768))).is_equal([SMALL])
-	assert_array(DisplaySettings.sizesFor(Vector2i(800, 600))).is_equal([SMALL])
+	assert_array(GameSettings.sizesFor(Vector2i(2560, 1440))).contains([Vector2i(2560, 1440)])
+	assert_array(GameSettings.sizesFor(FULL_HD)).not_contains([Vector2i(2560, 1440)])
+	assert_array(GameSettings.sizesFor(Vector2i(1366, 768))).is_equal([SMALL])
+	assert_array(GameSettings.sizesFor(Vector2i(800, 600))).is_equal([SMALL])
