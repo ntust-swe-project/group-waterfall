@@ -161,3 +161,15 @@ func test_the_map_follows_a_random_start() -> void:
 		screen.advance(0.1)
 		assert_bool(_layer(screen).cellOf("A") == quarters).is_true()
 	assert_int(places.size()).is_greater(1)
+
+
+# 再玩一場時，居住艙落在上一場農田的格子，也不留下「無人操作」
+func test_quarters_keep_no_text_of_the_last_run() -> void:
+	var screen := await _open()
+	var station := screen.session.clock.station
+	assert_str(_map(screen).cellAt(FARM).text).contains("無人操作")
+	station._facilities.clear()
+	station.quarters = FARM
+	screen.refresh()
+	assert_str(_map(screen).iconAt(FARM).kind).is_equal(FacilityIcon.QUARTERS)
+	assert_str(_map(screen).cellAt(FARM).text).is_empty()
