@@ -100,7 +100,7 @@
 | `UI-13` | GameSession.names（由 ColonistNames.pick() 抽出） | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-28`、`UI-14` | Station.quarters、Station.requestBuild()；畫面上的位置由 `src/ui/colonist_layer.gd` 處理，不在類別圖中 | [`class-station-crisis`](class-station-crisis.md) |
 | `UI-15` | 暫停時 `src/ui/main_screen.gd` 不呼叫 GameSession.step()，選單在 `src/ui/pause_menu.gd`；重來一局用 GameClock.startNewGame() | [`class-station-crisis`](class-station-crisis.md) |
-| `UI-16` | `src/ui/display_settings.gd`、`src/ui/settings_page.gd`，只影響視窗，不在類別圖中 | [`class-station-crisis`](class-station-crisis.md) |
+| `UI-16` | `src/ui/game_settings.gd`、`src/ui/settings_page.gd`，只影響視窗與開局速度，不在類別圖中 | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-29` | GameClock.startNewGame()、GameConfig.randomStart；Station.quarters | [`class-station-crisis`](class-station-crisis.md) |
 | `UI-09`、`UI-11` | use case「查看殖民者及當前危機提醒」 | [`usecase`](usecase.md) |
 | `UI-10` | use case「查看一般工作等待原因」；指令循序圖的 WAITING 分支 | [`usecase`](usecase.md)、[`seq-command`](seq-command.md) |
