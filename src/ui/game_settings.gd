@@ -22,6 +22,8 @@ var isFullscreen := false
 var windowSize := Vector2i(1920, 1080)
 ## The game speed every run starts with (FR-CORE-16).
 var startSpeed := 1.0
+## The volume, from 0 (silent) to 1 (full) (UI-18). Skeleton: 0.8 once it is done.
+var volume := 0.0
 
 # The window keeps its state between the scenes, so the file is needed once.
 static var _isApplied := false
