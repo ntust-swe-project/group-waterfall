@@ -8,6 +8,8 @@ const SCENE := "res://src/ui/title_screen.tscn"
 const FRAME := 0.05
 ## Four minutes, many times what one rock needs to cross the screen.
 const FRAMES := 4800
+## Heights of the labels above the buttons with a tall font.
+const TALL_LABELS := {"EnglishLabel": 50.0, "TitleLabel": 240.0, "GoalLabel": 60.0}
 
 
 func _open() -> TitleArt:
@@ -91,15 +93,19 @@ func test_rocks_follow_the_size_of_the_screen() -> void:
 			return tail.x < 20.0 or tail.y > screen.y - 20.0)).is_true()
 
 
-# 隕石從按鈕下方飛過，不會跑到標題和按鈕後面
+# 隕石從按鈕下方飛過，不會跑到標題和按鈕後面；字型較高、選單較長時也一樣
 func test_rocks_pass_below_the_menu() -> void:
 	var art := _open()
-	await await_idle_frame()
 	var menu := (art.get_parent().get_node("%Menu") as Control)
+	# Taller than with Noto Sans CJK (Linux), so that the result does not depend
+	# on the fonts of the computer.
+	for label: String in TALL_LABELS:
+		(menu.get_node(label) as Control).custom_minimum_size.y = TALL_LABELS[label]
+	await await_idle_frame()
+	await await_idle_frame()
 	var rects: Array[Rect2] = []
 	for node: Node in menu.find_children("*", "Control", false, false):
 		if (node as Control).visible:
-			# Other fonts, such as those of the CI, make the menu up to 30 px longer.
 			rects.append((node as Control).get_global_rect().grow_side(SIDE_BOTTOM, 30.0))
 	assert_int(rects.size()).is_greater(5)
 	var behind: Array[String] = []
