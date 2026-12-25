@@ -102,6 +102,7 @@
 | `UI-15` | 暫停時 `src/ui/main_screen.gd` 不呼叫 GameSession.step()，選單在 `src/ui/pause_menu.gd`；重來一局用 GameClock.startNewGame() | [`class-station-crisis`](class-station-crisis.md) |
 | `UI-16` | `src/ui/game_settings.gd`、`src/ui/settings_page.gd`，只影響視窗與開局速度，不在類別圖中 | [`class-station-crisis`](class-station-crisis.md) |
 | `UI-17` | `src/ui/hover_tip.gd`，只讀取太空站與殖民者的狀態，不在類別圖中 | [`class-station-crisis`](class-station-crisis.md) |
+| `UI-18` | `src/audio/game_audio.gd`（autoload `GameAudio`），由 `src/ui/title_screen.gd`、`main_screen.gd` 呼叫；音量在 `GameSettings.volume` 與 `src/ui/settings_page.gd`，不在類別圖中 | [`class-station-crisis`](class-station-crisis.md) |
 | `FR-STN-29` | GameClock.startNewGame()、GameConfig.randomStart；Station.quarters | [`class-station-crisis`](class-station-crisis.md) |
 | `UI-09`、`UI-11` | use case「查看殖民者及當前危機提醒」 | [`usecase`](usecase.md) |
 | `UI-10` | use case「查看一般工作等待原因」；指令循序圖的 WAITING 分支 | [`usecase`](usecase.md)、[`seq-command`](seq-command.md) |
@@ -117,5 +118,5 @@
 ## 檢查結果
 
 - A 負責的 `FR-CORE`、`FR-STN`、`FR-CRI` 共 60 條需求（SRS v1.1 草稿加入 7 條），都至少對應到一個 UML 元素。
-- B 負責的 `FR-COL` 28 條、`FR-CTL` 14 條、`UI` 17 條（`UI-12`～`UI-17` 為 SRS v1.1 草稿加入），依上表都對應到 B 的圖（待張晏碩確認）。
+- B 負責的 `FR-COL` 28 條、`FR-CTL` 14 條、`UI` 18 條（`UI-12`～`UI-18` 為 SRS v1.1 草稿加入），依上表都對應到 B 的圖（待張晏碩確認）。
 - A 的兩張圖沒有出現 SRS 沒要求的功能；圖上的設計決定（例如設施分類用繼承、換日時先算連鎖損壞）都寫在各圖的「設計說明」。
