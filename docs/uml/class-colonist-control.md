@@ -2,7 +2,7 @@
 
 - **負責人**：張晏碩
 - **需求依據**：[`SRS v1.0`](../req/SRS.md)（Git tag：`srs-v1.0`）
-- **對應需求**：`FR-COL-01～28`、`FR-CTL-01～14`、`FR-STN-05～07`、`FR-STN-22～24`、`FR-CRI-09`、`IF-01～03`、`IF-07～08`
+- **對應需求**：`FR-COL-01～28`、`FR-CTL-01～15`、`FR-STN-05～07`、`FR-STN-22～24`、`FR-CRI-09`、`IF-01～03`、`IF-07～08`
 - **圖表範圍**：本圖詳細定義 `Colonist`、`TaskDispatcher`、`Task` 及其列舉型別；其他組員負責的類別只顯示名稱與關聯。
 
 ## 類別圖
@@ -58,6 +58,8 @@ classDiagram
         +checkSelfCare(colonistId) void
         +dispatch() void
         +requestRepair(facility) void
+        +requestOperators() void
+        +isAutoOperated(targetId) bool
         +interruptAndSaveProgress(taskId) void
         +resumeTask(taskId) void
         +cancelTask(taskId) void
