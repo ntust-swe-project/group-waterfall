@@ -23,7 +23,13 @@ classDiagram
         +endGame(state, reason)
         +aliveCount() int
     }
-    class GameSession
+    class GameSession {
+        -Dictionary names
+    }
+    class ColonistNames {
+        <<static>>
+        +pick(count, seed)$ List~string~
+    }
     class GameState {
         <<enumeration>>
         PLAYING
@@ -226,6 +232,7 @@ classDiagram
 
     GameSession --> GameClock : 開局時建立並 startNewGame()；每次 step() 呼叫 tick()
     GameSession --> TaskDispatcher
+    GameSession ..> ColonistNames : 開局時抽名字（UI-13）
     GameClock --> GameState
     GameClock --> FailReason
     GameClock ..> Settlement : 遊戲結束時建立
