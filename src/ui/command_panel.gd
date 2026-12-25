@@ -32,6 +32,7 @@ var _buildButtons: Dictionary = {}
 
 
 func _ready() -> void:
+	_message.add_theme_color_override("font_color", Palette.DANGER)
 	for priority in range(TaskDispatcher.MIN_PRIORITY, TaskDispatcher.MAX_PRIORITY + 1):
 		_priority.add_item(str(priority), priority)
 	_repair.pressed.connect(_giveWork.bind(TaskKind.REPAIR))
@@ -119,11 +120,16 @@ func _canBuild(spec: FacilitySpec) -> bool:
 
 
 # REPAIR needs a damaged facility, OPERATE a manual one nobody operates; both
-# only while no such work is already under way there.
+# only while no such work is already under way there. The player may take over
+# a farm that is operated automatically (FR-CTL-15).
 func _canWork(kind: int) -> bool:
-	if target == NO_TARGET or _hasOpenTask(kind):
+	if target == NO_TARGET:
 		return false
 	var facility := _station.getFacilityAt(target)
+	if kind == TaskKind.OPERATE and _dispatcher.isAutoOperated(targetIdOf(target)):
+		return facility.isOperating()
+	if _hasOpenTask(kind):
+		return false
 	if facility == null or not facility.built:
 		return false
 	if kind == TaskKind.REPAIR:
@@ -162,6 +168,5 @@ func _submit(kind: int) -> Task:
 	if task == null:
 		_message.text = "無法下令，請換一個執行者或目標"
 	else:
-		_message.text = "已下令：%s %s，優先度 %d" % [
-			UiText.taskKind(kind), UiText.place(_station, target), task.priority]
+		_message.text = ""
 	return task

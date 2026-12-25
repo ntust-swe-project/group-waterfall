@@ -15,11 +15,9 @@ extends VBoxContainer
 ## [param crisisText] describes a crisis that has already happened; "" hides
 ## the alert (FR-CRI-03).
 func showState(day: int, station: Station, crisisText: String) -> void:
-	var supply := station.getSupply()
 	_day.text = "第 %d 天" % day
 	_integrity.text = "太空站完整度 " + UiText.percent(station.computeIntegrity())
-	_supply.text = "物資 %d（已預留 %d，可用 %d）" % [
-		supply["total"], supply["reserved"], supply["available"]]
+	_supply.text = "物資 %d" % station.getSupply()["total"]
 	_waste.text = "廢棄物 %d" % station.getWaste()
 	var hits := station.wasteHits()
 	_wasteAlert.text = "廢棄物過多：每天損壞 %d 座設施" % hits

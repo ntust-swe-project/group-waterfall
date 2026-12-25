@@ -127,7 +127,7 @@ func _draw() -> void:
 		_drawDamage()
 	draw_set_transform(Vector2.ZERO)
 	if bar != Bar.NONE:
-		StatBar.drawBar(self, Rect2(11, textTop + lineHeight + 1.0, size.x - 22.0, lineHeight - 2.0),
+		StatBar.drawBar(self, Rect2(11, textTop + 1.0, size.x - 22.0, lineHeight - 2.0),
 			barRatio, Color(_stateColor(), 0.55))
 
 

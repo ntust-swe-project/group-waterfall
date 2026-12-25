@@ -117,9 +117,9 @@ func _crisisText(day: int) -> String:
 		func(crisis: Crisis) -> String: return UiText.crisis(crisis, session.names)))
 
 
-# Every damaged facility with its damage (FR-STN-14, IF-05).
+# Every damaged facility with its damage (FR-STN-14, IF-05); empty without any.
 func _damageText(station: Station) -> String:
 	var lines := station.getDamagedFacilities().map(func(f: Facility) -> String:
 		return "%s %s　損壞 %d%%%s" % [UiText.facility(f.spec.name), UiText.cell(f.position),
 			f.damage, "" if f.isOperating() else "（停止運作）"])
-	return "沒有受損的設施" if lines.is_empty() else "\n".join(lines)
+	return "\n".join(lines)

@@ -18,8 +18,10 @@ const _PLATE_SIZE := Vector2(92, 55.5)
 const _FONT_SIZE := 16
 ## Space below the last line of text.
 const _TEXT_BOTTOM := 9.0
-## The most lines of text a cell can have: name, damage, operator.
-const _MAX_LINES := 3
+## Space below the picture in a cell without text.
+const _GROUND_SPACE := 10.0
+## The most lines of text a cell can have: damage, no operator.
+const _MAX_LINES := 2
 
 var _group := ButtonGroup.new()
 var _lineHeight := 0.0
@@ -96,10 +98,14 @@ func showStation(station: Station, tasks: Array[Task]) -> void:
 			var cell := Vector2i(x, y)
 			var facility := station.getFacilityAt(cell)
 			var button := cellAt(cell)
-			var text := _cellText(facility, tasks)
-			if button.text != text:
+			var text := _cellText(facility)
+			var lines := 0 if text == "" else text.count("\n") + 1
+			# The building progress is a bar without text, as high as a line.
+			if facility != null and not facility.built:
+				lines = 1
+			if button.text != text or iconAt(cell).textTop != _textTop(lines):
 				button.text = text
-				_placeText(button, iconAt(cell), text.count("\n") + 1)
+				_placeText(button, iconAt(cell), lines)
 			iconAt(cell).showFacility(facility, _buildProgress(facility, tasks))
 
 
@@ -124,7 +130,7 @@ func _newCell(cell: Vector2i) -> Button:
 
 # Where the first of [param lines] lines of text starts.
 func _textTop(lines: int) -> float:
-	return _CELL_SIZE.y - _TEXT_BOTTOM - lines * _lineHeight
+	return _CELL_SIZE.y - _TEXT_BOTTOM - maxf(lines * _lineHeight, _GROUND_SPACE)
 
 
 func _placeText(button: Button, icon: FacilityIcon, lines: int) -> void:
@@ -149,13 +155,11 @@ func _newCellTheme(textTop: float) -> Theme:
 	return result
 
 
-func _cellText(facility: Facility, tasks: Array[Task]) -> String:
-	if facility == null:
+# Only problems are written; the picture tells which facility it is.
+func _cellText(facility: Facility) -> String:
+	if facility == null or not facility.built:
 		return ""
-	var lines := [UiText.facility(facility.spec.name)]
-	if not facility.built:
-		lines.append("建造中 " + UiText.percent(_buildProgress(facility, tasks) * 100.0))
-		return "\n".join(lines)
+	var lines := PackedStringArray()
 	if facility.damage > 0:
 		lines.append("損壞 %d%%" % facility.damage)
 	# Without an operator it produces nothing (FR-STN-06); who works there is

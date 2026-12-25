@@ -109,6 +109,11 @@ var _requestedColonistIds: Dictionary = {}
 # Task id -> SupplyReservation an EAT task holds and has not settled yet
 # (FR-COL-26, FR-COL-27).
 var _foodReservations: Dictionary = {}
+# Ids of the automatic OPERATE tasks (FR-CTL-15).
+var _autoOperateIds: Dictionary = {}
+# targetIds of farms whose OPERATE work the player canceled; they stay empty
+# until the player orders it again (FR-CTL-09, FR-CTL-15).
+var _keptEmpty: Dictionary = {}
 
 
 func _init(p_station: Station = null, p_colonists: Array = []) -> void:
@@ -160,6 +165,7 @@ func tick(delta: float) -> void:
 ## created when that colonist is unknown or dead, or no facility is at
 ## [param targetId] ("x,y"). For OPERATE the facility must also be operating,
 ## and the station records the colonist as operator; null when it refuses.
+## An OPERATE order replaces the automatic one of the farm (FR-CTL-15).
 func submitPlayerTask(kind: int, targetId: String, priority: int = Task.DEFAULT_PRIORITY,
 		colonistId: String = "") -> Task:
 	if not (kind in PLAYER_TASK_KINDS):
@@ -170,6 +176,9 @@ func submitPlayerTask(kind: int, targetId: String, priority: int = Task.DEFAULT_
 		return null
 	if colonistId != "" and not _acceptRequestedColonist(kind, targetId, colonistId):
 		return null
+	if kind == TaskKind.OPERATE:
+		_dropAutoOperate(targetId)
+		_keptEmpty.erase(targetId)
 	var task := _addTask(kind, priority, TaskStatus.PENDING_DELAY)
 	task.targetId = targetId
 	_delayElapsed[task.id] = 0.0
@@ -186,7 +195,7 @@ func requestRepair(facility: Facility) -> void:
 	if _hasUnfinishedRepair(facility):
 		return
 	var repair := _addTask(TaskKind.REPAIR, AUTO_REPAIR_PRIORITY, TaskStatus.QUEUED)
-	repair.targetId = "%d%s%d" % [facility.position.x, _TARGET_ID_SEPARATOR, facility.position.y]
+	repair.targetId = _targetIdOf(facility)
 
 
 func activateAfterDelay(taskId: String) -> void:
@@ -212,12 +221,30 @@ func checkSelfCare(colonistId: String) -> void:
 		_addSelfCareTask(TaskKind.REST, colonistId)
 
 
+## Creates an OPERATE task for every manual farm that works but has nobody to
+## operate it, so that idle colonists go there by themselves (FR-CTL-15). The
+## task is QUEUED at once with AUTO_OPERATE_PRIORITY. A farm gets none while
+## it has other unfinished OPERATE work, unless that waits for a dead colonist,
+## nor after the player canceled its OPERATE work (FR-CTL-09).
 func requestOperators() -> void:
-	pass
+	if station == null:
+		return
+	for facility in station.getBuiltFacilities():
+		var manual := facility as ManualFacility
+		if manual == null or not manual.isAssignable():
+			continue
+		var targetId := _targetIdOf(manual)
+		if _keptEmpty.has(targetId) or _hasOperateWork(targetId):
+			continue
+		var task := _addTask(TaskKind.OPERATE, AUTO_OPERATE_PRIORITY, TaskStatus.QUEUED)
+		task.targetId = targetId
+		_autoOperateIds[task.id] = true
 
 
-func isAutoOperated(_targetId: String) -> bool:
-	return false
+## True while the OPERATE work at [param targetId] is automatic, so the player
+## may still order it (FR-CTL-15).
+func isAutoOperated(targetId: String) -> bool:
+	return _autoOperateTaskAt(targetId) != null
 
 
 ## Hands out tasks (FR-CTL-03, FR-CTL-05, FR-CTL-06, FR-CTL-11～13,
@@ -291,6 +318,7 @@ func resumeTask(taskId: String) -> void:
 ## change (FR-COL-27). The facility of an OPERATE task loses its operator when
 ## that is the colonist of this task (FR-STN-06, FR-CTL-10). The site of a
 ## BUILD task is removed and its reserved supply released (FR-STN-22).
+## A farm whose OPERATE task is canceled gets no automatic one (FR-CTL-15).
 ## Unknown, completed or already canceled tasks are left as they are.
 func cancelTask(taskId: String) -> void:
 	var task := _findTask(taskId)
@@ -300,6 +328,8 @@ func cancelTask(taskId: String) -> void:
 	settleReservation(task.id, ReservationOutcome.RELEASE)
 	_delayElapsed.erase(task.id)
 	_releaseOperatorOf(task)
+	if task.kind == TaskKind.OPERATE:
+		_keptEmpty[task.targetId] = true
 	if task.kind == TaskKind.BUILD:
 		var site := _facilityOf(task.targetId)
 		if site != null:
@@ -718,7 +748,35 @@ func _acceptRequestedColonist(kind: int, targetId: String, colonistId: String) -
 		return false
 	if kind != TaskKind.OPERATE:
 		return true
-	return facility.isOperating() and station.assignOperator(facility, colonist)
+	if not facility.isOperating():
+		return false
+	_dropAutoOperate(targetId)
+	return station.assignOperator(facility, colonist)
+
+
+## The unfinished automatic OPERATE task at [param targetId], or null.
+func _autoOperateTaskAt(targetId: String) -> Task:
+	for task in _tasks:
+		if task.targetId == targetId and _autoOperateIds.has(task.id) and not _hasEnded(task):
+			return task
+	return null
+
+
+## Takes back the automatic OPERATE task at [param targetId], if there is one.
+func _dropAutoOperate(targetId: String) -> void:
+	var task := _autoOperateTaskAt(targetId)
+	if task != null:
+		cancelTask(task.id)
+		_keptEmpty.erase(targetId)
+
+
+## True when [param targetId] has unfinished OPERATE work that someone living
+## can do.
+func _hasOperateWork(targetId: String) -> bool:
+	return _tasks.any(func(task: Task) -> bool:
+		return (task.kind == TaskKind.OPERATE and task.targetId == targetId and not _hasEnded(task)
+			and not (task.status == TaskStatus.WAITING
+				and task.waitingReason == WAITING_REASON_REQUESTED_COLONIST_DEAD)))
 
 
 ## True when [param facility] has a REPAIR task that has not ended
@@ -731,6 +789,11 @@ func _hasUnfinishedRepair(facility: Facility) -> bool:
 				and _facilityOf(task.targetId) == facility):
 			return true
 	return false
+
+
+## The targetId "x,y" of [param facility].
+static func _targetIdOf(facility: Facility) -> String:
+	return "%d%s%d" % [facility.position.x, _TARGET_ID_SEPARATOR, facility.position.y]
 
 
 ## Facility at the "x,y" position [param targetId], or null when there is no
